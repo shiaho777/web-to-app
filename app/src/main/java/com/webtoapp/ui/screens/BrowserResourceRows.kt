@@ -1,8 +1,13 @@
 package com.webtoapp.ui.screens
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,7 +28,8 @@ private fun ResourceLimit(
     value: Int,
     range: IntRange,
     enabled: Boolean,
-    hint: String? = null,
+    modifier: Modifier = Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap),
+    displayLabel: String = label,
     update: (Int) -> Unit
 ) {
     var draft by remember(value) { mutableStateOf(value.toString()) }
@@ -35,11 +41,9 @@ private fun ResourceLimit(
                 raw.toIntOrNull()?.takeIf { it in range }?.let(update)
             }
         },
-        modifier = Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap)
-            .wtaSettingAnchor(label).onFocusChanged { if (!it.isFocused) draft = value.toString() },
-        label = label,
+        modifier = modifier.fillMaxWidth().wtaSettingAnchor(label).onFocusChanged { if (!it.isFocused) draft = value.toString() },
+        label = displayLabel,
         placeholder = "${range.first}–${range.last}",
-        supportingText = hint.ifDescriptionsShown(),
         isError = draft.toIntOrNull()?.let { it !in range } == true,
         enabled = enabled,
         singleLine = true,
@@ -69,10 +73,17 @@ internal fun BrowserDownloads(
     desktop: Boolean,
     javaScript: Boolean,
     enabled: Boolean,
+    indexed: Boolean = false,
     change: (WebViewConfig) -> Unit
 ) {
     WtaSection(
         title = Strings.download, headerStyle = WtaSectionHeaderStyle.Quiet,
+        icon = if (indexed) Icons.Outlined.Download else null,
+        summary = when {
+            !indexed -> null
+            web.downloadEnabled -> web.downloadLocationMode.locationLabel
+            else -> Strings.editorOff
+        },
         collapsible = true, initiallyExpanded = false
     ) {
         WtaToggleRow(
@@ -80,19 +91,44 @@ internal fun BrowserDownloads(
             onCheckedChange = { change(web.copy(downloadEnabled = it)) }
         )
         if (wtaSettingChildrenVisible(Strings.allowWebsiteDownloads, web.downloadEnabled)) {
-            val location = web.downloadLocationMode
-            val choices = DownloadLocationMode.entries.map { it to it.locationLabel }
-            val detail = when {
-                desktop && location == DownloadLocationMode.CUSTOM -> location.desktopHint
-                location == DownloadLocationMode.ASK -> Strings.downloadLocationAskHint
-                else -> null
+            WtaEditorPanels(
+                listOf(Strings.editorDownloadFiles, Strings.editorDownloadWeb),
+                listOf(
+                    listOf(Strings.downloadLocationLabel, Strings.mediaAlbumNameLabel, Strings.downloadLocationCustomPick, Strings.openDownloadedApks),
+                    listOf(Strings.blobDownloadTitle, Strings.downloadBridgeLabel)
+                )
+            ) { panel ->
+                when (panel) {
+                    0 -> Column(Modifier.fillMaxWidth()) {
+                        val location = web.downloadLocationMode
+                        val locations = DownloadLocationMode.entries
+                        val choices = locations.map { mode ->
+                            val symbol = when (mode) {
+                                DownloadLocationMode.SYSTEM_DOWNLOAD -> Icons.Outlined.Download
+                                DownloadLocationMode.APP_PRIVATE -> Icons.Outlined.Lock
+                                DownloadLocationMode.CUSTOM -> Icons.Outlined.Folder
+                                DownloadLocationMode.ASK -> Icons.Outlined.EditLocationAlt
+                            }
+                            val detail = when {
+                                desktop && mode == DownloadLocationMode.CUSTOM -> mode.desktopHint
+                                mode == DownloadLocationMode.ASK -> Strings.downloadLocationAskHint
+                                else -> null
+                            }
+                            WtaPreset(mode.locationLabel, detail.ifDescriptionsShown(), symbol = symbol)
+                        }
+                        val selected = locations.indexOf(location)
+                        WtaPresetField(
+                            Strings.downloadLocationLabel, choices[selected], Icons.Outlined.Download, choices, selected,
+                            modifier = Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.Small),
+                            enabled = enabled && web.downloadEnabled
+                        ) { change(web.copy(downloadLocationMode = locations[it])) }
+                        if (!desktop) AndroidDownloadRows(web, change, enabled)
+                    }
+                    1 -> Column(Modifier.fillMaxWidth()) {
+                        DownloadHandlingRows(web, enabled && javaScript, change)
+                    }
+                }
             }
-            BrowserPolicyRow(Strings.downloadLocationLabel, location, choices, enabled && web.downloadEnabled, detail) {
-                change(web.copy(downloadLocationMode = it))
-            }
-            if (!desktop) AndroidDownloadRows(web, change)
-            WtaSectionDivider()
-            DownloadHandlingRows(web, enabled && javaScript, change)
         }
     }
 }
@@ -114,7 +150,6 @@ private fun DownloadHandlingRows(web: WebViewConfig, enabled: Boolean, change: (
         }
     }
     if (web.enableNativeBridge || wtaSettingRequested(Strings.downloadBridgeLabel)) {
-        WtaSectionDivider()
         WtaToggleRow(
             title = Strings.downloadBridgeLabel,
             enabled = available && web.enableNativeBridge,
@@ -182,12 +217,18 @@ private fun ReadingPositionRow(
         ReadingMode.LAUNCH -> Strings.resumeLastPageOnLaunchDesc
         ReadingMode.BOTH -> Strings.scrollMemoryDesc + "\n" + Strings.resumeLastPageOnLaunchDesc
     }
-    BrowserPolicyRow(
-        readingPositionTitle(), policy.mode,
-        if (choices.size > 1) choices else choices + (ReadingMode.RETURN to onPageReturn()),
-        enabled && choices.size > 1, hint
+    val modes = if (choices.size > 1) choices else choices + (ReadingMode.RETURN to onPageReturn())
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.Small),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        change(policy.applyTo(web, it))
+        WtaLabeledChoices(
+            title = readingPositionTitle(), labels = modes.map { it.second },
+            selected = modes.indexOfFirst { it.first == policy.mode }, enabled = enabled && choices.size > 1
+        ) { change(policy.applyTo(web, modes[it].first)) }
+        hint.ifDescriptionsShown()?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 
@@ -200,6 +241,7 @@ internal fun BrowserStorageRows(
     storage: Boolean = web.domStorageEnabled,
     desktop: Boolean = false,
     enabled: Boolean = true,
+    includeOffline: Boolean = true,
     change: (WebViewConfig) -> Unit
 ) {
     val persistent = !web.clearBrowsingDataOnLaunch
@@ -210,23 +252,29 @@ internal fun BrowserStorageRows(
         checked = !persistent,
         onCheckedChange = { change(web.copy(clearBrowsingDataOnLaunch = it)) }
     )
-    WtaSectionDivider()
-    WtaToggleRow(
-        title = Strings.cookiePersistenceTitle,
-        subtitle = Strings.cookiePersistenceDesc.ifDescriptionsShown(),
-        enabled = enabled && persistent,
-        checked = persistent && web.enableCookiePersistence,
-        onCheckedChange = { change(web.copy(enableCookiePersistence = it)) }
+    WtaOptionGrid(
+        listOf(
+            WtaOption(Strings.cookiePersistenceTitle, persistent && web.enableCookiePersistence, enabled = enabled && persistent) {
+                change(web.copy(enableCookiePersistence = it))
+            },
+            WtaOption(Strings.cache, persistent && web.cacheEnabled, enabled = enabled && persistent) {
+                change(web.copy(cacheEnabled = it))
+            }
+        ), 2, Modifier.padding(horizontal = WtaSpacing.RowHorizontal).padding(bottom = WtaSpacing.ContentGap)
     )
-    WtaSectionDivider()
     ReadingPositionRow(web, web.readingPolicy(showResume, desktop, scripts, storage), enabled, change)
-    WtaSectionDivider()
-    WtaToggleRow(
-        title = Strings.cache,
-        enabled = enabled && persistent,
-        checked = persistent && web.cacheEnabled,
-        onCheckedChange = { change(web.copy(cacheEnabled = it)) }
-    )
+    if (includeOffline) {
+        BrowserOfflineRows(web, policy, enabled, change)
+    }
+}
+
+@Composable
+internal fun BrowserOfflineRows(
+    web: WebViewConfig,
+    policy: OfflinePolicy,
+    enabled: Boolean,
+    change: (WebViewConfig) -> Unit
+) {
     val modes = buildList<Pair<OfflineMode, String>> {
         add(OfflineMode.OFF to Strings.offlineDisabled)
         if (policy.runtimeAvailable) add(OfflineMode.VISITED to Strings.offlineVisited)
@@ -234,45 +282,95 @@ internal fun BrowserStorageRows(
         if (policy.runtimeAvailable && policy.bundleAvailable) add(OfflineMode.BOTH to Strings.offlineBoth)
     }
     val editing = enabled && modes.size > 1
-    WtaSectionDivider()
-    BrowserPolicyRow(
-        Strings.offlineResources, policy.mode,
-        if (modes.size > 1) modes else modes + (OfflineMode.VISITED to Strings.offlineVisited),
-        editing
-    ) { change(policy.applyTo(web, it)) }
-    if (policy.mode.runtime || wtaSettingRequested(Strings.pwaOfflineStrategyLabel)) {
-        BrowserPolicyRow(
-            Strings.pwaOfflineStrategyLabel, policy.strategy, listOf(
-                OfflineStrategy.NETWORK_FIRST to Strings.pwaStrategyNetworkFirst,
-                OfflineStrategy.CACHE_FIRST to Strings.pwaStrategyCacheFirst,
-                OfflineStrategy.STALE_WHILE_REVALIDATE to Strings.pwaStrategyStaleWhileRevalidate
-            ), enabled && policy.mode.runtime, Strings.offlineVisitedHint
-        ) { change(web.copy(pwaOfflineStrategy = it.name)) }
+    val options = if (modes.size > 1) modes else modes + (OfflineMode.VISITED to Strings.offlineVisited)
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.Small),
+        verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
+    ) {
+        Box(Modifier.fillMaxWidth().wtaSettingAnchor(Strings.offlineResources)) {
+            WtaCategoryTabs(
+                labels = options.map { it.second }, index = options.indexOfFirst { it.first == policy.mode }.coerceAtLeast(0),
+                embedded = true, enabled = editing
+            ) { change(policy.applyTo(web, options[it].first)) }
+        }
+        if (!policy.runtimeAvailable) {
+            val reason = when {
+                web.clearBrowsingDataOnLaunch -> Strings.freshSessionModeTitle + " · " + Strings.editorOn
+                !web.cacheEnabled -> Strings.cache + " · " + Strings.editorOff
+                !web.javaScriptEnabled -> "JavaScript · " + Strings.editorOff
+                else -> null
+            }
+            if (reason != null) Text(reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (policy.mode.runtime || wtaSettingRequested(Strings.pwaOfflineStrategyLabel)) {
+            val strategies = listOf(
+                OfflineStrategy.NETWORK_FIRST to WtaPreset(Strings.pwaStrategyNetworkFirst, Strings.offlineVisitedHint.ifDescriptionsShown()),
+                OfflineStrategy.CACHE_FIRST to WtaPreset(Strings.pwaStrategyCacheFirst, Strings.offlineCacheFirstHint.ifDescriptionsShown()),
+                OfflineStrategy.STALE_WHILE_REVALIDATE to WtaPreset(Strings.pwaStrategyStaleWhileRevalidate, Strings.offlineRefreshHint.ifDescriptionsShown())
+            )
+            val selected = strategies.indexOfFirst { it.first == policy.strategy }
+            WtaPresetField(
+                title = Strings.pwaOfflineStrategyLabel, value = strategies[selected].second,
+                icon = when (policy.strategy) {
+                    OfflineStrategy.NETWORK_FIRST -> Icons.Outlined.Public
+                    OfflineStrategy.CACHE_FIRST -> Icons.Outlined.Storage
+                    OfflineStrategy.STALE_WHILE_REVALIDATE -> Icons.Outlined.Sync
+                },
+                options = strategies.map { it.second }, selected = selected,
+                enabled = enabled && policy.mode.runtime
+            ) { change(web.copy(pwaOfflineStrategy = strategies[it].first.name)) }
+        }
     }
     if (wtaSettingChildrenVisible(Strings.offlineResources, policy.mode != OfflineMode.OFF)) {
         val active = editing && policy.mode != OfflineMode.OFF
-        ResourceLimit(Strings.staticAssetPackMaxAgeLabel, policy.maxDays, 0..365, active, Strings.offlineAgeHint) {
-            change(web.copy(staticAssetPackMaxAgeDays = it))
-        }
-        ResourceLimit(Strings.offlineLimits, policy.megabytes, 1..512, active) {
-            change(web.copy(staticAssetPackMaxTotalSizeMb = it))
+        Column(Modifier.padding(horizontal = WtaSpacing.RowHorizontal), verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+            val age: @Composable (Modifier) -> Unit = { modifier ->
+                ResourceLimit(Strings.staticAssetPackMaxAgeLabel, policy.maxDays, 0..365, active, modifier, Strings.editorAgeDays) {
+                    change(web.copy(staticAssetPackMaxAgeDays = it))
+                }
+            }
+            val size: @Composable (Modifier) -> Unit = { modifier ->
+                ResourceLimit(Strings.offlineLimits, policy.megabytes, 1..512, active, modifier, Strings.editorMegabytes) {
+                    change(web.copy(staticAssetPackMaxTotalSizeMb = it))
+                }
+            }
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                if (maxWidth < 284.dp * LocalDensity.current.fontScale) {
+                    Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+                        age(Modifier)
+                        size(Modifier)
+                    }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+                        age(Modifier.weight(1f))
+                        size(Modifier.weight(1f))
+                    }
+                }
+            }
+            Strings.offlineAgeHint.ifDescriptionsShown()?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Spacer(Modifier.height(WtaSpacing.Tiny))
         }
     }
     if (policy.mode.bundled || wtaSettingRequested(Strings.staticAssetPackIncludeImagesTitle) ||
         wtaSettingRequested(Strings.staticAssetPackIncludeCdnTitle)) {
-        WtaToggleRow(
-            title = Strings.staticAssetPackIncludeImagesTitle,
-            subtitle = Strings.offlineBundledHint.ifDescriptionsShown(),
-            enabled = enabled && policy.mode.bundled,
-            checked = web.staticAssetPackIncludeImages,
-            onCheckedChange = { change(web.copy(staticAssetPackIncludeImages = it)) }
-        )
-        WtaSectionDivider()
-        WtaToggleRow(
-            title = Strings.staticAssetPackIncludeCdnTitle,
-            enabled = enabled && policy.mode.bundled,
-            checked = web.staticAssetPackIncludeCdn,
-            onCheckedChange = { change(web.copy(staticAssetPackIncludeCdn = it)) }
-        )
+        val active = enabled && policy.mode.bundled
+        Column(
+            Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap),
+            verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
+        ) {
+            WtaOptionGrid(listOf(
+                WtaOption(Strings.staticAssetPackIncludeImagesTitle, web.staticAssetPackIncludeImages, enabled = active) {
+                    change(web.copy(staticAssetPackIncludeImages = it))
+                },
+                WtaOption(Strings.staticAssetPackIncludeCdnTitle, web.staticAssetPackIncludeCdn, enabled = active) {
+                    change(web.copy(staticAssetPackIncludeCdn = it))
+                }
+            ), 2)
+            Strings.offlineBundledHint.ifDescriptionsShown()?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }

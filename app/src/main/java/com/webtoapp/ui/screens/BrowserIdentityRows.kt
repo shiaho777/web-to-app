@@ -4,6 +4,19 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.webtoapp.core.appearance.DeviceDisguiseConfig
@@ -15,6 +28,17 @@ import com.webtoapp.data.model.UserAgentMode
 import com.webtoapp.data.model.WebViewConfig
 import com.webtoapp.ui.design.*
 import com.webtoapp.ui.theme.ifDescriptionsShown
+
+internal fun identitySummary(web: WebViewConfig, result: ProjectBrowserIdentity): String =
+    when (result.source) {
+        IdentitySource.ISOLATION -> Strings.identityIsolation
+        IdentitySource.DEVICE -> Strings.deviceDisguiseTitle
+        IdentitySource.PRESET -> web.selectedBrowser.displayName.substringBefore(" (").removeSuffix(" Desktop") +
+            " · " + (if (result.desktop) Strings.desktopVersion else Strings.mobileVersion)
+        IdentitySource.DESKTOP -> Strings.desktopModeLabel
+        IdentitySource.ENGINE -> Strings.userAgentDefault
+        else -> Strings.userAgentCustom
+    }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -38,15 +62,7 @@ internal fun BrowserIdentityRows(
         legacy -> web.userAgent
         else -> web.customUserAgent
     }
-    val identityLabel = when (result.source) {
-        IdentitySource.ISOLATION -> Strings.identityIsolation
-        IdentitySource.DEVICE -> Strings.deviceDisguiseTitle
-        IdentitySource.PRESET -> web.selectedBrowser.displayName.substringBefore(" (").removeSuffix(" Desktop") +
-            " · " + (if (result.desktop) Strings.desktopVersion else Strings.mobileVersion)
-        IdentitySource.DESKTOP -> Strings.desktopModeLabel
-        IdentitySource.ENGINE -> Strings.userAgentDefault
-        else -> Strings.userAgentCustom
-    }
+    val identityLabel = identitySummary(web, result)
     val rotating = !desktop && controlled && isolation?.fingerprintConfig?.let {
         it.regenerateOnLaunch && it.customUserAgent.isNullOrBlank()
     } == true
@@ -64,34 +80,43 @@ internal fun BrowserIdentityRows(
     }
     Column(Modifier.fillMaxWidth().wtaSettingAnchor(Strings.userAgentMode),
         verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
-        Text(
-            "${Strings.currentUserAgent} · $identityLabel",
-            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.wtaSettingAnchor(Strings.currentUserAgent)
-        )
-        if (rotating) {
-            Text(Strings.identityRotating, style = MaterialTheme.typography.bodySmall)
-        } else if (!custom || controlled || result.source == IdentitySource.DEVICE && !customDevice ||
-            customText.isNullOrBlank()) {
-            result.identity.userAgent?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        val presets = KernelFlavor.entries.filter { it != KernelFlavor.SYSTEM_DEFAULT }
+        val options = buildList {
+            add(WtaPreset(Strings.userAgentDefault, symbol = Icons.Outlined.Language))
+            if (device != null) add(WtaPreset(Strings.deviceDisguiseTitle,
+                device.deviceModelName.takeIf { it.isNotBlank() }, symbol = Icons.Outlined.PhoneAndroid))
+            add(WtaPreset(Strings.userAgentCustom, "User-Agent", symbol = Icons.Outlined.Edit))
+            presets.forEach { flavor ->
+                val form = if (flavor.isDesktop) Strings.desktopVersion else Strings.mobileVersion
+                add(WtaPreset(flavor.displayName.substringBefore(" (").removeSuffix(" Desktop"),
+                    "$form · ${flavor.engineFamily}", flavor.displayName,
+                    if (flavor.isDesktop) Icons.Outlined.DesktopWindows else Icons.Outlined.Smartphone))
+            }
         }
-        if (!controlled || wtaSettingRequested(Strings.userAgentMode)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
-                WtaChip(selected = !custom && result.source in setOf(IdentitySource.ENGINE, IdentitySource.DESKTOP),
-                    enabled = editable, label = Strings.userAgentDefault, showSelectedCheck = false,
-                    onClick = { selectBrowser(KernelFlavor.SYSTEM_DEFAULT) })
-                if (device != null) {
-                    WtaChip(selected = !custom && result.source == IdentitySource.DEVICE,
-                        enabled = editable, label = Strings.deviceDisguiseTitle, showSelectedCheck = false,
-                        onClick = {
-                            change(web.selectBrowser(KernelFlavor.SYSTEM_DEFAULT).copy(
-                                customUserAgent = customText ?: web.customUserAgent
-                            ), device.copy(enabled = true, customUserAgent = null))
-                        })
+        val offset = options.size - presets.size
+        val index = when {
+            controlled -> -1
+            custom -> offset - 1
+            result.source == IdentitySource.DEVICE && device != null -> 1
+            result.source == IdentitySource.PRESET -> presets.indexOf(web.selectedBrowser).let { if (it < 0) 0 else it + offset }
+            else -> 0
+        }
+        val current = options.getOrNull(index) ?: WtaPreset(identityLabel)
+        if (!controlled || wtaSettingRequested(Strings.userAgentMode) || wtaSettingRequested(Strings.userAgentCustom)) {
+            WtaPresetField(
+                Strings.userAgentMode, current, Icons.Outlined.Language, options, index,
+                modifier = Modifier.wtaSettingAnchor(Strings.mobileVersion).wtaSettingAnchor(Strings.desktopVersion)
+                    .wtaSettingAnchor(Strings.userAgentDefault).wtaSettingAnchor(Strings.userAgentCustom),
+                enabled = editable, searchable = true
+            ) { selected ->
+                when {
+                    selected == 0 -> selectBrowser(KernelFlavor.SYSTEM_DEFAULT)
+                    selected == offset - 1 -> selectCustom(customText)
+                    selected >= offset -> selectBrowser(presets[selected - offset])
+                    else -> device?.let { profile -> change(web.selectBrowser(KernelFlavor.SYSTEM_DEFAULT).copy(
+                        customUserAgent = customText ?: web.customUserAgent
+                    ), profile.copy(enabled = true, customUserAgent = null)) }
                 }
-                WtaChip(selected = custom, enabled = editable, label = Strings.userAgentCustom,
-                    modifier = Modifier.wtaSettingAnchor(Strings.userAgentCustom), showSelectedCheck = false,
-                    onClick = { selectCustom(customText) })
             }
             if (custom || wtaSettingRequested(Strings.userAgentCustom)) {
                 WtaTextField(
@@ -104,28 +129,39 @@ internal fun BrowserIdentityRows(
                     enabled = editable && custom, minLines = 2, maxLines = 4, modifier = Modifier.fillMaxWidth()
                 )
             }
-            for (wide in listOf(false, true)) {
-                val title = if (wide) Strings.desktopVersion else Strings.mobileVersion
-                Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.wtaSettingAnchor(title))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
-                    KernelFlavor.entries.filter { it != KernelFlavor.SYSTEM_DEFAULT && it.isDesktop == wide }.forEach { flavor ->
-                        WtaChip(
-                            selected = result.source == IdentitySource.PRESET && web.selectedBrowser == flavor,
-                            enabled = editable, onClick = { selectBrowser(flavor) },
-                            label = flavor.displayName.substringBefore(" (").removeSuffix(" Desktop"),
-                            showSelectedCheck = false
-                        )
-                    }
-                }
-            }
             if (result.source !in setOf(IdentitySource.PRESET, IdentitySource.DEVICE) || wtaSettingRequested(Strings.desktopModeLabel)) {
                 WtaToggleRow(title = Strings.desktopModeLabel, checked = result.desktop,
                     enabled = editable && result.source !in setOf(IdentitySource.PRESET, IdentitySource.DEVICE),
                     onCheckedChange = { change(web.copy(desktopMode = it), device) })
             }
         }
-        WtaSectionDivider()
+        if (rotating) {
+            Text(Strings.identityRotating, Modifier.wtaSettingAnchor(Strings.currentUserAgent), style = MaterialTheme.typography.bodySmall)
+        } else if (result.identity.userAgent != null || controlled || wtaSettingRequested(Strings.currentUserAgent)) {
+            var expanded by rememberWtaSettingExpansion(Strings.currentUserAgent)
+            WtaChoiceRow(
+                title = Strings.currentUserAgent, value = if (controlled) identityLabel else "",
+                isExpanded = expanded, onClick = { expanded = !expanded }
+            )
+            if (expanded) {
+                val ua = result.identity.userAgent ?: identityLabel
+                val clipboard = LocalClipboardManager.current
+                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLowest) {
+                    Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                            SelectionContainer {
+                                Text(ua, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        IconButton(onClick = { clipboard.setText(AnnotatedString(ua)) }) {
+                            Icon(Icons.Outlined.ContentCopy, Strings.copy, tint = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+            }
+        }
         WtaToggleRow(
             title = Strings.kernelDisguiseTitle,
             subtitle = if (desktop) null else Strings.kernelDisguiseDesc.ifDescriptionsShown(),

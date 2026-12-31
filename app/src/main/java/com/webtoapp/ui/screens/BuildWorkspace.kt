@@ -2,6 +2,8 @@ package com.webtoapp.ui.screens
 
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -106,16 +108,16 @@ internal fun BuildProjectCard(
     val error = failed || report?.hasErrors == true
     WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Column(
-            Modifier.fillMaxWidth().padding(WtaSpacing.RowHorizontal),
+            Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal).padding(top = WtaSpacing.Medium),
             verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Medium)) {
                 WtaAppIcon(
-                    app = webApp, size = 48.dp,
+                    app = webApp, size = 42.dp,
                     modifier = Modifier.projectIconBounds(webApp.id, webApp.iconPath).clearAndSetSemantics {}
                 )
                 Column(Modifier.weight(1f)) {
-                    Text(webApp.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(webApp.name, style = MaterialTheme.typography.titleMediumEmphasized, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(
                         packageName, style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr),
                         color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis
@@ -132,28 +134,20 @@ internal fun BuildProjectCard(
                     contentDescription = "${Strings.copy} · ${Strings.agentApkPackage}"
                 )
             }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small),
-                verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
-            ) {
-                version?.let {
-                    WtaBadge("v$it", containerColor = colors.primaryContainer, contentColor = colors.onPrimaryContainer)
-                }
-                WtaBadge(
-                    if (options.engineType == GodotAndroidRuntime.engineType) GodotAndroidRuntime.abi
-                    else options.architecture.displayName,
-                    icon = Icons.Outlined.Memory
-                )
-                WtaBadge("minSdk ${targets.minSdk}")
-                WtaBadge("targetSdk ${targets.targetSdk}")
-            }
+            val architecture = if (options.engineType == GodotAndroidRuntime.engineType) GodotAndroidRuntime.abi
+                else options.architecture.displayName
+            Text(
+                listOfNotNull(version?.let { "v$it" }, architecture,
+                    "minSdk ${targets.minSdk}", "targetSdk ${targets.targetSdk}").joinToString("   ·   "),
+                style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant
+            )
         }
-        WtaSectionDivider()
         if (progress != null) {
             Box(Modifier.fillMaxWidth().padding(WtaSpacing.RowHorizontal)) { progress() }
         } else {
             WtaSettingRow(
                 title = report.checkLabel(failed),
+                contentPadding = PaddingValues(horizontal = WtaSpacing.RowHorizontal, vertical = 6.dp),
                 titleStyle = MaterialTheme.typography.labelLarge,
                 tone = if (error) WtaRowTone.Danger else WtaRowTone.Normal,
                 icon = when {
@@ -199,12 +193,21 @@ internal fun BuildChecksSheet(
             verticalArrangement = Arrangement.spacedBy(WtaSpacing.Medium)
         ) {
             item {
-                Text(
-                    if (report?.hasErrors == true) Strings.apkExportPreflightBlocked.format(report.errors.size)
-                    else report.checkLabel(failed),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (report?.hasErrors == true || failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-                )
+                val blocked = report?.hasErrors == true || failed
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+                    if (report == null && !failed) WtaLoadingIndicator(size = 20.dp)
+                    else Icon(when {
+                        blocked -> Icons.Outlined.ErrorOutline
+                        report?.warnings?.isNotEmpty() == true -> Icons.Outlined.Info
+                        else -> Icons.Outlined.CheckCircle
+                    }, null, tint = if (blocked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+                    Text(
+                        if (report?.hasErrors == true) Strings.apkExportPreflightBlocked.format(report.errors.size)
+                        else report.checkLabel(failed),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = if (blocked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                    )
+                }
             }
             if (report != null) {
                 items(report.errors + report.warnings) { issue ->
@@ -285,20 +288,10 @@ internal fun BuildHistorySheet(
         ) {
             if (entries.isNotEmpty()) {
                 item(key = "search") {
-                    WtaTextField(
-                        value = query,
-                        onValueChange = { query = it },
-                        placeholder = Strings.buildHistorySearch,
-                        leadingIcon = Icons.Outlined.Search,
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        trailingIcon = if (query.isBlank()) null else {
-                            { WtaIconButton({ query = "" }, Icons.Outlined.Close, Strings.btnReset) }
-                        }
-                    )
+                    WtaSearchField(query, { query = it }, placeholder = Strings.buildHistorySearch)
                 }
                 item(key = "filter") {
-                    WtaToggleRow(Strings.buildHistoryFilter, availableOnly, { availableOnly = it })
+                    WtaToggleRow(Strings.buildHistoryFilter, availableOnly, { availableOnly = it }, icon = Icons.Outlined.FilterList)
                 }
             }
             if (filtered.isEmpty()) {
@@ -358,7 +351,6 @@ internal fun BuildAnalysisCard(report: ApkAnalyzer.AnalysisReport) {
             val selected = expanded == name
             val size = DependencyDownloadEngine.formatSize(category.totalCompressedSize)
             val share = String.format("%.1f%%", category.percentage)
-            WtaSectionDivider()
             WtaChoiceRow(
                 title = category.category.label,
                 value = "$size · $share",
@@ -370,7 +362,11 @@ internal fun BuildAnalysisCard(report: ApkAnalyzer.AnalysisReport) {
                     .padding(bottom = WtaSpacing.ContentGap)
                     .height(4.dp).clip(MaterialTheme.shapes.small).background(colors.surfaceContainerHigh)
             ) {
-                Box(Modifier.fillMaxHeight().fillMaxWidth((category.percentage / 100f).coerceIn(0f, 1f)).background(colors.primary))
+                val barColor by animateColorAsState(
+                    if (selected || expanded == null) colors.primary else colors.onSurfaceVariant.copy(alpha = .42f),
+                    MaterialTheme.motionScheme.fastEffectsSpec(), label = "analysisBar"
+                )
+                Box(Modifier.fillMaxHeight().fillMaxWidth((category.percentage / 100f).coerceIn(0f, 1f)).background(barColor))
             }
             AnimatedVisibility(visible = selected, enter = CardExpandTransition, exit = CardCollapseTransition) {
                 Column(
@@ -415,7 +411,6 @@ internal fun BuildStageCard(percent: Int?, startedAtNanos: Long) {
             Text(Strings.buildDuration, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
             BuildElapsedTime(startedAtNanos)
         }
-        WtaSectionDivider()
         ApkStage.entries.forEach { stage ->
             val title = when (stage) {
                 ApkStage.Prepare -> Strings.buildLogPreparingBuildEnv
@@ -424,17 +419,23 @@ internal fun BuildStageCard(percent: Int?, startedAtNanos: Long) {
                 ApkStage.Verify -> Strings.buildVerifyStage
                 ApkStage.Analyze -> Strings.apkAnalysisTitle
             }
+            val active by animateColorAsState(
+                if (stage == current) colors.primary.copy(alpha = .1f) else androidx.compose.ui.graphics.Color.Transparent,
+                MaterialTheme.motionScheme.fastEffectsSpec(), label = "stageBackground"
+            )
             Row(
-                modifier = Modifier.fillMaxWidth().padding(
-                    horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.RowVertical
-                ),
+                Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.Small)
+                    .background(active, MaterialTheme.shapes.large).padding(WtaSpacing.Medium),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(WtaSpacing.IconTextGap)
             ) {
-                when {
-                    stage < current -> Icon(Icons.Outlined.CheckCircle, null, tint = colors.primary)
-                    stage == current -> WtaLoadingIndicator(size = 24.dp)
-                    else -> Icon(Icons.Outlined.RadioButtonUnchecked, null, tint = colors.outlineVariant)
+                Crossfade(stage.compareTo(current), animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                    label = "stageState") { state ->
+                    when {
+                        state < 0 -> Icon(Icons.Outlined.CheckCircle, null, tint = colors.primary)
+                        state == 0 -> WtaLoadingIndicator(size = 24.dp)
+                        else -> Icon(Icons.Outlined.RadioButtonUnchecked, null, tint = colors.onSurfaceVariant)
+                    }
                 }
                 Text(
                     title,

@@ -1,25 +1,25 @@
 package com.webtoapp.ui.screens
 
-import com.webtoapp.core.desktopbuilder.desktopAwakeMode
-import com.webtoapp.core.desktopbuilder.withDesktopAwakeMode
-import com.webtoapp.data.model.OfflinePolicy
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.webtoapp.core.desktopbuilder.desktopAwakeMode
+import com.webtoapp.core.desktopbuilder.withDesktopAwakeMode
 import com.webtoapp.core.i18n.Strings
-import com.webtoapp.data.model.AppType
 import com.webtoapp.data.model.ApkExportConfig
+import com.webtoapp.data.model.AppType
+import com.webtoapp.data.model.OfflinePolicy
 import com.webtoapp.data.model.ScreenAwakeMode
 import com.webtoapp.data.model.WebApp
 import com.webtoapp.data.model.WebViewConfig
@@ -36,53 +36,40 @@ internal fun DesktopRuntimeSettings(
     update: (WebApp) -> Unit
 ) {
     val web = draft.webViewConfig
-    var expanded by rememberSaveable(draft.id) { mutableStateOf(false) }
-    var controls by rememberSaveable(draft.id) { mutableStateOf(false) }
-    var capabilities by rememberSaveable(draft.id) { mutableStateOf(false) }
-    var media by rememberSaveable(draft.id) { mutableStateOf(false) }
     fun change(config: WebViewConfig) = update(draft.copy(webViewConfig = config))
 
     @Composable
     fun setting(title: String, checked: Boolean, available: Boolean = true, set: (Boolean) -> Unit) {
-        WtaSectionDivider()
         WtaToggleRow(title = title, checked = checked, enabled = !busy && available, onCheckedChange = set)
     }
 
     WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
-        WtaChoiceRow(title = Strings.advancedSettings, value = "", isExpanded = expanded, enabled = !busy) {
-            expanded = !expanded
-        }
-        AnimatedVisibility(visible = expanded) {
-            Column {
-                WtaSection(
-                    title = Strings.sectionBrowserIdentity, headerStyle = WtaSectionHeaderStyle.Quiet,
-                    collapsible = true, initiallyExpanded = false
-                ) {
-                    BrowserIdentityRows(web, draft.deviceDisguiseConfig, draft.apkExportConfig?.isolationConfig,
-                        !busy, true) { next, device ->
-                        update(draft.copy(webViewConfig = next, deviceDisguiseConfig = device))
-                    }
+        BuildGroup(Strings.advancedSettings, Icons.Outlined.Tune, enabled = !busy) {
+            WtaSection(
+                title = Strings.sectionBrowserIdentity, headerStyle = WtaSectionHeaderStyle.Quiet,
+                collapsible = true, initiallyExpanded = false
+            ) {
+                BrowserIdentityRows(web, draft.deviceDisguiseConfig, draft.apkExportConfig?.isolationConfig,
+                    !busy, true) { next, device ->
+                    update(draft.copy(webViewConfig = next, deviceDisguiseConfig = device))
                 }
-                WtaSectionDivider()
-                BrowserDownloads(web, desktop = true, javaScript = javaScript, enabled = !busy, change = ::change)
-                WtaSectionDivider()
-                PopupPolicyRows(web, !busy && javaScript, ::change)
-                if (gecko) {
-                    WtaSectionDivider()
-                    CookiePolicyRow(web, !busy, ::change)
-                    WtaSectionDivider()
-                    MixedContentPolicyRow(web, !busy, ::change)
-                }
-                WtaSectionDivider()
-                WtaSection(
-                    title = Strings.sectionOfflineCache, headerStyle = WtaSectionHeaderStyle.Quiet,
-                    collapsible = true, initiallyExpanded = false
-                ) {
-                    BrowserStorageRows(web, offline, draft.appType == AppType.WEB,
-                        scripts = javaScript, storage = storage,
-                        desktop = true, enabled = !busy, change = ::change)
-                }
-                if (javaScript) {
+            }
+            BrowserDownloads(web, desktop = true, javaScript = javaScript, enabled = !busy, change = ::change)
+            PopupPolicyRows(web, !busy && javaScript, ::change)
+            if (gecko) {
+                CookiePolicyRow(web, !busy, ::change)
+                MixedContentPolicyRow(web, !busy, ::change)
+            }
+            WtaSection(
+                title = Strings.sectionOfflineCache, headerStyle = WtaSectionHeaderStyle.Quiet,
+                collapsible = true, initiallyExpanded = false
+            ) {
+                BrowserStorageRows(web, offline, draft.appType == AppType.WEB,
+                    scripts = javaScript, storage = storage,
+                    desktop = true, enabled = !busy, change = ::change)
+            }
+            if (javaScript) {
+                BuildGroup(Strings.permissionConfigTitle, Icons.Outlined.PermCameraMic, enabled = !busy) {
                     val options = draft.apkExportConfig ?: ApkExportConfig()
                     val permissions = options.runtimePermissions
                     setting(Strings.cameraAccessTitle, permissions.camera) {
@@ -91,106 +78,87 @@ internal fun DesktopRuntimeSettings(
                     setting(Strings.microphoneAccessTitle, permissions.microphone) {
                         update(draft.copy(apkExportConfig = options.copy(runtimePermissions = permissions.copy(microphone = it))))
                     }
-                    WtaSectionDivider()
                     BrowserLocationRows(web, !busy, ::change)
-                    setting(Strings.compatPolyfillsTitle, web.enableCompatPolyfills) { change(web.copy(enableCompatPolyfills = it)) }
-                    setting(Strings.imageRepairTitle, web.enableImageRepair) { change(web.copy(enableImageRepair = it)) }
-                    setting(Strings.followSystemDarkModeTitle, web.followSystemDarkMode) { change(web.copy(followSystemDarkMode = it)) }
-                    WtaSectionDivider()
-                    Column(Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap),
-                        verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
-                        Text(Strings.linkOpeningMode, style = MaterialTheme.typography.labelMedium)
-                        WtaSegmentedRow(
-                            options = LinkOpeningMode.entries.map { it.title },
-                            selectedIndex = web.linkOpeningMode.ordinal,
-                            enabled = !busy,
-                            onSelect = { change(web.withLinkOpeningMode(LinkOpeningMode.entries[it])) }
-                        )
-                    }
+                }
+                setting(Strings.compatPolyfillsTitle, web.enableCompatPolyfills) { change(web.copy(enableCompatPolyfills = it)) }
+                setting(Strings.imageRepairTitle, web.enableImageRepair) { change(web.copy(enableImageRepair = it)) }
+                setting(Strings.followSystemDarkModeTitle, web.followSystemDarkMode) { change(web.copy(followSystemDarkMode = it)) }
+                Column(Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap),
+                    verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
+                    Text(Strings.linkOpeningMode, style = MaterialTheme.typography.labelMedium)
+                    WtaSegmentedRow(
+                        options = LinkOpeningMode.entries.map { it.title },
+                        selectedIndex = web.linkOpeningMode.ordinal,
+                        enabled = !busy,
+                        onSelect = { change(web.withLinkOpeningMode(LinkOpeningMode.entries[it])) }
+                    )
                 }
             }
         }
         if (javaScript) {
-            WtaSectionDivider()
-            WtaChoiceRow(title = Strings.catInteraction, value = "", isExpanded = controls, enabled = !busy) {
-                controls = !controls
-            }
-            AnimatedVisibility(visible = controls) {
-                Column {
-                    WtaSectionDivider()
-                    VolumeKeyRow(web, !busy, true, ::change)
-                    setting(Strings.virtualController, web.virtualController.enabled) {
-                        change(web.copy(virtualController = web.virtualController.copy(enabled = it)))
-                    }
-                    setting(Strings.nativeBridgeTitle, web.enableNativeBridge) { change(web.copy(enableNativeBridge = it)) }
-                    if (web.enableNativeBridge) {
-                        WtaSectionDivider()
-                        WtaChoiceRow(title = Strings.nativeBridgeCapabilitiesTitle, value = "",
-                            isExpanded = capabilities, enabled = !busy) { capabilities = !capabilities }
-                        if (capabilities) {
-                            val caps = web.nativeBridgeCapabilities
-                            fun applyCaps(value: com.webtoapp.data.model.NativeBridgeCapabilities) =
-                                change(web.copy(nativeBridgeCapabilities = value))
-                            setting(Strings.nativeBridgeCapsGoogleSignIn, caps.googleSignIn) { applyCaps(caps.copy(googleSignIn = it)) }
-                            setting(Strings.nativeBridgeCapsDirectory, caps.directory) { applyCaps(caps.copy(directory = it)) }
-                            setting(Strings.nativeBridgeCapsSecurityInfo, caps.securityInfo) { applyCaps(caps.copy(securityInfo = it)) }
-                            setting(Strings.nativeBridgeCapsNetworkInfo, caps.networkInfo) { applyCaps(caps.copy(networkInfo = it)) }
-                            setting(Strings.nativeBridgeCapsDeviceInfo, caps.deviceInfo) { applyCaps(caps.copy(deviceInfo = it)) }
-                            setting(Strings.nativeBridgeCapsScreenWake, caps.screenWake) { applyCaps(caps.copy(screenWake = it)) }
-                            setting(Strings.nativeBridgeCapsBrightness, caps.brightness) { applyCaps(caps.copy(brightness = it)) }
-                            setting(Strings.nativeBridgeCapsFullscreen, caps.fullscreen) { applyCaps(caps.copy(fullscreen = it)) }
-                            setting(Strings.nativeBridgeCapsVibration, caps.vibration) { applyCaps(caps.copy(vibration = it)) }
-                            setting(Strings.nativeBridgeCapsOpenExternal, caps.openExternal) { applyCaps(caps.copy(openExternal = it)) }
-                            setting(Strings.nativeBridgeCapsToast, caps.toast) { applyCaps(caps.copy(toast = it)) }
-                            setting(Strings.nativeBridgeCapsLogging, caps.logging) { applyCaps(caps.copy(logging = it)) }
-                            setting(Strings.nativeBridgeCapsFindInPage, caps.findInPage) { applyCaps(caps.copy(findInPage = it)) }
-                        }
-                    }
-                    BrowserBridgeRows(web, !busy, ::change)
-                    setting(Strings.outboundShareTitle, web.enableShareBridge) { change(web.copy(enableShareBridge = it)) }
-                    WtaSectionDivider()
-                    ShareReceiveRows(web, !busy, true, ::change)
+            BuildGroup(Strings.catInteraction, Icons.Outlined.TouchApp, enabled = !busy) {
+                VolumeKeyRow(web, !busy, true, ::change)
+                setting(Strings.virtualController, web.virtualController.enabled) {
+                    change(web.copy(virtualController = web.virtualController.copy(enabled = it)))
                 }
-            }
-            WtaSectionDivider()
-            WtaChoiceRow(title = Strings.catMedia, value = "", isExpanded = media, enabled = !busy) {
-                media = !media
-            }
-            AnimatedVisibility(visible = media) {
-                Column {
-                    if (!draft.splashConfig?.mediaPath.isNullOrBlank()) {
-                        setting(Strings.splashScreen, draft.splashEnabled) { update(draft.copy(splashEnabled = it)) }
-                    }
-                    if (!draft.bgmConfig?.playlist.isNullOrEmpty()) {
-                        setting(Strings.bgmTitle, draft.bgmEnabled) { update(draft.copy(bgmEnabled = it)) }
-                    }
-                    draft.announcement?.let { announcement ->
-                        setting(Strings.announcementTitle, draft.announcementEnabled && announcement.enabled) {
-                            update(draft.copy(announcementEnabled = it, announcement = announcement.copy(enabled = it)))
-                        }
-                    }
-                    WtaSectionDivider()
-                    PlaybackRow(web, !busy && javaScript, ::change)
-                    WtaSectionDivider()
-                    VideoFullscreenRows(web, !busy && javaScript, false, ::change)
-                    WtaSectionDivider()
-                    BrowserPolicyRow(
-                        Strings.screenAwakeModeLabel, draft.desktopAwakeMode, listOf(
-                            ScreenAwakeMode.OFF to Strings.screenAwakeOff,
-                            ScreenAwakeMode.ALWAYS to Strings.screenAwakeAlways,
-                            ScreenAwakeMode.TIMED to Strings.screenAwakeTimed
-                        ), !busy
-                    ) { update(draft.withDesktopAwakeMode(it)) }
-                    if (draft.desktopAwakeMode == ScreenAwakeMode.TIMED) {
-                        WtaSliderRow(
-                            title = Strings.screenAwakeTimeoutLabel,
-                            value = web.screenAwakeTimeoutMinutes.toFloat().coerceIn(5f, 120f),
-                            onValueChange = { change(web.copy(screenAwakeTimeoutMinutes = it.toInt())) },
-                            valueLabel = Strings.screenAwakeTimeoutValue(web.screenAwakeTimeoutMinutes),
-                            valueRange = 5f..120f,
-                            enabled = !busy
+                setting(Strings.nativeBridgeTitle, web.enableNativeBridge) { change(web.copy(enableNativeBridge = it)) }
+                if (web.enableNativeBridge) {
+                    BuildGroup(Strings.nativeBridgeCapabilitiesTitle, Icons.Outlined.Extension, enabled = !busy) {
+                        val caps = web.nativeBridgeCapabilities
+                        fun applyCaps(value: com.webtoapp.data.model.NativeBridgeCapabilities) =
+                            change(web.copy(nativeBridgeCapabilities = value))
+                        val permissions = listOf(
+                            WtaOption(Strings.nativeBridgeCapsGoogleSignIn, caps.googleSignIn, enabled = !busy) { applyCaps(caps.copy(googleSignIn = it)) },
+                            WtaOption(Strings.nativeBridgeCapsDirectory, caps.directory, enabled = !busy) { applyCaps(caps.copy(directory = it)) },
+                            WtaOption(Strings.nativeBridgeCapsSecurityInfo, caps.securityInfo, enabled = !busy) { applyCaps(caps.copy(securityInfo = it)) },
+                            WtaOption(Strings.nativeBridgeCapsNetworkInfo, caps.networkInfo, enabled = !busy) { applyCaps(caps.copy(networkInfo = it)) },
+                            WtaOption(Strings.nativeBridgeCapsDeviceInfo, caps.deviceInfo, enabled = !busy) { applyCaps(caps.copy(deviceInfo = it)) },
+                            WtaOption(Strings.nativeBridgeCapsScreenWake, caps.screenWake, enabled = !busy) { applyCaps(caps.copy(screenWake = it)) },
+                            WtaOption(Strings.nativeBridgeCapsBrightness, caps.brightness, enabled = !busy) { applyCaps(caps.copy(brightness = it)) },
+                            WtaOption(Strings.nativeBridgeCapsFullscreen, caps.fullscreen, enabled = !busy) { applyCaps(caps.copy(fullscreen = it)) },
+                            WtaOption(Strings.nativeBridgeCapsVibration, caps.vibration, enabled = !busy) { applyCaps(caps.copy(vibration = it)) },
+                            WtaOption(Strings.nativeBridgeCapsOpenExternal, caps.openExternal, enabled = !busy) { applyCaps(caps.copy(openExternal = it)) },
+                            WtaOption(Strings.nativeBridgeCapsToast, caps.toast, enabled = !busy) { applyCaps(caps.copy(toast = it)) },
+                            WtaOption(Strings.nativeBridgeCapsLogging, caps.logging, enabled = !busy) { applyCaps(caps.copy(logging = it)) },
+                            WtaOption(Strings.nativeBridgeCapsFindInPage, caps.findInPage, enabled = !busy) { applyCaps(caps.copy(findInPage = it)) }
                         )
+                        WtaOptionGrid(permissions, 2, Modifier.padding(horizontal = WtaSpacing.RowHorizontal), compact = true)
                     }
+                }
+                BrowserBridgeRows(web, !busy, ::change)
+                setting(Strings.outboundShareTitle, web.enableShareBridge) { change(web.copy(enableShareBridge = it)) }
+                ShareReceiveRows(web, !busy, true, ::change)
+            }
+            BuildGroup(Strings.catMedia, Icons.Outlined.PlayCircle, enabled = !busy) {
+                if (!draft.splashConfig?.mediaPath.isNullOrBlank()) {
+                    setting(Strings.splashScreen, draft.splashEnabled) { update(draft.copy(splashEnabled = it)) }
+                }
+                if (!draft.bgmConfig?.playlist.isNullOrEmpty()) {
+                    setting(Strings.bgmTitle, draft.bgmEnabled) { update(draft.copy(bgmEnabled = it)) }
+                }
+                draft.announcement?.let { announcement ->
+                    setting(Strings.announcementTitle, draft.announcementEnabled && announcement.enabled) {
+                        update(draft.copy(announcementEnabled = it, announcement = announcement.copy(enabled = it)))
+                    }
+                }
+                PlaybackRow(web, !busy && javaScript, ::change)
+                VideoFullscreenRows(web, !busy && javaScript, false, ::change)
+                BrowserPolicyRow(
+                    Strings.screenAwakeModeLabel, draft.desktopAwakeMode, listOf(
+                        ScreenAwakeMode.OFF to Strings.screenAwakeOff,
+                        ScreenAwakeMode.ALWAYS to Strings.screenAwakeAlways,
+                        ScreenAwakeMode.TIMED to Strings.screenAwakeTimed
+                    ), !busy
+                ) { update(draft.withDesktopAwakeMode(it)) }
+                AnimatedVisibility(draft.desktopAwakeMode == ScreenAwakeMode.TIMED, enter = WtaExpandIn, exit = WtaShrinkOut) {
+                    WtaSliderRow(
+                        title = Strings.screenAwakeTimeoutLabel,
+                        value = web.screenAwakeTimeoutMinutes.toFloat().coerceIn(5f, 120f),
+                        onValueChange = { change(web.copy(screenAwakeTimeoutMinutes = it.toInt())) },
+                        valueLabel = Strings.screenAwakeTimeoutValue(web.screenAwakeTimeoutMinutes),
+                        valueRange = 5f..120f,
+                        enabled = !busy
+                    )
                 }
             }
         }

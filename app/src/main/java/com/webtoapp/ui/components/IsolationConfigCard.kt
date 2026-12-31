@@ -1,36 +1,36 @@
 package com.webtoapp.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
-import com.webtoapp.ui.animation.CardCollapseTransition
-import com.webtoapp.ui.animation.CardExpandTransition
-import com.webtoapp.ui.design.WtaChip
-import com.webtoapp.ui.design.WtaDropdownMenu
-import com.webtoapp.ui.design.WtaDropdownMenuItem
-import com.webtoapp.ui.design.WtaSettingCard
-import com.webtoapp.ui.design.WtaSettingRow
-import com.webtoapp.ui.design.WtaSpacing
-import com.webtoapp.ui.design.WtaSwitch
-import com.webtoapp.ui.design.WtaTextField
-import com.webtoapp.ui.design.WtaToggleRow
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.privacy.*
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import com.webtoapp.ui.animation.CardCollapseTransition
+import com.webtoapp.ui.animation.CardExpandTransition
+import com.webtoapp.ui.design.WtaAdaptiveChoices
+import com.webtoapp.ui.design.WtaChoiceRow
+import com.webtoapp.ui.design.WtaDropdownMenu
+import com.webtoapp.ui.design.WtaDropdownMenuItem
+import com.webtoapp.ui.design.WtaOption
+import com.webtoapp.ui.design.WtaOptionGrid
+import com.webtoapp.ui.design.WtaSettingCard
+import com.webtoapp.ui.design.WtaSettingRow
+import com.webtoapp.ui.design.WtaSpacing
+import com.webtoapp.ui.design.WtaTextField
+import com.webtoapp.ui.design.WtaToggleRow
+import com.webtoapp.ui.theme.LocalShowDescriptions
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -40,94 +40,30 @@ fun IsolationConfigCard(
     onConfigChange: (IsolationConfig) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var showAdvanced by remember { mutableStateOf(false) }
+    var showAdvanced by rememberSaveable { mutableStateOf(false) }
 
     val fingerprint = remember(config.fingerprintConfig.fingerprintId) {
         FingerprintGenerator.generateFingerprint(config.fingerprintConfig.fingerprintId)
     }
 
     WtaSettingCard(modifier = modifier, contentPadding = PaddingValues(0.dp)) {
-        Column(
-            modifier = Modifier.padding(16.dp)
-        ) {
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(
-                                if (config.enabled) MaterialTheme.colorScheme.tertiary.copy(alpha = 0.1f)
-                                else MaterialTheme.colorScheme.surfaceVariant
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = if (config.enabled) Icons.Default.Security else Icons.Outlined.Security,
-                            contentDescription = null,
-                            tint = if (config.enabled)
-                                MaterialTheme.colorScheme.tertiary
-                            else
-                                MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                    Column {
-                        Text(
-                            text = Strings.isolatedEnvironment,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        if (config.enabled) {
-                            val levelName = when (config.level()) {
-                                IsolationLevel.BASIC -> Strings.basic
-                                IsolationLevel.STANDARD -> Strings.standard
-                                IsolationLevel.MAXIMUM -> Strings.maximum
-                                null -> Strings.customCombination
-                            }
-                            Text(
-                                text = Strings.antiDetectionEnabled + " · " + levelName,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
+        Column {
+            WtaToggleRow(
+                title = Strings.isolatedEnvironment,
+                icon = Icons.Outlined.Security,
+                checked = config.enabled,
+                onCheckedChange = { enabled ->
+                    onConfigChange(if (enabled) config.copy(enabled = true).withLevel(IsolationLevel.STANDARD)
+                        else config.copy(enabled = false))
                 }
-
-                WtaSwitch(
-                    checked = config.enabled,
-                    onCheckedChange = { enabled ->
-                        onConfigChange(
-                            if (enabled) {
-                                config.copy(enabled = true).withLevel(IsolationLevel.STANDARD)
-                            } else {
-                                config.copy(enabled = false)
-                            }
-                        )
-                    }
-                )
-            }
-
+            )
             AnimatedVisibility(
                 visible = config.enabled,
                 enter = CardExpandTransition,
                 exit = CardCollapseTransition
             ) {
                 Column(
-                    modifier = Modifier.padding(top = WtaSpacing.ContentGap),
+                    modifier = Modifier.padding(horizontal = WtaSpacing.RowHorizontal).padding(bottom = WtaSpacing.Medium),
                     verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
                 ) {
 
@@ -137,29 +73,13 @@ fun IsolationConfigCard(
                         color = MaterialTheme.colorScheme.primary
                     )
 
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small),
-                        verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
-                    ) {
-                        WtaChip(
-                            selected = config.level() == IsolationLevel.BASIC,
-                            onClick = { onConfigChange(config.withLevel(IsolationLevel.BASIC)) },
-                            label = Strings.basic
-                        )
-                        WtaChip(
-                            selected = config.level() == IsolationLevel.STANDARD,
-                            onClick = { onConfigChange(config.withLevel(IsolationLevel.STANDARD)) },
-                            label = Strings.standard
-                        )
-                        WtaChip(
-                            selected = config.level() == IsolationLevel.MAXIMUM,
-                            onClick = { onConfigChange(config.withLevel(IsolationLevel.MAXIMUM)) },
-                            label = Strings.maximum
-                        )
-                    }
-
-                    Text(
+                    val levels = listOf(IsolationLevel.BASIC, IsolationLevel.STANDARD, IsolationLevel.MAXIMUM)
+                    val level = config.level()
+                    WtaAdaptiveChoices(
+                        listOf(Strings.basic, Strings.standard, Strings.maximum),
+                        levels.indexOf(level), true
+                    ) { onConfigChange(config.withLevel(levels[it])) }
+                    if (LocalShowDescriptions.current || level == null) Text(
                         text = when (config.level()) {
                             IsolationLevel.BASIC -> Strings.isoLevelBasicSummary
                             IsolationLevel.STANDARD -> Strings.isoLevelStandardSummary
@@ -171,10 +91,7 @@ fun IsolationConfigCard(
                     )
 
                     Surface(
-                        color = if (com.webtoapp.ui.theme.LocalIsDarkTheme.current)
-                            Color.White.copy(alpha = 0.06f)
-                        else
-                            Color.White.copy(alpha = 0.6f),
+                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -186,7 +103,7 @@ fun IsolationConfigCard(
                             Icon(
                                 Icons.Outlined.Fingerprint,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.tertiary,
+                                tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(22.dp)
                             )
                             Column(modifier = Modifier.weight(1f)) {
@@ -205,29 +122,12 @@ fun IsolationConfigCard(
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            TextButton(
-                                onClick = {
-                                    onConfigChange(
-                                        config.copy(
-                                            fingerprintConfig = config.fingerprintConfig.copy(
-                                                fingerprintId = UUID.randomUUID().toString()
-                                            )
-                                        )
-                                    )
-                                },
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-                            ) {
-                                Icon(
-                                    Icons.Outlined.Refresh,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    Strings.regenerateFingerprint,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    maxLines = 1
-                                )
+                            IconButton(onClick = {
+                                onConfigChange(config.copy(fingerprintConfig = config.fingerprintConfig.copy(
+                                    fingerprintId = UUID.randomUUID().toString()
+                                )))
+                            }) {
+                                Icon(Icons.Outlined.Refresh, Strings.regenerateFingerprint)
                             }
                         }
                     }
@@ -235,7 +135,7 @@ fun IsolationConfigCard(
                     Text(
                         text = Strings.environmentSpoofing,
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.tertiary,
+                        color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(top = 4.dp)
                     )
 
@@ -243,83 +143,29 @@ fun IsolationConfigCard(
                     TimezonePicker(config, onConfigChange, fingerprint)
                     ScreenPicker(config, onConfigChange, fingerprint)
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = Strings.advancedOptions,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.tertiary
-                        )
-                        TextButton(onClick = { showAdvanced = !showAdvanced }) {
-                            Text(if (showAdvanced) Strings.collapse else Strings.expand)
-                            Icon(
-                                if (showAdvanced) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
+                    WtaChoiceRow(
+                        title = Strings.advancedOptions, value = "", isExpanded = showAdvanced,
+                        icon = Icons.Outlined.Tune
+                    ) { showAdvanced = !showAdvanced }
 
                     AnimatedVisibility(
                         visible = showAdvanced,
                         enter = CardExpandTransition,
                         exit = CardCollapseTransition
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                            WtaToggleRow(
-                                title = Strings.randomFingerprint,
-                                icon = Icons.Outlined.Fingerprint,
-                                checked = config.fingerprintConfig.randomize,
-                                onCheckedChange = {
-                                    onConfigChange(config.copy(
-                                        fingerprintConfig = config.fingerprintConfig.copy(randomize = it)
-                                    ))
-                                }
-                            )
-                            WtaToggleRow(
-                                title = Strings.canvasProtection,
-                                icon = Icons.Outlined.Palette,
-                                checked = config.protectCanvas,
-                                onCheckedChange = { onConfigChange(config.copy(protectCanvas = it)) }
-                            )
-                            WtaToggleRow(
-                                title = Strings.webglProtection,
-                                icon = Icons.Outlined.Brush,
-                                checked = config.protectWebGL,
-                                onCheckedChange = { onConfigChange(config.copy(protectWebGL = it)) }
-                            )
-                            WtaToggleRow(
-                                title = Strings.audioProtection,
-                                icon = Icons.Outlined.VolumeUp,
-                                checked = config.protectAudio,
-                                onCheckedChange = { onConfigChange(config.copy(protectAudio = it)) }
-                            )
-                            WtaToggleRow(
-                                title = Strings.fontProtection,
-                                icon = Icons.Outlined.FontDownload,
-                                checked = config.protectFonts,
-                                onCheckedChange = { onConfigChange(config.copy(protectFonts = it)) }
-                            )
-                            WtaToggleRow(
-                                title = Strings.webrtcProtection,
-                                icon = Icons.Outlined.Wifi,
-                                checked = config.blockWebRTC,
-                                onCheckedChange = { onConfigChange(config.copy(blockWebRTC = it)) }
-                            )
-                            WtaToggleRow(
-                                title = Strings.regenerateOnLaunch,
-                                icon = Icons.Outlined.Refresh,
-                                checked = config.fingerprintConfig.regenerateOnLaunch,
-                                onCheckedChange = {
-                                    onConfigChange(config.copy(
-                                        fingerprintConfig = config.fingerprintConfig.copy(regenerateOnLaunch = it)
-                                    ))
-                                }
-                            )
-                        }
+                        WtaOptionGrid(listOf(
+                            WtaOption(Strings.randomFingerprint, config.fingerprintConfig.randomize) {
+                                onConfigChange(config.copy(fingerprintConfig = config.fingerprintConfig.copy(randomize = it)))
+                            },
+                            WtaOption(Strings.canvasProtection, config.protectCanvas) { onConfigChange(config.copy(protectCanvas = it)) },
+                            WtaOption(Strings.webglProtection, config.protectWebGL) { onConfigChange(config.copy(protectWebGL = it)) },
+                            WtaOption(Strings.audioProtection, config.protectAudio) { onConfigChange(config.copy(protectAudio = it)) },
+                            WtaOption(Strings.fontProtection, config.protectFonts) { onConfigChange(config.copy(protectFonts = it)) },
+                            WtaOption(Strings.webrtcProtection, config.blockWebRTC) { onConfigChange(config.copy(blockWebRTC = it)) },
+                            WtaOption(Strings.regenerateOnLaunch, config.fingerprintConfig.regenerateOnLaunch) {
+                                onConfigChange(config.copy(fingerprintConfig = config.fingerprintConfig.copy(regenerateOnLaunch = it)))
+                            }
+                        ), 2, compact = true)
                     }
                 }
             }

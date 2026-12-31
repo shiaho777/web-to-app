@@ -1,16 +1,16 @@
 package com.webtoapp.ui.screens
 
-import com.webtoapp.data.model.DiagnosticLogMode
-import com.webtoapp.data.model.diagnosticLogMode
-import com.webtoapp.data.model.withDiagnosticLogMode
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.FolderShared
 import androidx.compose.material.icons.outlined.LockReset
+import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,6 +21,9 @@ import com.webtoapp.core.shell.GodotAndroidRuntime
 import com.webtoapp.data.model.ApkExportConfig
 import com.webtoapp.data.model.AppDocumentsConfig
 import com.webtoapp.data.model.AppType
+import com.webtoapp.data.model.DiagnosticLogMode
+import com.webtoapp.data.model.diagnosticLogMode
+import com.webtoapp.data.model.withDiagnosticLogMode
 import com.webtoapp.ui.animation.CardCollapseTransition
 import com.webtoapp.ui.animation.CardExpandTransition
 import com.webtoapp.ui.design.*
@@ -90,8 +93,7 @@ internal fun AppDocumentsSettings(
         enter = CardExpandTransition,
         exit = CardCollapseTransition
     ) {
-        Column {
-            WtaSectionDivider()
+        Column(Modifier.animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec())) {
             Column(
                 modifier = Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap),
                 verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
@@ -115,33 +117,23 @@ internal fun AppDocumentsSettings(
                     Text(Strings.documentsWriteHint, style = MaterialTheme.typography.bodySmall)
                 }
             }
-            WtaSectionDivider()
-            WtaToggleRow(
-                title = Strings.permissionSharedFiles,
-                subtitle = if (runtime) "WTA_SHARED_DIR".ifDescriptionsShown() else null,
-                checked = config.shared,
-                enabled = enabled && (!config.shared || count > 1),
-                onCheckedChange = { update(config.copy(shared = it)) }
-            )
-            WtaSectionDivider()
-            WtaToggleRow(
-                title = Strings.documentsDownloads,
-                checked = config.downloads,
-                enabled = enabled && (!config.downloads || count > 1),
-                onCheckedChange = { update(config.copy(downloads = it)) }
-            )
-            if (runtime) {
-                WtaSectionDivider()
-                WtaToggleRow(
-                    title = Strings.documentsData,
-                    subtitle = ("WTA_DATA_DIR · " + Strings.documentsSensitive).ifDescriptionsShown(),
-                    checked = config.runtimeData,
-                    enabled = enabled && (!config.runtimeData || count > 1),
-                    onCheckedChange = { update(config.copy(runtimeData = it)) }
-                )
+            Column(Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.Small),
+                verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+                WtaOptionGrid(buildList {
+                    add(WtaOption(Strings.permissionSharedFiles, config.shared, Icons.Outlined.FolderShared,
+                        enabled = enabled && (!config.shared || count > 1)) { update(config.copy(shared = it)) })
+                    add(WtaOption(Strings.documentsDownloads, config.downloads, Icons.Outlined.Download,
+                        enabled = enabled && (!config.downloads || count > 1)) { update(config.copy(downloads = it)) })
+                    if (runtime) add(WtaOption(Strings.documentsData, config.runtimeData, Icons.Outlined.Storage,
+                        enabled = enabled && (!config.runtimeData || count > 1)) { update(config.copy(runtimeData = it)) })
+                }, if (runtime) 3 else 2)
+                if (runtime && LocalShowDescriptions.current) {
+                    if (config.shared) Text("WTA_SHARED_DIR", style = MaterialTheme.typography.bodySmall)
+                    if (config.runtimeData) Text("WTA_DATA_DIR · " + Strings.documentsSensitive,
+                        style = MaterialTheme.typography.bodySmall)
+                }
             }
             if (installedPackage != null) {
-                WtaSectionDivider()
                 WtaSettingRow(
                     title = Strings.documentsRevoke,
                     icon = Icons.Outlined.LockReset,
@@ -158,6 +150,5 @@ internal fun AppDocumentsSettings(
             }
         }
     }
-    WtaSectionDivider()
     DiagnosticLogRow(options, documentAccess = enabled, logsOnly = config.logs && !canWrite, change = change)
 }

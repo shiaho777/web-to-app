@@ -1,12 +1,16 @@
 package com.webtoapp.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -16,10 +20,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import com.webtoapp.core.i18n.AppLanguage
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.webview.formatPageZoom
+import com.webtoapp.core.webview.pageZoomRange
 import com.webtoapp.core.webview.supportedTextZoom
 import com.webtoapp.data.model.*
-import com.webtoapp.ui.animation.CardCollapseTransition
-import com.webtoapp.ui.animation.CardExpandTransition
 import com.webtoapp.ui.components.WebTextSizeDialog
 import com.webtoapp.ui.components.ZoomPresetsDialog
 import com.webtoapp.ui.components.withPageZoom
@@ -70,50 +73,52 @@ internal fun BrowserDisplayRows(
     enabled: Boolean,
     change: (WebViewConfig) -> Unit
 ) {
-    var expanded by rememberWtaSettingExpansion(pageLayoutTitle())
     var dialog by rememberSaveable { mutableStateOf<DisplayDialog?>(null) }
     val scale = web.pageScale
     val text = supportedTextZoom(web.textZoomPercent)
-    WtaChoiceRow(
-        title = pageLayoutTitle(), value = web.layoutLabel, enabled = enabled,
-        isExpanded = expanded, onClick = { expanded = !expanded }
-    )
-    AnimatedVisibility(visible = expanded, enter = CardExpandTransition, exit = CardCollapseTransition) {
-        Column(
-            Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap),
-            verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
-        ) {
-            listOf(
-                ViewportMode.DEFAULT to Strings.viewportModeDefault,
-                ViewportMode.FIT_SCREEN to Strings.viewportModeFitScreen,
-                ViewportMode.DESKTOP to Strings.viewportModeDesktop
-            ).forEach { (mode, title) ->
-                WtaSelectableRow(
-                    title = title, selected = scale == 10000 && web.viewportMode == mode,
-                    modifier = Modifier.wtaSettingAnchor(title), enabled = enabled,
-                    onClick = { change(web.withViewport(mode)) }
-                )
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap)
+            .wtaSettingAnchor(pageLayoutTitle()).selectableGroup(),
+        verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+            Text(Strings.viewportModeTitle, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+            if (web.activeViewport == ViewportMode.DESKTOP) {
+                Text("$desktopViewportWidth px", style = MaterialTheme.typography.labelLarge)
             }
-            WtaSelectableRow(
-                title = Strings.viewportCustomWidth, modifier = Modifier.wtaSettingAnchor(Strings.viewportCustomWidth),
-                selected = web.activeViewport == ViewportMode.CUSTOM, enabled = enabled,
-                subtitle = if (web.activeViewport == ViewportMode.CUSTOM) web.layoutLabel else Strings.viewportCustomWidthHint.ifDescriptionsShown(),
-                onClick = { dialog = DisplayDialog.WIDTH }
-            )
-            WtaSelectableRow(
-                title = Strings.pageZoomSettingLabel, modifier = Modifier.wtaSettingAnchor(Strings.pageZoomSettingLabel),
-                selected = scale != 10000, enabled = enabled,
-                subtitle = if (scale != 10000) web.layoutLabel else Strings.pageZoomRangeHint.ifDescriptionsShown(),
-                onClick = { dialog = DisplayDialog.SCALE }
-            )
+        }
+        val presets = listOf(
+            Pair(ViewportMode.DEFAULT, Strings.viewportModeDefault),
+            Pair(ViewportMode.FIT_SCREEN, Strings.viewportModeFitScreen),
+            Pair(ViewportMode.DESKTOP, Strings.viewportModeDesktop)
+        )
+        val selected = presets.indexOfFirst { scale == 10000 && it.first == web.viewportMode }
+        if (selected >= 0) {
+            WtaCategoryTabs(presets.map { it.second }, selected, embedded = true, enabled = enabled) {
+                change(web.withViewport(presets[it].first))
+            }
+        } else {
+            WtaAdaptiveChoices(presets.map { it.second }, selected, enabled) { change(web.withViewport(presets[it].first)) }
+        }
+        if (web.activeViewport == ViewportMode.FIT_SCREEN && LocalShowDescriptions.current) {
+            Text(Strings.viewportFitHint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        val custom = web.activeViewport == ViewportMode.CUSTOM
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = { dialog = DisplayDialog.WIDTH }, enabled = enabled,
+                modifier = Modifier.wtaSettingAnchor(Strings.viewportCustomWidth)) {
+                Text(if (custom) Strings.viewportCustomWidth + " · " + web.layoutLabel else Strings.viewportCustomWidth)
+            }
+            TextButton(onClick = { dialog = DisplayDialog.SCALE }, enabled = enabled,
+                modifier = Modifier.wtaSettingAnchor(Strings.pageZoomSettingLabel)) {
+                Text(if (scale != 10000) Strings.pageZoomSettingLabel + " · " + web.layoutLabel else Strings.pageZoomSettingLabel)
+            }
         }
     }
-    WtaSectionDivider()
     WtaToggleRow(
         title = manualZoomTitle(), checked = web.zoomEnabled, enabled = enabled,
         onCheckedChange = { change(web.copy(zoomEnabled = it)) }
     )
-    WtaSectionDivider()
     WtaChoiceRow(
         title = Strings.webTextSize, subtitle = Strings.webTextSizeHint.ifDescriptionsShown(),
         value = text?.let { "$it%" } ?: Strings.previewValueDefault,
@@ -184,31 +189,54 @@ internal fun FullscreenPaddingRows(web: WebViewConfig, enabled: Boolean, change:
         subtitle = Strings.fullscreenContentPaddingHint.ifDescriptionsShown(),
         onCheckedChange = { change(web.withPaddingMode(it)) }
     )
-    @Composable
-    fun slider(title: String, dp: Int, active: Boolean, update: (Int) -> WebViewConfig) {
-        WtaSectionDivider()
-        val value = dp.coerceIn(0, 48)
-        WtaSliderRow(
-            title = title, value = value.toFloat(), enabled = enabled && active,
-            valueLabel = "${value}dp", valueRange = 0f..48f,
-            presets = if (active && !individual) listOf(0, 8, 16, 24).map { "${it}dp" to it.toFloat() } else null,
-            onValueChange = { change(update(it.toInt())) }
-        )
+    val edges = listOf(Strings.paddingSideTop, Strings.paddingSideBottom, Strings.paddingSideLeft, Strings.paddingSideRight)
+    val values = listOf(web.fullscreenPadTop, web.fullscreenPadBottom, web.fullscreenPadStart, web.fullscreenPadEnd)
+    val reveal = LocalWtaSettingReveal.current
+    var selected by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(reveal) {
+        val index = edges.indexOfFirst { reveal?.contains(it) == true }
+        if (index >= 0) selected = index
     }
-    if (!individual || wtaSettingRequested(Strings.fullscreenContentPadding)) {
-        slider(Strings.fullscreenContentPadding, web.fullscreenContentPaddingDp, !individual) {
-            web.copy(fullscreenContentPaddingDp = it)
-        }
+    val separate = wtaSettingChildrenVisible(Strings.fullscreenPaddingPerSide, individual)
+    val value = (if (separate) values[selected] else web.fullscreenContentPaddingDp).coerceIn(0, 48)
+    val editable = enabled && separate == individual
+    fun update(next: Int) {
+        if (editable) change(when {
+            !separate -> web.copy(fullscreenContentPaddingDp = next)
+            selected == 0 -> web.copy(fullscreenContentPaddingTopDp = next)
+            selected == 1 -> web.copy(fullscreenContentPaddingBottomDp = next)
+            selected == 2 -> web.copy(fullscreenContentPaddingStartDp = next)
+            else -> web.copy(fullscreenContentPaddingEndDp = next)
+        })
     }
-    AnimatedVisibility(
-        visible = wtaSettingChildrenVisible(Strings.fullscreenPaddingPerSide, individual),
-        enter = CardExpandTransition, exit = CardCollapseTransition
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal).padding(bottom = WtaSpacing.ContentGap)
+            .wtaSettingAnchor(Strings.fullscreenContentPadding)
     ) {
-        Column {
-            slider(Strings.paddingSideTop, web.fullscreenPadTop, individual) { web.copy(fullscreenContentPaddingTopDp = it) }
-            slider(Strings.paddingSideBottom, web.fullscreenPadBottom, individual) { web.copy(fullscreenContentPaddingBottomDp = it) }
-            slider(Strings.paddingSideLeft, web.fullscreenPadStart, individual) { web.copy(fullscreenContentPaddingStartDp = it) }
-            slider(Strings.paddingSideRight, web.fullscreenPadEnd, individual) { web.copy(fullscreenContentPaddingEndDp = it) }
+        if (separate) {
+            WtaSegmentedRow(
+                options = edges, selectedIndex = selected, onSelect = { selected = it },
+                modifier = Modifier.wtaSettingAnchor(edges[selected]),
+                preview = { index, chosen ->
+                    Text(values[index].toString() + "dp",
+                        color = if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelMedium)
+                }
+            )
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+            Text(if (separate) edges[selected] else Strings.fullscreenContentPadding,
+                modifier = Modifier.widthIn(max = 110.dp), style = MaterialTheme.typography.labelLarge)
+            Slider(value.toFloat(), { update(it.toInt()) }, Modifier.weight(1f), enabled = editable, valueRange = 0f..48f)
+            Text(value.toString() + "dp", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        }
+        if (!separate) {
+            Row(horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Tiny)) {
+                listOf(0, 8, 16, 24).forEach { dp ->
+                    WtaChip(label = dp.toString() + "dp", selected = value == dp, onClick = { update(dp) },
+                        enabled = editable, modifier = Modifier.weight(1f), showSelectedCheck = false)
+                }
+            }
         }
     }
 }
