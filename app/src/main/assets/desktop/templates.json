@@ -1,5 +1,5 @@
 {
-  "release": "v9.10.0",
+  "release": "v9.11.0",
   "schema": 9,
   "templates": {
     "MACOS_ARM64": {
@@ -209,9 +209,9 @@
         }
       },
       "bytes": 16762705,
-      "compressed": 6471053,
-      "compressedSha256": "2f08b76bb61094c4bdfed8a9f61ff35d36f1c373ef6a9dbd31b1f7984b560be0",
-      "sha256": "374c87adb1a22e876b8f6a7f4b5bbf87e2ad1b97f21a471abf540603134297bc",
+      "compressed": 6471055,
+      "compressedSha256": "c7fc026b65f0ce1ba04d943c020cbaf35e905a94fc4917928bd606e7745d106d",
+      "sha256": "a63ed4d1be12940608380fcdac2811351f2dc90dc966a8bd667b353ae28585a2",
       "webPolicy": 6
     },
     "LINUX_X64": {
