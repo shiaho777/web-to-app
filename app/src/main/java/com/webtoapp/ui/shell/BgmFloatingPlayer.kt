@@ -1,10 +1,20 @@
 package com.webtoapp.ui.shell
 
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import com.webtoapp.ui.shared.PlaybackButton
 import android.view.MotionEvent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Slider
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
+import coil.compose.AsyncImage
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -14,8 +24,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Icon
@@ -50,12 +58,8 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
-private const val IDLE_COLLAPSE_MS = 3500L
+private const val IDLE_COLLAPSE_MS = 6500L
 
-/**
- * Screen position of the music ball. Drag reads this object, not a Float
- * captured when the pointer callback was first created.
- */
 private class BallSpot {
     var x = 0f
     var y = 0f
@@ -66,16 +70,14 @@ private class BallSpot {
     var moved = false
 }
 
-/**
- * Music ball above the page. It stays a circle until tapped, then opens the
- * track controls on the free side and folds back on its own. Drag tracks
- * [MotionEvent.getRawX] so moving the popup under the finger cannot eat the
- * next delta.
- */
 @Composable
 fun BoxScope.BgmFloatingPlayer(
     title: String,
     playing: Boolean,
+    elapsed: Long,
+    duration: Long,
+    cover: Any?,
+    onSeek: (Long) -> Unit,
     onToggle: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
@@ -93,6 +95,7 @@ fun BoxScope.BgmFloatingPlayer(
     var placed by remember { mutableStateOf(false) }
     var dragging by remember { mutableStateOf(false) }
     var expanded by remember { mutableStateOf(false) }
+    var scrubbing by remember { mutableStateOf(false) }
     var idleTick by remember { mutableIntStateOf(0) }
 
     fun publish(nx: Float, ny: Float) {
@@ -102,8 +105,8 @@ fun BoxScope.BgmFloatingPlayer(
         y = ny
     }
 
-    LaunchedEffect(expanded, idleTick) {
-        if (!expanded) return@LaunchedEffect
+    LaunchedEffect(expanded, idleTick, dragging, scrubbing) {
+        if (!expanded || dragging || scrubbing) return@LaunchedEffect
         delay(IDLE_COLLAPSE_MS)
         expanded = false
     }
@@ -153,32 +156,7 @@ fun BoxScope.BgmFloatingPlayer(
             dismissOnClickOutside = false
         )
     ) {
-        Surface(
-            modifier = Modifier.onSizeChanged { chip = it },
-            shape = if (expanded) RoundedCornerShape(24.dp) else CircleShape,
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-            shadowElevation = 6.dp,
-            tonalElevation = 2.dp
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (expanded && anchorRight) {
-                    TrackControls(
-                        title = title,
-                        playing = playing,
-                        onToggle = { idleTick++; onToggle() },
-                        onPrevious = { idleTick++; onPrevious() },
-                        onNext = { idleTick++; onNext() },
-                        onClose = {
-                            expanded = false
-                            onClose()
-                        }
-                    )
-                }
-                Icon(
-                    imageVector = Icons.Filled.MusicNote,
-                    contentDescription = Strings.bgmFloatingPlayer,
-                    tint = if (playing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier
+        val handle = Modifier
                         .pointerInteropFilter { event ->
                             when (event.actionMasked) {
                                 MotionEvent.ACTION_DOWN -> {
@@ -215,62 +193,76 @@ fun BoxScope.BgmFloatingPlayer(
                                 else -> false
                             }
                         }
-                        .padding(12.dp)
-                        .size(24.dp)
-                )
-                if (expanded && !anchorRight) {
-                    TrackControls(
-                        title = title,
-                        playing = playing,
-                        onToggle = { idleTick++; onToggle() },
-                        onPrevious = { idleTick++; onPrevious() },
-                        onNext = { idleTick++; onNext() },
-                        onClose = {
-                            expanded = false
-                            onClose()
-                        }
-                    )
-                }
+
+        val size = Modifier.onSizeChanged { chip = it }
+        if (expanded) {
+            MusicPanel(title, playing, elapsed, duration, cover,
+                onSeek = { idleTick++; onSeek(it) },
+                onToggle = { idleTick++; onToggle() },
+                onPrevious = { idleTick++; onPrevious() },
+                onNext = { idleTick++; onNext() },
+                onClose = { expanded = false; onClose() },
+                modifier = size.width(with(density) { (parent.width - marginPx * 2).coerceAtLeast(1f).toDp().coerceAtMost(344.dp) }),
+                handle = handle,
+                onScrub = { scrubbing = it }
+            )
+        } else {
+            Surface(modifier = size.then(handle), shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer, shadowElevation = 6.dp) {
+                TrackArtwork(cover, playing, Modifier.size(48.dp))
             }
         }
     }
 }
 
 @Composable
-private fun TrackControls(
-    title: String,
-    playing: Boolean,
-    onToggle: () -> Unit,
-    onPrevious: () -> Unit,
-    onNext: () -> Unit,
-    onClose: () -> Unit
+private fun TrackArtwork(cover: Any?, playing: Boolean, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Box(modifier.background(if (playing) colors.primary else colors.primaryContainer), contentAlignment = Alignment.Center) {
+        Icon(Icons.Filled.MusicNote, Strings.bgmFloatingPlayer, tint = if (playing) colors.onPrimary else colors.onPrimaryContainer)
+        if (cover != null) AsyncImage(cover, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+    }
+}
+
+private fun clock(ms: Long) = "${ms / 60000}:${(ms / 1000 % 60).toString().padStart(2, '0')}"
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun MusicPanel(
+    title: String, playing: Boolean, elapsed: Long, duration: Long, cover: Any?,
+    onSeek: (Long) -> Unit, onToggle: () -> Unit, onPrevious: () -> Unit,
+    onNext: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier,
+    handle: Modifier = Modifier, onScrub: (Boolean) -> Unit = {}
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = title.ifBlank { Strings.bgmTitle },
-            modifier = Modifier
-                .padding(start = 4.dp)
-                .widthIn(max = 96.dp),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.labelLarge
-        )
-        Spacer(Modifier.width(2.dp))
-        IconButton(onClick = onPrevious, modifier = Modifier.size(36.dp)) {
-            Icon(Icons.Filled.SkipPrevious, Strings.bgmPrevious, modifier = Modifier.size(20.dp))
-        }
-        IconButton(onClick = onToggle, modifier = Modifier.size(36.dp)) {
-            Icon(
-                if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                if (playing) Strings.pause else Strings.play,
-                modifier = Modifier.size(22.dp)
-            )
-        }
-        IconButton(onClick = onNext, modifier = Modifier.size(36.dp)) {
-            Icon(Icons.Filled.SkipNext, Strings.bgmNext, modifier = Modifier.size(20.dp))
-        }
-        IconButton(onClick = onClose, modifier = Modifier.size(36.dp)) {
-            Icon(Icons.Filled.Close, Strings.close, modifier = Modifier.size(18.dp))
+    var scrub by remember(title, duration) { mutableStateOf<Float?>(null) }
+    androidx.compose.runtime.DisposableEffect(title, duration) { onDispose { onScrub(false) } }
+    val progress = scrub ?: (elapsed.toFloat() / duration.coerceAtLeast(1L)).coerceIn(0f, 1f)
+    val colors = MaterialTheme.colorScheme
+    val paper = colors.surfaceContainerLowest
+    val ink = colors.onSurface
+    val secondary = colors.onSurfaceVariant
+    Surface(modifier, MaterialTheme.shapes.extraLarge, paper, ink, shadowElevation = 3.dp) {
+        Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(handle.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    TrackArtwork(cover, playing, Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)))
+                    Column {
+                        Text(Strings.bgmTitle, color = colors.primary, style = MaterialTheme.typography.labelMedium)
+                        Text(title.ifBlank { Strings.bgmFloatingPlayer }, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    }
+                }
+                IconButton(onClick = onClose, shapes = IconButtonDefaults.shapes()) { Icon(Icons.Filled.Close, Strings.close, tint = secondary) }
+            }
+            Slider(value = progress, onValueChange = { scrub = it; onScrub(true) },
+                onValueChangeFinished = { scrub?.let { onSeek((it * duration).toLong()) }; scrub = null; onScrub(false) },
+                enabled = duration > 0)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                Text(clock(scrub?.let { (it * duration).toLong() } ?: elapsed), color = secondary, style = MaterialTheme.typography.labelMedium)
+                FilledTonalIconButton(onClick = onPrevious, shapes = IconButtonDefaults.shapes()) { Icon(Icons.Filled.SkipPrevious, Strings.bgmPrevious) }
+                PlaybackButton(playing, onToggle, 52.dp)
+                FilledTonalIconButton(onClick = onNext, shapes = IconButtonDefaults.shapes()) { Icon(Icons.Filled.SkipNext, Strings.bgmNext) }
+                Text(clock(duration), style = MaterialTheme.typography.labelMedium, color = secondary)
+            }
         }
     }
 }

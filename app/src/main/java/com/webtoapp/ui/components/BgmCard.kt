@@ -1,30 +1,36 @@
 package com.webtoapp.ui.components
 
+import com.webtoapp.ui.theme.ifDescriptionsShown
 import androidx.compose.animation.AnimatedVisibility
 import com.webtoapp.ui.animation.CardExpandTransition
 import com.webtoapp.ui.animation.CardCollapseTransition
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.VolumeDown
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
-import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.BgmConfig
-import com.webtoapp.ui.theme.ifDescriptionsShown
 import com.webtoapp.data.model.BgmPlayMode
 import com.webtoapp.data.model.PresetLrcThemes
 import com.webtoapp.ui.design.*
+import com.webtoapp.ui.shell.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import com.webtoapp.core.apkbuilder.previewBgmConfig
+import com.webtoapp.data.model.WebApp
+import com.webtoapp.data.model.LrcLine
+import com.webtoapp.data.model.LrcTheme
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -36,265 +42,118 @@ fun BgmCard(
 ) {
     var showSelectorDialog by remember { mutableStateOf(false) }
     var showThemeDialog by remember { mutableStateOf(false) }
+    var preview by remember { mutableStateOf(false) }
+    if (preview) MusicPreview(config) { preview = false }
     val primary = MaterialTheme.colorScheme.primary
 
-    val playModeLabel = when (config.playMode) {
-        BgmPlayMode.LOOP -> Strings.loopMode
-        BgmPlayMode.SEQUENTIAL -> Strings.sequentialMode
-        BgmPlayMode.SHUFFLE -> Strings.shuffleMode
-    }
-    val summary = when {
-        !enabled -> null
-        config.playlist.isEmpty() -> Strings.selectMusic
-        else -> Strings.bgmTrackCount.format(config.playlist.size) + " · " + playModeLabel
-    }
-
-    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
-        Column(modifier = Modifier.padding(16.dp)) {
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(MaterialTheme.shapes.medium)
-                            .background(
-                                if (enabled) primary.copy(alpha = 0.1f)
-                                else MaterialTheme.colorScheme.surfaceVariant
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.MusicNote,
-                            contentDescription = null,
-                            tint = if (enabled) primary
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                    Column {
-                        Text(
-                            text = Strings.bgmTitle,
-                            modifier = Modifier.wtaSettingAnchor(Strings.bgmTitle),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        summary?.let {
-                            Text(
-                                text = it,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
-
-                WtaSwitch(
-                    checked = enabled,
-                    onCheckedChange = onEnabledChange
-                )
-            }
-
+    WtaSettingCard {
+        Column {
+            WtaToggleRow(
+                icon = Icons.Outlined.MusicNote,
+                title = Strings.bgmTitle,
+                checked = enabled,
+                onCheckedChange = onEnabledChange
+            )
             AnimatedVisibility(
                 visible = wtaSettingChildrenVisible(Strings.bgmTitle, enabled),
                 enter = CardExpandTransition,
                 exit = CardCollapseTransition
             ) {
                 Column(
-                    modifier = Modifier.padding(top = WtaSpacing.ContentGap),
-                    verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
+                    modifier = Modifier.padding(bottom = WtaSpacing.ContentGap),
+                    verticalArrangement = Arrangement.spacedBy(WtaSpacing.Tiny)
                 ) {
 
-                    WtaSettingRow(
-                        title = Strings.bgmLibraryTitle,
-                        subtitle = if (config.playlist.isEmpty()) Strings.selectMusic
-                        else config.playlist.take(2).joinToString("、") { it.name } +
-                                if (config.playlist.size > 2)
-                                    " " + Strings.andMoreTracks.format(config.playlist.size - 2)
-                                else "",
-                        icon = Icons.Outlined.LibraryMusic,
-                        onClick = { showSelectorDialog = true },
-                        trailing = {
-                            Icon(
-                                Icons.Default.ChevronRight,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    )
-
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(WtaRadius.Card),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
+                    val playlist = config.playlist
+                    val summary = if (playlist.isEmpty()) Strings.selectMusic.ifDescriptionsShown()
+                        else playlist.take(2).joinToString("、") { it.name } +
+                            if (playlist.size > 2) " " + Strings.andMoreTracks.format(playlist.size - 2) else ""
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val buttonWidth = maxWidth * .42f
+                        Row(Modifier.fillMaxWidth().padding(end = WtaSpacing.Small), verticalAlignment = Alignment.CenterVertically) {
+                            WtaSettingRow(
+                                title = Strings.bgmLibraryTitle,
+                                modifier = Modifier.weight(1f),
+                                titleStyle = MaterialTheme.typography.titleSmall,
+                                subtitle = summary,
+                                subtitleMaxLines = 2,
+                                showIconPlate = false,
+                                icon = Icons.Outlined.LibraryMusic,
+                                contentPadding = PaddingValues(start = WtaSpacing.RowHorizontal, end = WtaSpacing.Tiny, top = 4.dp, bottom = 4.dp),
+                                onClick = { showSelectorDialog = true }
                             ) {
-                                Text(
-                                    text = Strings.playMode,
-                                    modifier = Modifier.wtaSettingAnchor(Strings.playMode),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = primary
-                                )
-                                FlowRow(
-                                    modifier = Modifier.weight(1f),
-                                    horizontalArrangement = Arrangement.spacedBy(
-                                        WtaSpacing.Small, Alignment.End
-                                    ),
-                                    verticalArrangement = Arrangement.spacedBy(WtaSpacing.Tiny)
-                                ) {
-                                    WtaChip(
-                                        selected = config.playMode == BgmPlayMode.LOOP,
-                                        onClick = {
-                                            onConfigChange(config.copy(playMode = BgmPlayMode.LOOP))
-                                        },
-                                        label = Strings.loopMode,
-                                        showSelectedCheck = false
-                                    )
-                                    WtaChip(
-                                        selected = config.playMode == BgmPlayMode.SEQUENTIAL,
-                                        onClick = {
-                                            onConfigChange(config.copy(playMode = BgmPlayMode.SEQUENTIAL))
-                                        },
-                                        label = Strings.sequentialMode,
-                                        showSelectedCheck = false
-                                    )
-                                    WtaChip(
-                                        selected = config.playMode == BgmPlayMode.SHUFFLE,
-                                        onClick = {
-                                            onConfigChange(config.copy(playMode = BgmPlayMode.SHUFFLE))
-                                        },
-                                        label = Strings.shuffleMode,
-                                        showSelectedCheck = false
-                                    )
-                                }
+                                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(18.dp))
                             }
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
+                            TextButton(
+                                onClick = { preview = true },
+                                modifier = Modifier.widthIn(max = buttonWidth).wtaSettingAnchor(Strings.preview)
                             ) {
-                                Icon(
-                                    if (config.volume > 0.5f) Icons.AutoMirrored.Outlined.VolumeUp
-                                    else Icons.AutoMirrored.Outlined.VolumeDown,
-                                    contentDescription = Strings.volume,
-                                    modifier = Modifier.size(20.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Slider(
-                                    value = config.volume,
-                                    onValueChange = { onConfigChange(config.copy(volume = it)) },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .wtaSettingAnchor(Strings.volume)
-                                        .padding(horizontal = 10.dp)
-                                )
-                                Text(
-                                    "${(config.volume * 100).toInt()}%",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.width(36.dp)
-                                )
+                                Icon(Icons.Outlined.Headphones, null, Modifier.size(18.dp))
+                                Spacer(Modifier.width(WtaSpacing.Tiny))
+                                Text(if (playlist.isEmpty()) Strings.announcementSample else Strings.preview, textAlign = TextAlign.Center)
                             }
                         }
                     }
 
-                    WtaSettingRow(
-                        title = Strings.autoPlay,
-                        icon = Icons.Outlined.PlayCircle,
-                        active = config.autoPlay,
-                        onClick = { onConfigChange(config.copy(autoPlay = !config.autoPlay)) },
-                        trailing = {
-                            WtaSwitch(
-                                checked = config.autoPlay,
-                                onCheckedChange = { onConfigChange(config.copy(autoPlay = it)) }
+                    Column(
+                        Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal),
+                        verticalArrangement = Arrangement.spacedBy(WtaSpacing.Tiny)
+                    ) {
+                        WtaLabeledChoices(
+                            Strings.playMode, listOf(Strings.loopMode, Strings.sequentialMode, Strings.shuffleMode),
+                            BgmPlayMode.entries.indexOf(config.playMode), enabled = enabled
+                        ) { onConfigChange(config.copy(playMode = BgmPlayMode.entries[it])) }
+                        Row(
+                            modifier = Modifier.fillMaxWidth().wtaSettingAnchor(Strings.volume),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
+                        ) {
+                            Icon(Icons.AutoMirrored.Outlined.VolumeUp, Strings.volume, Modifier.size(20.dp), tint = primary)
+                            Slider(
+                                value = config.volume, enabled = enabled,
+                                onValueChange = { onConfigChange(config.copy(volume = it)) },
+                                modifier = Modifier.weight(1f)
                             )
+                            Text((config.volume * 100).toInt().toString() + "%", style = MaterialTheme.typography.labelLarge,
+                                color = primary, modifier = Modifier.widthIn(min = 44.dp), textAlign = TextAlign.End)
                         }
-                    )
-
-                    WtaSettingRow(
-                        title = Strings.bgmFloatingPlayer,
-                        subtitle = Strings.bgmFloatingPlayerHint.ifDescriptionsShown(),
-                        icon = Icons.Outlined.OpenWith,
-                        active = config.showFloatingPlayer != false,
-                        onClick = {
-                            onConfigChange(config.copy(showFloatingPlayer = config.showFloatingPlayer == false))
-                        },
-                        trailing = {
-                            WtaSwitch(
-                                checked = config.showFloatingPlayer != false,
-                                onCheckedChange = { onConfigChange(config.copy(showFloatingPlayer = it)) }
-                            )
-                        }
-                    )
-
-                    WtaSettingRow(
-                        title = Strings.bgmNotificationPlayer,
-                        subtitle = Strings.bgmNotificationPlayerHint.ifDescriptionsShown(),
-                        icon = Icons.Outlined.Notifications,
-                        active = config.showNotificationPlayer != false,
-                        onClick = {
-                            onConfigChange(config.copy(showNotificationPlayer = config.showNotificationPlayer == false))
-                        },
-                        trailing = {
-                            WtaSwitch(
-                                checked = config.showNotificationPlayer != false,
-                                onCheckedChange = { onConfigChange(config.copy(showNotificationPlayer = it)) }
-                            )
-                        }
-                    )
-
-                    WtaSettingRow(
-                        title = Strings.showLyrics,
-                        subtitle = if (config.showLyrics)
-                            (config.lrcTheme ?: PresetLrcThemes.themes.first()).name
-                        else null,
-                        icon = Icons.Outlined.Subtitles,
-                        active = config.showLyrics,
-                        onClick = {
-                            if (config.showLyrics) showThemeDialog = true
-                            else onConfigChange(
-                                config.copy(
-                                    showLyrics = true,
-                                    lrcTheme = config.lrcTheme ?: PresetLrcThemes.themes.first()
-                                )
-                            )
-                        },
-                        trailing = {
-                            WtaSwitch(
-                                checked = config.showLyrics,
-                                onCheckedChange = {
-                                    onConfigChange(
-                                        config.copy(
-                                            showLyrics = it,
-                                            lrcTheme = if (it && config.lrcTheme == null)
-                                                PresetLrcThemes.themes.first()
-                                            else if (!it) null
-                                            else config.lrcTheme
-                                        )
-                                    )
+                        WtaOptionGrid(
+                            listOf(
+                                WtaOption(Strings.autoPlay, config.autoPlay, Icons.Outlined.PlayCircle, enabled = enabled) {
+                                    onConfigChange(config.copy(autoPlay = it))
+                                },
+                                WtaOption(Strings.showLyrics, config.showLyrics, Icons.Outlined.Subtitles, enabled = enabled) {
+                                    onConfigChange(config.copy(showLyrics = it))
+                                },
+                                WtaOption(Strings.bgmFloatingPlayer, config.showFloatingPlayer != false,
+                                    Icons.Outlined.OpenWith, enabled = enabled) {
+                                    onConfigChange(config.copy(showFloatingPlayer = it))
+                                },
+                                WtaOption(Strings.bgmNotificationPlayer, config.showNotificationPlayer != false,
+                                    Icons.Outlined.Notifications, enabled = enabled) {
+                                    onConfigChange(config.copy(showNotificationPlayer = it))
                                 }
-                            )
+                            ), 2
+                        )
+                    }
+                    AnimatedVisibility(
+                        visible = wtaSettingChildrenVisible(Strings.showLyrics, config.showLyrics),
+                        enter = CardExpandTransition,
+                        exit = CardCollapseTransition
+                    ) {
+                        WtaSettingRow(
+                            title = Strings.selectLyricsTheme,
+                            titleStyle = MaterialTheme.typography.titleSmall,
+                            icon = Icons.Outlined.Palette,
+                            showIconPlate = false,
+                            enabled = enabled && config.showLyrics,
+                            onClick = { showThemeDialog = true }
+                        ) {
+                            Text(PresetLrcThemes.resolve(config.lrcTheme).name, Modifier.weight(1f, fill = false),
+                                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(18.dp))
                         }
-                    )
+                    }
                 }
             }
         }
@@ -313,12 +172,88 @@ fun BgmCard(
 
     if (showThemeDialog) {
         LrcThemeDialog(
-            currentTheme = config.lrcTheme ?: PresetLrcThemes.themes.first(),
+            currentTheme = PresetLrcThemes.resolve(config.lrcTheme),
             onDismiss = { showThemeDialog = false },
             onSelect = { theme ->
                 onConfigChange(config.copy(lrcTheme = theme))
                 showThemeDialog = false
             }
         )
+    }
+}
+
+internal fun LrcTheme.renderTheme() = com.webtoapp.core.shell.LrcShellTheme(
+    id = id, name = name, fontFamily = fontFamily, fontSize = fontSize, textColor = textColor,
+    highlightColor = highlightColor, backgroundColor = backgroundColor, strokeColor = strokeColor,
+    strokeWidth = strokeWidth, shadowEnabled = shadowEnabled, animationType = animationType.name,
+    position = position.name, showTranslation = showTranslation
+)
+
+internal fun sampleLyric(second: Boolean) = if (second) {
+    LrcLine(0, 5000, Strings.playerSampleNext, Strings.playerTranslationNext)
+} else {
+    LrcLine(0, 5000, Strings.playerSampleLine, Strings.playerTranslationLine)
+}
+
+@Composable
+internal fun lyricBackdrop(theme: com.webtoapp.core.shell.LrcShellTheme?) =
+    if (theme?.backgroundColor?.startsWith("#00") == true) MaterialTheme.colorScheme.inverseSurface
+    else MaterialTheme.colorScheme.surfaceContainerHigh
+
+@Composable
+private fun MusicPreview(config: BgmConfig, close: () -> Unit) {
+    val tracks = remember(config) { config.playlist.sortedBy { it.sortOrder } }
+    val playback = remember(config) {
+        WebApp(name = "", url = "", bgmEnabled = true, bgmConfig = config.copy(
+            autoPlay = false, showNotificationPlayer = false, showFloatingPlayer = true
+        )).previewBgmConfig(tracks)
+    }
+    val player = rememberBgmPlayerState(LocalContext.current, playback, true, tracks)
+    val path = player?.coverPath
+    val cover by produceState<Any?>(null, player, path) {
+        value = null
+        value = path?.let { player?.coverModel(it) }
+    }
+    var time by remember { mutableLongStateOf(62200L) }
+    var playing by remember { mutableStateOf(false) }
+    LaunchedEffect(playing) {
+        while (playing) {
+            kotlinx.coroutines.delay(100)
+            time = (time + 100) % 218000L
+        }
+    }
+    val position = player?.elapsed ?: time
+    val duration = player?.duration ?: 218000L
+    val lyrics = player?.currentLrcData
+    val line = if (player == null) sampleLyric(position / 5000 % 2 == 1L)
+        else lyrics?.lines?.getOrNull(player.currentLrcLineIndex)
+    val progress = if (player == null || line == null) (position % 5000) / 5000f
+        else (position - line.startTime).toFloat() / (line.endTime - line.startTime).coerceAtLeast(1)
+    val theme = playback.bgmLrcTheme
+    WtaSheet(onDismiss = close) { closeWith ->
+        Column(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 480.dp).fillMaxWidth()
+            .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth().padding(start = 6.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+                Icon(Icons.Outlined.Headphones, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+                Text(if (player == null) Strings.silentMusicDemo else Strings.preview, style = MaterialTheme.typography.titleSmall)
+            }
+            if (config.showLyrics && (lyrics != null || player == null)) {
+                Box(Modifier.fillMaxWidth().heightIn(min = 120.dp)
+                    .background(lyricBackdrop(theme), RoundedCornerShape(16.dp)).padding(12.dp),
+                    contentAlignment = lyricAlignment(theme)) {
+                    if (line != null) LyricCard(line, theme, progress)
+                    else Text(player?.title.orEmpty(), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.align(Alignment.Center), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            MusicPanel(player?.title ?: Strings.playerSampleTitle, player?.isPlaying ?: playing, position, duration, cover,
+                onSeek = { if (player != null) player.seek(it) else time = it },
+                onToggle = { if (player != null) player.toggle() else playing = !playing },
+                onPrevious = { if (player != null) player.previous() else time = (time - 5000).coerceAtLeast(0L) },
+                onNext = { if (player != null) player.next() else time = (time + 5000) % duration },
+                onClose = { closeWith(close) })
+        }
     }
 }

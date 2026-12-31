@@ -1,6 +1,28 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.webtoapp.ui.components
 
+import com.webtoapp.ui.design.WtaShrinkOut
+import com.webtoapp.ui.design.WtaExpandIn
+import com.webtoapp.ui.design.WtaIconButton
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.webtoapp.ui.design.WtaToggleRow
+import com.webtoapp.ui.design.wtaEntrance
+import com.webtoapp.ui.design.WtaDefaults
+import com.webtoapp.ui.design.WtaSheet
+import com.webtoapp.ui.design.progressMotionEnabled
+import com.webtoapp.ui.design.WtaDropdownMenu
+import com.webtoapp.ui.design.WtaSearchField
 import com.webtoapp.core.logging.AppLogger
+import com.webtoapp.ui.shell.LyricCard
+import com.webtoapp.ui.shell.lyricAlignment
+import com.webtoapp.ui.theme.LocalShowDescriptions
+import com.webtoapp.ui.design.WtaAdaptiveChoices
+import com.webtoapp.ui.design.tonalChoiceColors
 import com.webtoapp.ui.design.WtaAlertDialog
 import com.webtoapp.ui.design.WtaButton
 import com.webtoapp.ui.design.WtaButtonVariant
@@ -9,13 +31,11 @@ import com.webtoapp.ui.design.WtaLoadingIndicator
 import com.webtoapp.ui.design.WtaSpacing
 import com.webtoapp.ui.design.WtaTextField
 import android.content.Context
-import android.media.MediaPlayer
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
@@ -23,7 +43,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -48,7 +67,6 @@ import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.*
 import com.webtoapp.util.BgmStorage
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -68,12 +86,12 @@ fun BgmSelectorDialog(
     var selectedPlaylist by remember { mutableStateOf(currentConfig.playlist.sortedBy { it.sortOrder }) }
 
     var previewingBgm by remember { mutableStateOf<BgmItem?>(null) }
-    var mediaPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
 
     var showUploadDialog by remember { mutableStateOf(false) }
 
     var showOnlineMusicDialog by remember { mutableStateOf(false) }
 
+    var query by remember { mutableStateOf("") }
     var selectedTagFilter by remember { mutableStateOf<BgmTag?>(null) }
 
     var editingTagsBgm by remember { mutableStateOf<BgmItem?>(null) }
@@ -107,132 +125,280 @@ fun BgmSelectorDialog(
     }
 
     LaunchedEffect(Unit) {
-        withContext(Dispatchers.IO) {
-            availableBgm = BgmStorage.scanAllBgm(context)
-        }
+        availableBgm = withContext(Dispatchers.IO) { BgmStorage.scanAllBgm(context) }
     }
 
-    DisposableEffect(Unit) {
-        onDispose {
-            mediaPlayer?.release()
+    val anotherPlayer = showLrcPreviewDialog || showLrcEditorDialog || showManualAlignerDialog || showOnlineMusicDialog
+    LaunchedEffect(anotherPlayer) {
+        if (anotherPlayer) previewingBgm = null
+    }
+    if (!anotherPlayer) previewingBgm?.let { item ->
+        val preview = rememberLyricSession(item.path, trackPosition = false)
+        LaunchedEffect(preview, preview.ready, preview.failed) {
+            if (preview.failed) {
+                previewingBgm = null
+                scope.launch { snackbarHostState.showSnackbar(Strings.loadFailed) }
+            } else if (preview.ready) {
+                preview.player?.setVolume(currentConfig.volume, currentConfig.volume)
+                preview.toggle()
+            }
+        }
+        LaunchedEffect(preview, preview.completed) {
+            if (preview.completed) previewingBgm = null
+        }
+        androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_PAUSE) {
+            previewingBgm = null
         }
     }
 
     fun previewBgm(bgm: BgmItem) {
-        if (previewingBgm == bgm) {
-            mediaPlayer?.stop()
-            mediaPlayer?.release()
-            mediaPlayer = null
-            previewingBgm = null
-        } else {
-            mediaPlayer?.release()
-            try {
-                mediaPlayer = MediaPlayer().apply {
-                    if (bgm.path.startsWith("asset:///")) {
-                        val assetPath = bgm.path.removePrefix("asset:///")
-                        val afd = context.assets.openFd(assetPath)
-                        setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
-                        afd.close()
-                    } else {
-                        setDataSource(bgm.path)
-                    }
-                    setVolume(currentConfig.volume, currentConfig.volume)
-                    setOnCompletionListener {
-                        previewingBgm = null
-                    }
-                    prepare()
-                    start()
-                }
-                previewingBgm = bgm
-            } catch (e: Exception) {
-                AppLogger.e("BgmSelector", "Operation failed", e)
-            }
-        }
+        previewingBgm = bgm.takeUnless { it.path == previewingBgm?.path }
     }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false
-        )
+    WorkspaceDialog(
+        onDismissRequest = onDismiss
     ) {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp
-        ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                Column(modifier = Modifier.fillMaxSize().systemBarsPadding()) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxSize()) {
 
-                    TopAppBar(
-                        title = { Text(Strings.selectBgm) },
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = Color.Transparent,
-                            navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-                            titleContentColor = MaterialTheme.colorScheme.onSurface,
-                            actionIconContentColor = MaterialTheme.colorScheme.onSurface
-                        ),
-                        navigationIcon = {
-                            IconButton(onClick = onDismiss) {
-                                Icon(Icons.Default.Close, Strings.close)
-                            }
-                        },
-                    actions = {
-                        TextButton(
-                            onClick = {
-                                onConfirm(currentConfig.copy(
-                                    playlist = selectedPlaylist.mapIndexed { index, item ->
-                                        item.copy(sortOrder = index)
+                TopAppBar(
+                    title = { Text(Strings.selectBgm) },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                        titleContentColor = MaterialTheme.colorScheme.onSurface,
+                        actionIconContentColor = MaterialTheme.colorScheme.onSurface
+                    ),
+                    navigationIcon = {
+                        IconButton(onClick = onDismiss) {
+                            Icon(Icons.Default.Close, Strings.close)
+                        }
+                    },
+                actions = {
+                    TextButton(
+                        onClick = {
+                            onConfirm(currentConfig.copy(
+                                playlist = selectedPlaylist.mapIndexed { index, item ->
+                                    item.copy(sortOrder = index)
+                                }
+                            ))
+                        }
+                    ) {
+                        Text(Strings.btnOk)
+                    }
+                }
+            )
+
+            Column(
+                modifier = Modifier
+                    .weight(weight = 1f, fill = true)
+                    .padding(horizontal = 16.dp)
+            ) {
+
+                if (selectedPlaylist.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "${Strings.selectedMusic} (${selectedPlaylist.size})",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        if (LocalShowDescriptions.current) Text(
+                            Strings.clickArrowToReorder,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 180.dp)
+                    ) {
+                        itemsIndexed(selectedPlaylist, key = { _, item -> item.id }) { index, bgm ->
+                            SelectedBgmItemWithReorder(
+                                bgm = bgm,
+                                index = index,
+                                totalCount = selectedPlaylist.size,
+                                isPlaying = previewingBgm?.path == bgm.path,
+                                onPlay = { previewBgm(bgm) },
+                                onRemove = {
+                                    selectedPlaylist = selectedPlaylist - bgm
+                                },
+                                onEditTags = { editingTagsBgm = bgm },
+                                onGenerateLrc = {
+                                    manualAlignerBgm = bgm
+                                    showManualAlignerDialog = true
+                                },
+                                onPreviewLrc = if (bgm.lrcData != null) {
+                                    {
+                                        previewLrcBgm = bgm
+                                        showLrcPreviewDialog = true
                                     }
-                                ))
-                            }
-                        ) {
-                            Text(Strings.btnOk)
+                                } else null,
+                                onMoveUp = if (index > 0) {
+                                    {
+                                        val mutableList = selectedPlaylist.toMutableList()
+                                        val item = mutableList.removeAt(index)
+                                        mutableList.add(index - 1, item)
+                                        selectedPlaylist = mutableList
+                                    }
+                                } else null,
+                                onMoveDown = if (index < selectedPlaylist.size - 1) {
+                                    {
+                                        val mutableList = selectedPlaylist.toMutableList()
+                                        val item = mutableList.removeAt(index)
+                                        mutableList.add(index + 1, item)
+                                        selectedPlaylist = mutableList
+                                    }
+                                } else null
+                            )
                         }
                     }
-                )
 
-                Column(
-                    modifier = Modifier
-                        .weight(weight = 1f, fill = true)
-                        .padding(horizontal = 16.dp)
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+
+                if (availableBgm.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
+                    Text(
+                        "${Strings.availableMusic} (${availableBgm.size})",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Row {
 
-                    if (selectedPlaylist.isNotEmpty()) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                "${Strings.selectedMusic} (${selectedPlaylist.size})",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary
+                        TextButton(onClick = { showOnlineMusicDialog = true }) {
+                            Icon(
+                                Icons.Outlined.CloudDownload,
+                                null,
+                                modifier = Modifier.size(18.dp)
                             )
-                            Text(
-                                Strings.clickArrowToReorder,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(Strings.onlineMusic)
+                        }
+
+                        TextButton(onClick = { showUploadDialog = true }) {
+                            Icon(
+                                Icons.Outlined.Add,
+                                null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(Strings.uploadMusic)
+                        }
+                    }
+                }
+                }
+
+                if (availableBgm.isNotEmpty()) {
+                    WtaSearchField(query, { query = it }, Modifier.padding(bottom = 8.dp))
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        item {
+                            WtaChip(
+                                selected = selectedTagFilter == null,
+                                onClick = { selectedTagFilter = null },
+                                label = Strings.allTag,
+                                showSelectedCheck = false
                             )
                         }
-                        Spacer(modifier = Modifier.height(8.dp))
+                        items(BgmTag.entries.take(10)) { tag ->
+                            WtaChip(
+                                selected = selectedTagFilter == tag,
+                                onClick = {
+                                    selectedTagFilter = if (selectedTagFilter == tag) null else tag
+                                },
+                                label = tag.displayName,
+                                showSelectedCheck = false
+                            )
+                        }
+                    }
+                }
 
+                Spacer(modifier = Modifier.height(8.dp))
+
+                if (availableBgm.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(weight = 1f, fill = true),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            val ink = MaterialTheme.colorScheme.primary
+                            Icon(Icons.Outlined.LibraryMusic, null, Modifier.size(44.dp), tint = ink.copy(.65f))
+                            Spacer(Modifier.height(18.dp))
+                            Text(Strings.noMusicAvailable, style = MaterialTheme.typography.titleLarge)
+                            if (LocalShowDescriptions.current) {
+                                Spacer(Modifier.height(6.dp))
+                                Text(Strings.bgmEmptyHint, style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                            }
+                            Spacer(Modifier.height(24.dp))
+                            Button(onClick = { showUploadDialog = true }) {
+                                Icon(Icons.Outlined.Add, null, Modifier.size(20.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(Strings.uploadMusic)
+                            }
+                            TextButton(onClick = { showOnlineMusicDialog = true }) {
+                                Icon(Icons.Outlined.CloudDownload, null, Modifier.size(20.dp), tint = ink)
+                                Spacer(Modifier.width(8.dp))
+                                Text(Strings.onlineMusic, color = ink)
+                            }
+                        }
+                    }
+                } else {
+
+                    val filteredBgm = availableBgm.filter { item ->
+                        (selectedTagFilter == null || item.tags.contains(selectedTagFilter)) &&
+                            (item.name.contains(query.trim(), true) || item.tags.any { it.displayName.contains(query.trim(), true) })
+                    }
+                    if (filteredBgm.isEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(weight = 1f, fill = true),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                if (query.isBlank()) Strings.noMusicWithTag else Strings.noSearchResults,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    } else {
                         LazyColumn(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(max = 180.dp)
+                                .weight(weight = 1f, fill = true)
                         ) {
-                            itemsIndexed(selectedPlaylist, key = { _, item -> item.id }) { index, bgm ->
-                                SelectedBgmItemWithReorder(
+                            items(filteredBgm, key = { it.path }) { bgm ->
+                                val isSelected = selectedPlaylist.any { it.path == bgm.path }
+                                AvailableBgmItem(
                                     bgm = bgm,
-                                    index = index,
-                                    totalCount = selectedPlaylist.size,
-                                    isPlaying = previewingBgm == bgm,
+                                    isSelected = isSelected,
+                                    isPlaying = previewingBgm?.path == bgm.path,
                                     onPlay = { previewBgm(bgm) },
-                                    onRemove = {
-                                        selectedPlaylist = selectedPlaylist - bgm
+                                    onSelect = {
+                                        if (isSelected) {
+                                            selectedPlaylist = selectedPlaylist.filter { it.path != bgm.path }
+                                        } else {
+                                            selectedPlaylist = selectedPlaylist + bgm
+                                        }
                                     },
                                     onEditTags = { editingTagsBgm = bgm },
                                     onGenerateLrc = {
@@ -245,248 +411,44 @@ fun BgmSelectorDialog(
                                             showLrcPreviewDialog = true
                                         }
                                     } else null,
-                                    onMoveUp = if (index > 0) {
+                                    onDelete = if (!bgm.isAsset) {
                                         {
-                                            val mutableList = selectedPlaylist.toMutableList()
-                                            val item = mutableList.removeAt(index)
-                                            mutableList.add(index - 1, item)
-                                            selectedPlaylist = mutableList
-                                        }
-                                    } else null,
-                                    onMoveDown = if (index < selectedPlaylist.size - 1) {
-                                        {
-                                            val mutableList = selectedPlaylist.toMutableList()
-                                            val item = mutableList.removeAt(index)
-                                            mutableList.add(index + 1, item)
-                                            selectedPlaylist = mutableList
+                                            scope.launch {
+                                                withContext(Dispatchers.IO) {
+                                                    BgmStorage.deleteBgm(context, bgm)
+                                                }
+                                                availableBgm = availableBgm.filter { it.path != bgm.path }
+                                                selectedPlaylist = selectedPlaylist.filter { it.path != bgm.path }
+                                            }
                                         }
                                     } else null
                                 )
                             }
                         }
-
-                        Spacer(modifier = Modifier.height(16.dp))
-                        HorizontalDivider()
-                        Spacer(modifier = Modifier.height(16.dp))
-                    }
-
-                    if (availableBgm.isNotEmpty()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            "${Strings.availableMusic} (${availableBgm.size})",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Row {
-
-                            TextButton(onClick = { showOnlineMusicDialog = true }) {
-                                Icon(
-                                    Icons.Outlined.CloudDownload,
-                                    null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(Strings.onlineMusic)
-                            }
-
-                            TextButton(onClick = { showUploadDialog = true }) {
-                                Icon(
-                                    Icons.Outlined.Add,
-                                    null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(Strings.uploadMusic)
-                            }
-                        }
-                    }
-                    }
-
-                    if (availableBgm.isNotEmpty()) {
-                        LazyRow(
-                            horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            item {
-                                WtaChip(
-                                    selected = selectedTagFilter == null,
-                                    onClick = { selectedTagFilter = null },
-                                    label = Strings.allTag,
-                                    showSelectedCheck = false
-                                )
-                            }
-                            items(BgmTag.entries.take(10)) { tag ->
-                                WtaChip(
-                                    selected = selectedTagFilter == tag,
-                                    onClick = {
-                                        selectedTagFilter = if (selectedTagFilter == tag) null else tag
-                                    },
-                                    label = tag.displayName,
-                                    showSelectedCheck = false
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    if (availableBgm.isEmpty()) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(weight = 1f, fill = true),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(72.dp)
-                                        .clip(CircleShape)
-                                        .background(
-                                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-                                        ),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        Icons.Outlined.MusicNote,
-                                        null,
-                                        modifier = Modifier.size(32.dp),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                Spacer(modifier = Modifier.height(16.dp))
-                                Text(
-                                    Strings.noMusicAvailable,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    Strings.bgmEmptyHint,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Spacer(modifier = Modifier.height(20.dp))
-                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    FilledTonalButton(onClick = { showUploadDialog = true }) {
-                                        Icon(
-                                            Icons.Outlined.Add,
-                                            null,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(Strings.uploadMusic)
-                                    }
-                                    OutlinedButton(onClick = { showOnlineMusicDialog = true }) {
-                                        Icon(
-                                            Icons.Outlined.CloudDownload,
-                                            null,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(Strings.onlineMusic)
-                                    }
-                                }
-                            }
-                        }
-                    } else {
-
-                        val filteredBgm = if (selectedTagFilter != null) {
-                            availableBgm.filter { it.tags.contains(selectedTagFilter) }
-                        } else {
-                            availableBgm
-                        }
-
-                        if (filteredBgm.isEmpty() && selectedTagFilter != null) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .weight(weight = 1f, fill = true),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    Strings.noMusicWithTag,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        } else {
-                            LazyColumn(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .weight(weight = 1f, fill = true)
-                            ) {
-                                items(filteredBgm, key = { it.path }) { bgm ->
-                                    val isSelected = selectedPlaylist.any { it.path == bgm.path }
-                                    AvailableBgmItem(
-                                        bgm = bgm,
-                                        isSelected = isSelected,
-                                        isPlaying = previewingBgm == bgm,
-                                        onPlay = { previewBgm(bgm) },
-                                        onSelect = {
-                                            if (isSelected) {
-                                                selectedPlaylist = selectedPlaylist.filter { it.path != bgm.path }
-                                            } else {
-                                                selectedPlaylist = selectedPlaylist + bgm
-                                            }
-                                        },
-                                        onEditTags = { editingTagsBgm = bgm },
-                                        onGenerateLrc = {
-                                            manualAlignerBgm = bgm
-                                            showManualAlignerDialog = true
-                                        },
-                                        onPreviewLrc = if (bgm.lrcData != null) {
-                                            {
-                                                previewLrcBgm = bgm
-                                                showLrcPreviewDialog = true
-                                            }
-                                        } else null,
-                                        onDelete = if (!bgm.isAsset) {
-                                            {
-                                                scope.launch {
-                                                    withContext(Dispatchers.IO) {
-                                                        BgmStorage.deleteBgm(context, bgm)
-                                                    }
-                                                    availableBgm = availableBgm.filter { it.path != bgm.path }
-                                                    selectedPlaylist = selectedPlaylist.filter { it.path != bgm.path }
-                                                }
-                                            }
-                                        } else null
-                                    )
-                                }
-                            }
-                        }
                     }
                 }
-
-                }
-
-                SnackbarHost(
-                    hostState = snackbarHostState,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(16.dp),
-                    snackbar = { data ->
-                        Snackbar(
-                            snackbarData = data,
-                            containerColor = if (data.visuals.message.startsWith("[OK]"))
-                                MaterialTheme.colorScheme.primaryContainer
-                            else MaterialTheme.colorScheme.errorContainer,
-                            contentColor = if (data.visuals.message.startsWith("[OK]"))
-                                MaterialTheme.colorScheme.onPrimaryContainer
-                            else MaterialTheme.colorScheme.onErrorContainer,
-                            shape = MaterialTheme.shapes.medium
-                        )
-                    }
-                )
             }
+
+            }
+
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(16.dp),
+                snackbar = { data ->
+                    Snackbar(
+                        snackbarData = data,
+                        containerColor = if (data.visuals.message.startsWith("[OK]"))
+                            MaterialTheme.colorScheme.primaryContainer
+                        else MaterialTheme.colorScheme.errorContainer,
+                        contentColor = if (data.visuals.message.startsWith("[OK]"))
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        else MaterialTheme.colorScheme.onErrorContainer,
+                        shape = MaterialTheme.shapes.medium
+                    )
+                }
+            )
         }
     }
 
@@ -533,7 +495,7 @@ fun BgmSelectorDialog(
     if (showLrcPreviewDialog && previewLrcBgm != null) {
         LrcPreviewDialog(
             bgm = previewLrcBgm!!,
-            theme = currentConfig.lrcTheme ?: PresetLrcThemes.themes.first(),
+            theme = PresetLrcThemes.resolve(currentConfig.lrcTheme),
             onDismiss = {
                 showLrcPreviewDialog = false
                 previewLrcBgm = null
@@ -557,18 +519,9 @@ fun BgmSelectorDialog(
                 manualAlignerBgm = null
             },
             onSave = { newLrcData ->
-                val updatedBgm = manualAlignerBgm!!.copy(lrcData = newLrcData)
-                scope.launch {
-                    withContext(Dispatchers.IO) {
-                        BgmStorage.saveLrc(context, updatedBgm.path, newLrcData)
-                    }
-                }
-                availableBgm = availableBgm.map {
-                    if (it.path == updatedBgm.path) updatedBgm else it
-                }
-                selectedPlaylist = selectedPlaylist.map {
-                    if (it.path == updatedBgm.path) updatedBgm else it
-                }
+                val path = manualAlignerBgm!!.path
+                availableBgm = availableBgm.map { if (it.path == path) it.copy(lrcData = newLrcData) else it }
+                selectedPlaylist = selectedPlaylist.map { if (it.path == path) it.copy(lrcData = newLrcData) else it }
                 showManualAlignerDialog = false
                 manualAlignerBgm = null
 
@@ -591,18 +544,9 @@ fun BgmSelectorDialog(
                 lrcEditorBgm = null
             },
             onSave = { newLrcData ->
-                val updatedBgm = lrcEditorBgm!!.copy(lrcData = newLrcData)
-                scope.launch {
-                    withContext(Dispatchers.IO) {
-                        BgmStorage.saveLrc(context, updatedBgm.path, newLrcData)
-                    }
-                }
-                availableBgm = availableBgm.map {
-                    if (it.path == updatedBgm.path) updatedBgm else it
-                }
-                selectedPlaylist = selectedPlaylist.map {
-                    if (it.path == updatedBgm.path) updatedBgm else it
-                }
+                val path = lrcEditorBgm!!.path
+                availableBgm = availableBgm.map { if (it.path == path) it.copy(lrcData = newLrcData) else it }
+                selectedPlaylist = selectedPlaylist.map { if (it.path == path) it.copy(lrcData = newLrcData) else it }
                 showLrcEditorDialog = false
                 lrcEditorBgm = null
 
@@ -685,7 +629,7 @@ private fun BgmRowOverflowMenu(actions: List<BgmMenuAction?>) {
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        WtaDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             items.forEach { action ->
                 val tint = if (action.danger) MaterialTheme.colorScheme.error
                 else MaterialTheme.colorScheme.onSurface
@@ -795,7 +739,7 @@ private fun SelectedBgmItemWithReorder(
                     },
                     BgmMenuAction(
                         com.webtoapp.ui.icons.LrcAlignIcon,
-                        Strings.aiGenerateLyrics,
+                        Strings.manualLyricTiming,
                         onClick = onGenerateLrc
                     ),
                     BgmMenuAction(Icons.Outlined.Label, Strings.editTags, onClick = onEditTags)
@@ -877,7 +821,7 @@ private fun AvailableBgmItem(
                     },
                     BgmMenuAction(
                         com.webtoapp.ui.icons.LrcAlignIcon,
-                        Strings.aiGenerateLyrics,
+                        Strings.manualLyricTiming,
                         onClick = onGenerateLrc
                     ),
                     BgmMenuAction(Icons.Outlined.Label, Strings.editTags, onClick = onEditTags),
@@ -1170,180 +1114,135 @@ internal fun LrcThemeDialog(
     onDismiss: () -> Unit,
     onSelect: (LrcTheme) -> Unit
 ) {
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(0.7f),
-            shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp
-        ) {
-            Column(modifier = Modifier.padding(24.dp)) {
-                Text(
-                    Strings.selectLyricsTheme,
-                    style = MaterialTheme.typography.headlineSmall
+    val presets = remember(Strings.lang) { PresetLrcThemes.themes }
+    val draftSaver = remember(currentTheme, presets) {
+        androidx.compose.runtime.saveable.listSaver<LrcTheme, Any>(
+            save = { listOf(it.id, it.position.name, it.showTranslation, it.fontSize, it.animationType.name) },
+            restore = { saved ->
+                val base = presets.firstOrNull { it.id == saved[0] } ?: currentTheme
+                base.copy(
+                    position = LrcPosition.valueOf(saved[1] as String),
+                    showTranslation = saved[2] as Boolean,
+                    fontSize = saved[3] as Float,
+                    animationType = LrcAnimationType.valueOf(saved[4] as String)
                 )
-                Text(
-                    Strings.selectLyricsThemeHint,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                LazyColumn(
-                    modifier = Modifier.weight(weight = 1f, fill = true),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(PresetLrcThemes.themes) { theme ->
-                        LrcThemePreviewCard(
-                            theme = theme,
-                            isSelected = theme.id == currentTheme.id,
-                            onClick = { onSelect(theme) }
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    TextButton(onClick = onDismiss) {
-                        Text(Strings.btnCancel)
-                    }
-                }
             }
+        )
+    }
+    var draft by rememberSaveable(currentTheme, stateSaver = draftSaver) { mutableStateOf(currentTheme) }
+    var clock by rememberSaveable { mutableLongStateOf(0L) }
+    var paused by rememberSaveable { mutableStateOf(false) }
+    val animate = progressMotionEnabled()
+    LaunchedEffect(paused, animate) {
+        if (!animate) {
+            clock = 2000L
+            return@LaunchedEffect
+        }
+        if (paused) return@LaunchedEffect
+        var previous = withFrameMillis { it }
+        while (true) {
+            val now = withFrameMillis { it }
+            clock = (clock + (now - previous).coerceIn(0L, 120L)) % 8000L
+            previous = now
         }
     }
-}
-
-@Composable
-private fun LrcThemePreviewCard(
-    theme: LrcTheme,
-    isSelected: Boolean,
-    onClick: () -> Unit
-) {
-    val backgroundColor = try {
-        Color(android.graphics.Color.parseColor(theme.backgroundColor))
-    } catch (e: Exception) {
-        Color.Black.copy(alpha = 0.5f)
-    }
-
-    val textColor = try {
-        Color(android.graphics.Color.parseColor(theme.textColor))
-    } catch (e: Exception) {
-        Color.White
-    }
-
-    val highlightColor = try {
-        Color(android.graphics.Color.parseColor(theme.highlightColor))
-    } catch (e: Exception) {
-        Color.Yellow
-    }
-
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() },
-        shape = MaterialTheme.shapes.medium,
-        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer
-               else MaterialTheme.colorScheme.surfaceVariant
-    ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    theme.name,
-                    style = MaterialTheme.typography.titleMedium
-                )
-                if (isSelected) {
-                    Icon(
-                        Icons.Default.Check,
-                        null,
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(60.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(backgroundColor),
-                contentAlignment = Alignment.Center
-            ) {
-                val fontFamily = com.webtoapp.ui.shell.lrcFontFamily(theme.fontFamily)
-                val shadow = if (theme.shadowEnabled) {
-                    androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.8f), blurRadius = 6f)
-                } else {
-                    null
-                }
-                val strokeColor = theme.strokeColor?.let {
-                    try {
-                        Color(android.graphics.Color.parseColor(it))
-                    } catch (e: Exception) {
-                        null
-                    }
-                }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (strokeColor != null && theme.strokeWidth > 0f) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                Strings.sampleLyricsText,
-                                fontSize = theme.fontSize.sp,
-                                fontFamily = fontFamily,
-                                style = androidx.compose.ui.text.TextStyle(
-                                    drawStyle = androidx.compose.ui.graphics.drawscope.Stroke(
-                                        width = theme.strokeWidth * 2f,
-                                        join = androidx.compose.ui.graphics.StrokeJoin.Round
-                                    ),
-                                    shadow = shadow
-                                ),
-                                color = strokeColor
-                            )
-                            Text(
-                                Strings.sampleLyricsText,
-                                color = highlightColor,
-                                fontSize = theme.fontSize.sp,
-                                fontFamily = fontFamily,
-                                style = androidx.compose.ui.text.TextStyle(shadow = shadow)
-                            )
+    val colors = MaterialTheme.colorScheme
+    val area = LocalWindowInfo.current.containerSize
+    val wide = with(LocalDensity.current) { area.width >= 660.dp.roundToPx() && area.width > area.height }
+    val optionsScroll = rememberScrollState()
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(
+            Modifier.padding(if (wide) 8.dp else 14.dp).widthIn(max = if (wide) 960.dp else 580.dp)
+                .heightIn(max = 780.dp).fillMaxWidth().fillMaxHeight(if (wide) 1f else .94f).wtaEntrance(),
+            color = WtaDefaults.floatingContainer, shape = MaterialTheme.shapes.extraLarge
+        ) {
+            Column {
+                Row(Modifier.padding(start = 20.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text(Strings.selectLyricsTheme, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    if (animate) {
+                        IconButton(onClick = { paused = !paused }) {
+                            Icon(if (paused) Icons.Outlined.PlayArrow else Icons.Outlined.Pause,
+                                if (paused) Strings.play else Strings.pause)
                         }
-                    } else {
-                        Text(
-                            Strings.sampleLyricsText,
-                            color = highlightColor,
-                            fontSize = theme.fontSize.sp,
-                            fontFamily = fontFamily,
-                            style = androidx.compose.ui.text.TextStyle(shadow = shadow)
-                        )
                     }
-                    Text(
-                        "Example Lyrics Text",
-                        color = textColor.copy(alpha = 0.7f),
-                        fontSize = (theme.fontSize * 0.8f).sp,
-                        fontFamily = fontFamily,
-                        style = androidx.compose.ui.text.TextStyle(shadow = shadow)
-                    )
+                    IconButton(onClick = onDismiss) { Icon(Icons.Outlined.Close, Strings.close) }
+                }
+                val rendered = remember(draft) { draft.renderTheme() }
+                val preview: @Composable (Modifier) -> Unit = { modifier ->
+                    Box(modifier.padding(horizontal = 14.dp).clip(MaterialTheme.shapes.large)
+                        .background(lyricBackdrop(rendered)).padding(10.dp), contentAlignment = lyricAlignment(rendered)) {
+                        LyricCard(sampleLyric(clock >= 4000L), rendered, ((clock % 4000L) / 3500f).coerceAtMost(1f))
+                    }
+                }
+                val largeText = LocalDensity.current.fontScale > 1.3f
+                val options: @Composable (Modifier) -> Unit = { modifier ->
+                    Column(modifier.verticalScroll(optionsScroll).padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+                        presets.chunked(if (largeText) 1 else 2).forEach { pair ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
+                                pair.forEach { theme ->
+                                    val selected = draft.id == theme.id
+                                    TonalToggleButton(
+                                        checked = selected,
+                                        colors = tonalChoiceColors(),
+                                        shapes = ToggleButtonDefaults.shapes(shape = MaterialTheme.shapes.large, checkedShape = MaterialTheme.shapes.large),
+                                        onCheckedChange = { if (it) draft = theme.copy(position = draft.position, showTranslation = draft.showTranslation) },
+                                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                                        contentPadding = PaddingValues(0.dp)
+                                    ) {
+                                        Row(Modifier.heightIn(min = 46.dp).padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                            Text(theme.name, Modifier.weight(1f),
+                                                fontFamily = com.webtoapp.ui.shell.lrcFontFamily(theme.fontFamily),
+                                                fontSize = (theme.fontSize * .78f).sp)
+                                            if (selected) Icon(Icons.Outlined.Check, null, Modifier.size(18.dp))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(WtaSpacing.Tiny))
+                        Text(Strings.lyricPosition, style = MaterialTheme.typography.labelMedium, color = colors.primary)
+                        WtaAdaptiveChoices(LrcPosition.entries.map { it.displayName }, draft.position.ordinal, true) {
+                            draft = draft.copy(position = LrcPosition.entries[it])
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(Strings.fontSizeTitle, style = MaterialTheme.typography.labelMedium, color = colors.primary)
+                            Slider(value = draft.fontSize.coerceIn(12f, 32f), onValueChange = { draft = draft.copy(fontSize = it) },
+                                modifier = Modifier.weight(1f).padding(horizontal = 12.dp), valueRange = 12f..32f, steps = 19)
+                            Text(draft.fontSize.toInt().toString(), style = MaterialTheme.typography.labelLarge)
+                        }
+                        Text(Strings.lyricMotion, style = MaterialTheme.typography.labelMedium, color = colors.primary)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            LrcAnimationType.entries.forEach { mode ->
+                                WtaChip(selected = mode == draft.animationType, label = mode.displayName,
+                                    onClick = {
+                                        draft = draft.copy(animationType = mode)
+                                        if (animate && !paused) clock = 0L
+                                    })
+                            }
+                        }
+                        WtaToggleRow(Strings.lyricTranslation, draft.showTranslation, { draft = draft.copy(showTranslation = it) })
+                    }
+                }
+                if (wide) {
+                    Row(Modifier.fillMaxWidth().weight(1f)) {
+                        preview(Modifier.weight(.44f).fillMaxHeight())
+                        options(Modifier.weight(.56f).fillMaxHeight())
+                    }
+                } else {
+                    preview(Modifier.fillMaxWidth().weight(.32f))
+                    options(Modifier.fillMaxWidth().weight(.68f))
+                }
+                Spacer(Modifier.height(WtaSpacing.Tiny))
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(draft.animationType.displayName + " · " + draft.position.displayName,
+                        Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                    Button(onClick = { onSelect(draft) }) { Text(Strings.confirm) }
                 }
             }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                Strings.animationPositionInfo.format(theme.animationType.displayName, theme.position.displayName),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
     }
 }
@@ -1355,308 +1254,102 @@ private fun LrcPreviewDialog(
     onDismiss: () -> Unit,
     onEdit: (() -> Unit)? = null
 ) {
-    val context = LocalContext.current
-    val lrcData = bgm.lrcData ?: return onDismiss()
-
-    var mediaPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
-    var isPlaying by remember { mutableStateOf(false) }
-    var currentPosition by remember { mutableLongStateOf(0L) }
-    var duration by remember { mutableLongStateOf(0L) }
-    var currentLineIndex by remember { mutableIntStateOf(-1) }
-
-    val listState = rememberLazyListState()
-    val scope = rememberCoroutineScope()
-
-    LaunchedEffect(bgm.path) {
-        try {
-            mediaPlayer = MediaPlayer().apply {
-                if (bgm.path.startsWith("asset:///")) {
-                    val assetPath = bgm.path.removePrefix("asset:///")
-                    val afd = context.assets.openFd(assetPath)
-                    setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
-                    afd.close()
-                } else {
-                    setDataSource(bgm.path)
+    val lrcData = bgm.lrcData
+    if (lrcData == null) {
+        LaunchedEffect(Unit) { onDismiss() }
+        return
+    }
+    val audio = rememberLyricSession(bgm.path)
+    val lines = remember(lrcData) { lrcData.lines.sortedBy { it.startTime } }
+    val current by remember(lines, audio) {
+        derivedStateOf {
+            val match = lines.binarySearchBy(audio.position) { it.startTime }
+            if (match >= 0) match else -match - 2
+        }
+    }
+    var searching by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var follow by remember { mutableStateOf(true) }
+    val term = if (searching) query.trim() else ""
+    val indices = remember(lines, term) {
+        lines.indices.filter { index ->
+            term.isEmpty() || lines[index].text.contains(term, true) || lines[index].translation?.contains(term, true) == true
+        }
+    }
+    val list = rememberLazyListState()
+    val dragged by list.interactionSource.collectIsDraggedAsState()
+    val animate = progressMotionEnabled()
+    val rendered = remember(theme) { theme.renderTheme() }
+    LaunchedEffect(dragged) { if (dragged && !searching) follow = false }
+    LaunchedEffect(term, searching) {
+        if (searching && indices.isNotEmpty()) list.scrollToItem(0)
+    }
+    LaunchedEffect(current, follow, searching) {
+        if (follow && !searching && current >= 0) {
+            val target = (current - 2).coerceAtLeast(0)
+            if (animate) list.animateScrollToItem(target) else list.scrollToItem(target)
+        }
+    }
+    fun finishSearch() {
+        searching = false
+        query = ""
+        follow = true
+    }
+    WtaSheet(onDismiss = onDismiss) {
+        Column(Modifier.fillMaxWidth().fillMaxHeight(.88f).imePadding().padding(horizontal = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(bgm.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(Strings.lrcLineCount.format(indices.size), style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                prepare()
-                duration = this.duration.toLong()
+                if (!searching) WtaIconButton({ searching = true }, Icons.Outlined.Search, Strings.search)
+                if (onEdit != null) WtaIconButton({ audio.pause(); onEdit() }, Icons.Outlined.Edit, Strings.edit)
+                WtaIconButton(onDismiss, Icons.Outlined.Close, Strings.close)
             }
-        } catch (e: Exception) {
-            AppLogger.e("LrcPreview", "初始化播放器失败", e)
-        }
-    }
-
-    LaunchedEffect(isPlaying) {
-        while (isPlaying) {
-            mediaPlayer?.let { mp ->
-                currentPosition = mp.currentPosition.toLong()
-
-                val newIndex = lrcData.lines.indexOfLast { it.startTime <= currentPosition }
-                if (newIndex != currentLineIndex && newIndex >= 0) {
-                    currentLineIndex = newIndex
-
-                    scope.launch {
-                        listState.animateScrollToItem(
-                            index = maxOf(0, newIndex - 2),
-                            scrollOffset = 0
-                        )
-                    }
-                }
+            AnimatedVisibility(searching, enter = WtaExpandIn, exit = WtaShrinkOut) {
+                WtaSearchField(query, { query = it }, Modifier.fillMaxWidth(), autoFocus = true, onClose = ::finishSearch)
             }
-            delay(100)
-        }
-    }
-
-    DisposableEffect(Unit) {
-        onDispose {
-            mediaPlayer?.release()
-            mediaPlayer = null
-        }
-    }
-
-    Dialog(onDismissRequest = {
-        mediaPlayer?.release()
-        mediaPlayer = null
-        onDismiss()
-    }) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(0.8f),
-            shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp
-        ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(weight = 1f, fill = true)) {
-                        Text(
-                            bgm.name,
-                            style = MaterialTheme.typography.titleMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            "${Strings.lyricsPreview} · ${lrcData.lines.size} ${Strings.lines}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    if (onEdit != null) {
-                        IconButton(onClick = {
-                            mediaPlayer?.release()
-                            mediaPlayer = null
-                            onEdit()
-                        }) {
-                            Icon(Icons.Outlined.Edit, Strings.edit)
-                        }
-                    }
-
-                    IconButton(onClick = {
-                        mediaPlayer?.release()
-                        mediaPlayer = null
-                        onDismiss()
-                    }) {
-                        Icon(Icons.Default.Close, Strings.close)
-                    }
+            val ink = if (theme.backgroundColor.startsWith("#00")) MaterialTheme.colorScheme.inverseOnSurface
+                else MaterialTheme.colorScheme.onSurface
+            LazyColumn(
+                state = list,
+                modifier = Modifier.weight(1f).fillMaxWidth().clip(MaterialTheme.shapes.extraLarge)
+                    .background(lyricBackdrop(rendered)),
+                contentPadding = PaddingValues(vertical = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                if (indices.isEmpty()) item {
+                    Text(Strings.noSearchResult, Modifier.padding(18.dp), color = ink)
                 }
-
-                HorizontalDivider()
-
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier
-                        .weight(weight = 1f, fill = true)
-                        .fillMaxWidth()
-                        .background(Color.Black.copy(alpha = 0.03f)),
-                    contentPadding = PaddingValues(vertical = 24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    itemsIndexed(lrcData.lines) { index, line ->
-                        val isCurrent = index == currentLineIndex
-                        val fontFamily = com.webtoapp.ui.shell.lrcFontFamily(theme.fontFamily)
-                        val shadow = if (theme.shadowEnabled) {
-                            androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.8f), blurRadius = 6f)
+                items(indices, key = { it }) { index ->
+                    val line = lines[index]
+                    Box(Modifier.animateItem().fillMaxWidth().clickable(enabled = audio.ready) {
+                        audio.seek(line.startTime)
+                        finishSearch()
+                    }.padding(horizontal = 12.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
+                        if (!searching && (index == current || current < 0 && index == 0)) {
+                            val fraction = (audio.position - line.startTime).toFloat() / (line.endTime - line.startTime).coerceAtLeast(1)
+                            LyricCard(line, rendered, fraction.coerceIn(0f, 1f))
                         } else {
-                            null
-                        }
-                        val strokeColor = theme.strokeColor?.let {
-                            try {
-                                Color(android.graphics.Color.parseColor(it))
-                            } catch (e: Exception) {
-                                null
-                            }
-                        }
-                        val lineColor = if (isCurrent) {
-                            try {
-                                Color(android.graphics.Color.parseColor(theme.highlightColor))
-                            } catch (e: Exception) {
-                                MaterialTheme.colorScheme.primary
-                            }
-                        } else {
-                            try {
-                                Color(android.graphics.Color.parseColor(theme.textColor)).copy(alpha = 0.7f)
-                            } catch (e: Exception) {
-                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                            }
-                        }
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 8.dp, horizontal = 24.dp)
-                        ) {
-                            if (strokeColor != null && theme.strokeWidth > 0f) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Text(
-                                        text = line.text,
-                                        fontSize = theme.fontSize.sp,
-                                        fontFamily = fontFamily,
-                                        textAlign = TextAlign.Center,
-                                        style = androidx.compose.ui.text.TextStyle(
-                                            drawStyle = androidx.compose.ui.graphics.drawscope.Stroke(
-                                                width = theme.strokeWidth * 2f,
-                                                join = androidx.compose.ui.graphics.StrokeJoin.Round
-                                            ),
-                                            shadow = shadow
-                                        ),
-                                        color = strokeColor
-                                    )
-                                    Text(
-                                        text = line.text,
-                                        fontSize = theme.fontSize.sp,
-                                        fontFamily = fontFamily,
-                                        textAlign = TextAlign.Center,
-                                        style = androidx.compose.ui.text.TextStyle(shadow = shadow),
-                                        color = lineColor
-                                    )
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                if (searching) Text(lyricTime(line.startTime), color = ink, style = MaterialTheme.typography.labelSmall)
+                                Text(line.text, color = ink.copy(.78f), textAlign = TextAlign.Center,
+                                    style = MaterialTheme.typography.bodyLarge)
+                                if (theme.showTranslation || searching) line.translation?.let {
+                                    Text(it, color = ink.copy(.7f), textAlign = TextAlign.Center,
+                                        style = MaterialTheme.typography.bodySmall)
                                 }
-                            } else {
-                                Text(
-                                    text = line.text,
-                                    fontSize = theme.fontSize.sp,
-                                    fontFamily = fontFamily,
-                                    textAlign = TextAlign.Center,
-                                    style = androidx.compose.ui.text.TextStyle(shadow = shadow),
-                                    color = lineColor
-                                )
                             }
-                            val translation = line.translation
-                            if (theme.showTranslation && translation != null && translation.isNotBlank()) {
-                                Text(
-                                    text = translation,
-                                    fontSize = (theme.fontSize * 0.8f).sp,
-                                    fontFamily = fontFamily,
-                                    textAlign = TextAlign.Center,
-                                    style = androidx.compose.ui.text.TextStyle(shadow = shadow),
-                                    color = lineColor.copy(alpha = 0.75f)
-                                )
-                            }
-                        }
-                    }
-                }
-
-                HorizontalDivider()
-
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp)
-                ) {
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            formatTime(currentPosition),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Slider(
-                            value = if (duration > 0) currentPosition.toFloat() / duration else 0f,
-                            onValueChange = { value ->
-                                val newPos = (value * duration).toLong()
-                                currentPosition = newPos
-                                mediaPlayer?.seekTo(newPos.toInt())
-                            },
-                            modifier = Modifier
-                                .weight(weight = 1f, fill = true)
-                                .padding(horizontal = 8.dp)
-                        )
-                        Text(
-                            formatTime(duration),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-
-                        IconButton(onClick = {
-                            mediaPlayer?.let { mp ->
-                                val newPos = maxOf(0, mp.currentPosition - 10000)
-                                mp.seekTo(newPos)
-                                currentPosition = newPos.toLong()
-                            }
-                        }) {
-                            Icon(Icons.Default.Replay10, Strings.backward10s)
-                        }
-
-                        Spacer(modifier = Modifier.width(16.dp))
-
-                        FilledIconButton(
-                            onClick = {
-                                mediaPlayer?.let { mp ->
-                                    if (isPlaying) {
-                                        mp.pause()
-                                    } else {
-                                        mp.start()
-                                    }
-                                    isPlaying = !isPlaying
-                                }
-                            },
-                            modifier = Modifier.size(56.dp)
-                        ) {
-                            Icon(
-                                if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                contentDescription = if (isPlaying) Strings.pause else Strings.play,
-                                modifier = Modifier.size(32.dp)
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.width(16.dp))
-
-                        IconButton(onClick = {
-                            mediaPlayer?.let { mp ->
-                                val newPos = minOf(mp.duration, mp.currentPosition + 10000)
-                                mp.seekTo(newPos)
-                                currentPosition = newPos.toLong()
-                            }
-                        }) {
-                            Icon(Icons.Default.Forward10, Strings.forward10s)
                         }
                     }
                 }
             }
+            if (audio.failed) Text(Strings.loadFailed, color = MaterialTheme.colorScheme.error)
+            LyricTransport(audio, Modifier.padding(bottom = 10.dp), skipSeconds = 10) {
+                if (!follow && !searching) WtaIconButton({ follow = true }, Icons.Outlined.MyLocation, Strings.previewLyrics)
+            }
         }
     }
-}
-
-private fun formatTime(millis: Long): String {
-    val totalSeconds = millis / 1000
-    val minutes = totalSeconds / 60
-    val seconds = totalSeconds % 60
-    return "%02d:%02d".format(minutes, seconds)
 }

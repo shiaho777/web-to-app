@@ -1,5 +1,10 @@
 package com.webtoapp.ui.shared
 
+import com.webtoapp.ui.design.wtaEntrance
+import com.webtoapp.ui.design.WtaDefaults
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -14,7 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -162,24 +166,27 @@ private fun ControllerButton(item: VirtualControl, input: ControllerInput?, hapt
         }
     }
     val shape = if (item.square || item.kind == "mouse") RoundedCornerShape(16) else CircleShape
-    val tint = controllerColors.getOrElse(item.color) { controllerColors.first() }
-    Box(modifier.then(gestures).background(if (pressed) tint.copy(alpha = .75f) else tint, shape)
-        .border(if (pressed) 3.dp else 1.dp, Color.White.copy(alpha = if (pressed) 1f else .66f), shape),
+    val tones = controllerColors
+    val tint by animateColorAsState(if (pressed) MaterialTheme.colorScheme.primary else tones.getOrElse(item.color) { tones.first() },
+        MaterialTheme.motionScheme.fastEffectsSpec(), label = "keyTint")
+    val scale by animateFloatAsState(if (pressed) .9f else 1f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "keyPress")
+    val ink = controllerInk(tint)
+    Box(modifier.then(gestures).graphicsLayer { scaleX = scale; scaleY = scale }.background(tint, shape),
         contentAlignment = Alignment.Center) {
         when (item.kind) {
-            "mouse" -> Icon(Icons.Outlined.Mouse, Strings.controllerMouse, tint = Color.White)
+            "mouse" -> Icon(Icons.Outlined.Mouse, Strings.controllerMouse, tint = ink)
             "stick", "pad" -> {
                 if (item.kind == "pad") {
-                    Box(Modifier.fillMaxWidth(.8f).fillMaxHeight(.28f).background(Color.White.copy(alpha = .35f), RoundedCornerShape(20)))
-                    Box(Modifier.fillMaxHeight(.8f).fillMaxWidth(.28f).background(Color.White.copy(alpha = .35f), RoundedCornerShape(20)))
+                    Box(Modifier.fillMaxWidth(.8f).fillMaxHeight(.28f).background(ink.copy(alpha = .35f), RoundedCornerShape(20)))
+                    Box(Modifier.fillMaxHeight(.8f).fillMaxWidth(.28f).background(ink.copy(alpha = .35f), RoundedCornerShape(20)))
                 }
                 Box(Modifier.fillMaxSize(.4f).absoluteOffset {
                     IntOffset((stick.x * item.size * .28f * density).roundToInt(), (stick.y * item.size * .28f * density).roundToInt())
-                }.background(Color.White.copy(alpha = .85f), CircleShape))
+                }.background(ink.copy(alpha = .85f), CircleShape))
             }
             else -> {
                 val title = item.label.ifBlank { keys.joinToString("+") { ControllerPresets.caption(it) } }
-                Text(title, color = Color.White, fontSize = (item.size / (title.length + 1f)).coerceIn(9f, 18f).sp, maxLines = 1)
+                Text(title, color = ink, fontSize = (item.size / (title.length + 1f)).coerceIn(9f, 18f).sp, maxLines = 1)
             }
         }
     }
@@ -188,15 +195,20 @@ private fun ControllerButton(item: VirtualControl, input: ControllerInput?, hapt
 @Composable
 internal fun BoxScope.ControllerKeyboard(input: ControllerInput, haptics: Boolean) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Surface(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), color = Color(0xeb121b2c), shape = RoundedCornerShape(12.dp)) {
-            BoxWithConstraints(Modifier.padding(4.dp)) {
+        Surface(
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(6.dp)
+                .widthIn(max = 820.dp).fillMaxWidth().wtaEntrance(),
+            color = WtaDefaults.floatingContainer, shape = MaterialTheme.shapes.large, shadowElevation = 3.dp
+        ) {
+            BoxWithConstraints(Modifier.padding(6.dp)) {
                 val rowHeight = minOf(44.dp, maxHeight * .105f)
                 Column {
                     ControllerPresets.keyboard.forEach { row ->
                         Row(Modifier.fillMaxWidth()) {
                             row.forEach { key ->
                                 val modifier = key.startsWith("CTRL") || key.startsWith("ALT") || key.startsWith("SHIFT")
-                                ControllerButton(VirtualControl(binding = key, behavior = if (modifier) 2 else 0, size = 42, square = true),
+                                ControllerButton(VirtualControl(binding = key, behavior = if (modifier) 2 else 0, size = 42, square = true,
+                                    color = if (modifier) 1 else 5),
                                     input, haptics, Modifier.weight(if (key == "SPACE") 3f else 1f).padding(1.dp).height(rowHeight))
                             }
                         }

@@ -1,47 +1,55 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.webtoapp.ui.components
 
-import android.media.MediaPlayer
-import com.webtoapp.ui.design.WtaDefaults
-import com.webtoapp.core.logging.AppLogger
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.Redo
+import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.BgmItem
 import com.webtoapp.data.model.LrcData
 import com.webtoapp.data.model.LrcLine
-import com.webtoapp.util.BgmStorage
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import com.webtoapp.ui.design.*
+import com.webtoapp.ui.theme.LocalShowDescriptions
 
-@OptIn(ExperimentalMaterial3Api::class)
+private data class TimedText(val text: String, val time: Long?, val translation: String? = null)
+private data class AlignmentDraft(val lines: List<TimedText>, val cursor: Int)
+
+private fun reconcileLyrics(previous: List<TimedText>, text: List<String>): List<TimedText> {
+    val prefix = previous.indices.takeWhile { previous[it].text == text.getOrNull(it) }.size
+    var suffix = 0
+    while (suffix < minOf(previous.size, text.size) - prefix &&
+        previous[previous.lastIndex - suffix].text == text[text.lastIndex - suffix]) suffix++
+    val old = previous.subList(prefix, previous.size - suffix)
+    val replacement = text.subList(prefix, text.size - suffix)
+    val occurrences = old.groupBy { it.text }.mapValues { ArrayDeque(it.value) }
+    val retained = replacement.map { line -> occurrences[line]?.removeFirstOrNull() }
+    val used = retained.filterNotNull().toSet()
+    return previous.take(prefix) + replacement.mapIndexed { index, line ->
+        retained[index] ?: old.getOrNull(index)?.takeIf { it !in used && old.size == replacement.size }
+            ?.copy(text = line) ?: TimedText(line, null)
+    } + previous.takeLast(suffix)
+}
+
 @Composable
 fun ManualLrcAlignerDialog(
     bgm: BgmItem,
@@ -49,917 +57,225 @@ fun ManualLrcAlignerDialog(
     onDismiss: () -> Unit,
     onSave: (LrcData) -> Unit
 ) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-
-    var currentStep by remember { mutableIntStateOf(if (existingLrc != null) 2 else 1) }
-
-    var lyricsText by remember {
-        mutableStateOf(existingLrc?.lines?.joinToString("\n") { it.text } ?: "")
-    }
-
-    var lyricLines by remember {
-        mutableStateOf<List<String>>(existingLrc?.lines?.map { it.text } ?: emptyList())
-    }
-
-    var timestamps by remember {
-        mutableStateOf<List<Long>>(existingLrc?.lines?.map { it.startTime } ?: emptyList())
-    }
-
-    var alignedIndices by remember {
-        mutableStateOf<Set<Int>>(
-            if (existingLrc != null) (existingLrc.lines.indices).toSet() else emptySet<Int>()
-        )
-    }
-
-    var currentAlignIndex by remember { mutableIntStateOf(0) }
-
-    data class AlignState(val timestamps: List<Long>, val currentIndex: Int, val aligned: Set<Int>)
-    var historyStack by remember { mutableStateOf(listOf<AlignState>()) }
-    var historyIndex by remember { mutableIntStateOf(-1) }
-
-    fun saveToHistory() {
-        val newState = AlignState(timestamps.toList(), currentAlignIndex, alignedIndices.toSet())
-
-        val trimmedHistory = if (historyIndex < historyStack.size - 1) {
-            historyStack.take(historyIndex + 1)
-        } else {
-            historyStack
-        }
-        historyStack = trimmedHistory + newState
-        historyIndex = historyStack.size - 1
-    }
-
-    fun undo() {
-        if (historyIndex > 0) {
-            historyIndex--
-            val state = historyStack[historyIndex]
-            timestamps = state.timestamps
-            currentAlignIndex = state.currentIndex
-            alignedIndices = state.aligned
+    val audio = rememberLyricSession(bgm.path)
+    val original = remember(existingLrc) { existingLrc?.lines.orEmpty().map { TimedText(it.text, it.startTime, it.translation) } }
+    val originalText = remember(original) { original.joinToString("\n") { it.text } }
+    var text by remember(originalText) { mutableStateOf(originalText) }
+    val input = remember(text) { text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList() }
+    var step by remember { mutableIntStateOf(if (original.isEmpty()) 0 else 1) }
+    var draft by remember(original) { mutableStateOf(AlignmentDraft(original, 0)) }
+    val undo = remember { mutableStateListOf<AlignmentDraft>() }
+    val redo = remember { mutableStateListOf<AlignmentDraft>() }
+    var editing by remember { mutableStateOf<Int?>(null) }
+    val lines = draft.lines
+    val aligned = lines.count { it.time != null }
+    val invalid = remember(lines) {
+        var last = -1L
+        lines.indexOfFirst { line ->
+            val stamp = line.time ?: return@indexOfFirst false
+            val outOfOrder = stamp <= last
+            last = stamp
+            outOfOrder
         }
     }
-
-    fun redo() {
-        if (historyIndex < historyStack.size - 1) {
-            historyIndex++
-            val state = historyStack[historyIndex]
-            timestamps = state.timestamps
-            currentAlignIndex = state.currentIndex
-            alignedIndices = state.aligned
+    val complete = lines.isNotEmpty() && aligned == lines.size && invalid < 0
+    fun stamp(index: Int, time: Long?, advance: Boolean) {
+        val before = draft
+        val next = before.lines.toMutableList()
+        next[index] = next[index].copy(time = time)
+        val cursor = if (advance) {
+            next.indices.firstOrNull { it > index && next[it].time == null }
+                ?: next.indexOfFirst { it.time == null }.takeIf { it >= 0 }
+                ?: (index + 1).coerceAtMost(next.lastIndex)
+        } else index
+        if (before.lines != next) {
+            if (undo.size >= 100) undo.removeAt(0)
+            undo.add(before)
+            redo.clear()
         }
+        draft = AlignmentDraft(next, cursor)
     }
-
-    var mediaPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
-    var isPlaying by remember { mutableStateOf(false) }
-    var currentPosition by remember { mutableLongStateOf(0L) }
-    var duration by remember { mutableLongStateOf(0L) }
-
-    val listState = rememberLazyListState()
-
-    LaunchedEffect(bgm.path) {
-        try {
-            mediaPlayer = MediaPlayer().apply {
-                if (bgm.path.startsWith("asset:///")) {
-                    val assetPath = bgm.path.removePrefix("asset:///")
-                    val afd = context.assets.openFd(assetPath)
-                    setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
-                    afd.close()
-                } else {
-                    setDataSource(bgm.path)
-                }
-                prepare()
-                duration = this.duration.toLong()
+    val dirty = originalText != text || lines != original
+    LyricWorkspace(bgm, audio, dirty, onDismiss, onSave) { close, save ->
+        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            WtaIconButton(close, Icons.Outlined.Close, Strings.close)
+            if (step > 0) WtaIconButton({ audio.pause(); step-- }, Icons.AutoMirrored.Outlined.ArrowBack,
+                Strings.previousStep, enabled = !audio.saving)
+            Column(Modifier.weight(1f)) {
+                Text(listOf(Strings.inputLyrics, Strings.timeAlignment, Strings.previewConfirm)[step],
+                    style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(bgm.name, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-        } catch (e: Exception) {
-            AppLogger.e("ManualLrcAligner", "初始化播放器失败", e)
-        }
-    }
-
-    LaunchedEffect(isPlaying) {
-        while (isPlaying) {
-            mediaPlayer?.let { mp ->
-                if (mp.isPlaying) {
-                    currentPosition = mp.currentPosition.toLong()
-                }
-            }
-            delay(50)
-        }
-    }
-
-    DisposableEffect(Unit) {
-        onDispose {
-            mediaPlayer?.release()
-            mediaPlayer = null
-        }
-    }
-
-    fun formatTime(ms: Long): String {
-        val totalSeconds = ms / 1000
-        val minutes = totalSeconds / 60
-        val seconds = totalSeconds % 60
-        val millis = (ms % 1000) / 10
-        return "%02d:%02d.%02d".format(minutes, seconds, millis)
-    }
-
-    fun onAlignClick() {
-        if (currentAlignIndex < lyricLines.size) {
-
-            saveToHistory()
-
-            val newTimestamps = timestamps.toMutableList()
-
-            while (newTimestamps.size <= currentAlignIndex) {
-                newTimestamps.add(0L)
-            }
-            newTimestamps[currentAlignIndex] = currentPosition
-            timestamps = newTimestamps
-
-            alignedIndices = alignedIndices + currentAlignIndex
-
-            if (currentAlignIndex < lyricLines.size - 1) {
-                currentAlignIndex++
-
-                scope.launch {
-                    listState.animateScrollToItem(maxOf(0, currentAlignIndex - 2))
-                }
-            }
-
-            saveToHistory()
-        }
-    }
-
-    fun buildLrcData(): LrcData {
-        val lines = lyricLines.mapIndexed { index, text ->
-            val startTime = timestamps.getOrElse(index) { 0L }
-            val endTime = timestamps.getOrElse(index + 1) { startTime + 5000L }
-            LrcLine(startTime = startTime, endTime = endTime, text = text)
-        }
-        return LrcData(lines = lines)
-    }
-
-    Dialog(
-        onDismissRequest = {
-            mediaPlayer?.release()
-            mediaPlayer = null
-            onDismiss()
-        },
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false
-        )
-    ) {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp
-        ) {
-            Column(modifier = Modifier.fillMaxSize().systemBarsPadding().padding(bottom = 64.dp)) {
-
-                TopAppBar(
-                    title = {
-                        Text(when (currentStep) {
-                            1 -> com.webtoapp.core.i18n.Strings.inputLyrics
-                            2 -> com.webtoapp.core.i18n.Strings.timeAlignment
-                            else -> com.webtoapp.core.i18n.Strings.previewConfirm
-                        })
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = Color.Transparent,
-                        navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-                        titleContentColor = MaterialTheme.colorScheme.onSurface,
-                        actionIconContentColor = MaterialTheme.colorScheme.onSurface
-                    ),
-                    navigationIcon = {
-                        if (currentStep == 1) {
-
-                            IconButton(onClick = {
-                                mediaPlayer?.release()
-                                mediaPlayer = null
-                                onDismiss()
-                            }) {
-                                Icon(Icons.Default.Close, com.webtoapp.core.i18n.Strings.close)
+            TextButton(
+                enabled = !audio.saving && (if (step == 0) input.isNotEmpty() else complete),
+                onClick = {
+                    audio.pause()
+                    when (step) {
+                        0 -> {
+                            if (input != lines.map { it.text }) {
+                                val merged = reconcileLyrics(lines, input)
+                                draft = AlignmentDraft(merged, merged.indexOfFirst { it.time == null }.coerceAtLeast(0))
+                                undo.clear()
+                                redo.clear()
                             }
-                        } else {
-
-                            IconButton(onClick = {
-                                when (currentStep) {
-                                    2 -> { currentStep = 1 }
-                                    3 -> { currentStep = 2 }
-                                }
-                            }) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, com.webtoapp.core.i18n.Strings.previousStep)
-                            }
+                            step = 1
                         }
-                    },
-                    actions = {
-
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            repeat(3) { step ->
-                                Box(
-                                    modifier = Modifier
-                                        .size(if (step + 1 == currentStep) 10.dp else 8.dp)
-                                        .clip(CircleShape)
-                                        .background(
-                                            if (step + 1 <= currentStep)
-                                                MaterialTheme.colorScheme.primary
-                                            else
-                                                MaterialTheme.colorScheme.outlineVariant
-                                        )
-                                )
-                            }
+                        1 -> {
+                            audio.seek(0)
+                            step = 2
                         }
-
-                        when (currentStep) {
-                            1 -> {
-                                val lineCount = lyricsText.lines().filter { it.trim().isNotEmpty() }.size
-                                TextButton(
-                                    onClick = {
-                                        lyricLines = lyricsText.lines()
-                                            .map { it.trim() }
-                                            .filter { it.isNotEmpty() }
-                                        timestamps = List(lyricLines.size) { 0L }
-                                        alignedIndices = emptySet()
-                                        currentAlignIndex = 0
-                                        currentStep = 2
-                                    },
-                                    enabled = lineCount > 0
-                                ) {
-                                    Text(com.webtoapp.core.i18n.Strings.nextStepTimeAlign)
-                                    Icon(Icons.AutoMirrored.Filled.ArrowForward, null, modifier = Modifier.size(18.dp))
+                        else -> save((existingLrc ?: LrcData()).copy(lines = lines.mapIndexed { index, line ->
+                            val start = requireNotNull(line.time)
+                            LrcLine(start, lines.getOrNull(index + 1)?.time ?: start + 5000, line.text, line.translation)
+                        }))
+                    }
+                }
+            ) {
+                if (audio.saving) WtaLoadingIndicator(size = 20.dp)
+                else Text(if (step == 2) Strings.saveLrc else Strings.nextStep)
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            repeat(3) { index ->
+                val width by animateDpAsState(if (step == index) 24.dp else 8.dp,
+                    MaterialTheme.motionScheme.fastSpatialSpec(), label = "alignmentStep")
+                val fill by animateColorAsState(if (index <= step) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.surfaceContainerHighest,
+                    MaterialTheme.motionScheme.fastEffectsSpec(), label = "alignmentStage")
+                Spacer(Modifier.size(width.coerceAtLeast(4.dp), 7.dp).background(fill, CircleShape))
+            }
+            Spacer(Modifier.weight(1f))
+            Text(if (step == 0) Strings.totalLinesCount.format(input.size) else "$aligned / ${lines.size}",
+                style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        }
+        AnimatedContent(step, Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp),
+            label = "alignmentPage") { page ->
+            when (page) {
+                0 -> Column(Modifier.fillMaxSize().padding(bottom = 12.dp)) {
+                    if (LocalShowDescriptions.current) Text(Strings.inputLyricsHint,
+                        Modifier.padding(6.dp), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    WtaTextField(text, { text = it }, Modifier.fillMaxWidth().weight(1f),
+                        placeholder = Strings.lyricsPlaceholder)
+                }
+                else -> {
+                    val preview = page == 2
+                    val state = rememberLazyListState()
+                    val animate = progressMotionEnabled()
+                    val ordered = preview && complete
+                    val playingIndex by remember(lines, audio, ordered) {
+                        derivedStateOf {
+                            val position = audio.position
+                            if (ordered) {
+                                val match = lines.binarySearchBy(position) { it.time ?: Long.MAX_VALUE }
+                                if (match >= 0) match else -match - 2
+                            } else lines.indexOfLast { it.time?.let { time -> time <= position } == true }
+                        }
+                    }
+                    val target = if (preview) playingIndex else draft.cursor
+                    LaunchedEffect(target) {
+                        if (target >= 0) {
+                            val top = (target - 1).coerceAtLeast(0)
+                            if (animate) state.animateScrollToItem(top) else state.scrollToItem(top)
+                        }
+                    }
+                    Column(Modifier.fillMaxSize()) {
+                        if (!preview) {
+                            val fraction by animateFloatAsState(aligned.toFloat() / lines.size.coerceAtLeast(1),
+                                MaterialTheme.motionScheme.fastEffectsSpec(), label = "alignedLines")
+                            LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+                            if (invalid >= 0) TextButton(onClick = { editing = invalid }) {
+                                Text("${invalid + 1} · ${Strings.lyricTimeOrder}", color = MaterialTheme.colorScheme.error)
+                            } else if (LocalShowDescriptions.current) Text(Strings.alignmentHint,
+                                Modifier.padding(6.dp), style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        LazyColumn(Modifier.fillMaxWidth().weight(1f), state = state,
+                            verticalArrangement = Arrangement.spacedBy(2.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
+                            itemsIndexed(lines) { index, line ->
+                                val selected = target == index
+                                val colors = MaterialTheme.colorScheme
+                                val accent = when {
+                                    index == invalid -> colors.onErrorContainer
+                                    selected -> colors.onPrimaryContainer
+                                    else -> colors.onSurfaceVariant
                                 }
-                            }
-                            2 -> {
-                                TextButton(
-                                    onClick = {
-                                        mediaPlayer?.pause()
-                                        isPlaying = false
-                                        currentStep = 3
-                                    },
-                                    enabled = lyricLines.indices.all { it in alignedIndices }
-                                ) {
-                                    Text(com.webtoapp.core.i18n.Strings.nextStep)
-                                    Icon(Icons.AutoMirrored.Filled.ArrowForward, null, modifier = Modifier.size(18.dp))
-                                }
-                            }
-                            3 -> {
-                                TextButton(
-                                    onClick = {
-                                        val lrcData = buildLrcData()
-                                        scope.launch {
-                                            BgmStorage.saveLrc(context, bgm.path, lrcData)
+                                val fill by animateColorAsState(when {
+                                    index == invalid -> colors.errorContainer
+                                    selected -> colors.primaryContainer
+                                    else -> colors.background
+                                },
+                                    MaterialTheme.motionScheme.fastEffectsSpec(), label = "alignedSelection")
+                                Surface(onClick = {
+                                    if (preview) line.time?.let(audio::seek) else draft = draft.copy(cursor = index)
+                                }, shape = MaterialTheme.shapes.large, color = fill,
+                                    contentColor = if (selected || index == invalid) accent else colors.onSurface) {
+                                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically) {
+                                        TextButton(onClick = {
+                                            if (preview) line.time?.let(audio::seek) else editing = index
+                                        }, contentPadding = PaddingValues(horizontal = 6.dp)) {
+                                            Text(line.time?.let(::editableStamp) ?: "— ${index + 1}",
+                                                style = MaterialTheme.typography.labelMedium.copy(
+                                                    fontFeatureSettings = "tnum", textDirection = TextDirection.Ltr),
+                                                color = accent)
                                         }
-                                        mediaPlayer?.release()
-                                        mediaPlayer = null
-                                        onSave(lrcData)
+                                        Column(Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 6.dp)) {
+                                            Text(line.text, style = if (selected) MaterialTheme.typography.titleMedium
+                                                else MaterialTheme.typography.bodyMedium)
+                                            line.translation?.let { translation ->
+                                                Text(translation, style = MaterialTheme.typography.bodySmall,
+                                                    color = if (selected || index == invalid) accent else colors.onSurfaceVariant)
+                                            }
+                                        }
+                                        when {
+                                            playingIndex == index && audio.playing -> Icon(Icons.Outlined.GraphicEq, null, tint = accent)
+                                            !preview && selected && line.time != null -> Icon(Icons.Outlined.Check, null, Modifier.size(18.dp), tint = accent)
+                                            !preview && line.time == null -> Icon(Icons.Outlined.Schedule, null, Modifier.size(18.dp), tint = accent)
+                                            else -> Unit
+                                        }
                                     }
-                                ) {
-                                    Icon(Icons.Default.Save, null, modifier = Modifier.size(18.dp))
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(com.webtoapp.core.i18n.Strings.saveLrc)
                                 }
                             }
                         }
                     }
-                )
-
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                    shape = MaterialTheme.shapes.small,
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            Icons.Outlined.MusicNote,
-                            null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(weight = 1f, fill = true)) {
-                            Text(
-                                bgm.name,
-                                style = MaterialTheme.typography.titleSmall
-                            )
-                            Text(
-                                "${com.webtoapp.core.i18n.Strings.duration}: ${formatTime(duration)}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                when (currentStep) {
-                    1 -> {
-
-                        LyricsInputStep(
-                            lyricsText = lyricsText,
-                            onTextChange = { lyricsText = it },
-                            modifier = Modifier
-                                .weight(weight = 1f, fill = true)
-                                .padding(horizontal = 16.dp)
-                        )
-                    }
-                    2 -> {
-
-                        AlignmentStep(
-                            lyricLines = lyricLines,
-                            timestamps = timestamps,
-                            alignedIndices = alignedIndices,
-                            currentAlignIndex = currentAlignIndex,
-                            currentPosition = currentPosition,
-                            duration = duration,
-                            isPlaying = isPlaying,
-                            listState = listState,
-                            formatTime = ::formatTime,
-                            onAlignClick = ::onAlignClick,
-                            onPlay = {
-                                mediaPlayer?.let { mp ->
-                                    if (isPlaying) {
-                                        mp.pause()
-                                    } else {
-                                        mp.start()
-                                    }
-                                    isPlaying = !isPlaying
-                                }
-                            },
-                            onSeek = { progress ->
-                                val newPos = (progress * duration).toLong()
-                                mediaPlayer?.seekTo(newPos.toInt())
-                                currentPosition = newPos
-                            },
-                            onRewind = {
-                                mediaPlayer?.let { mp ->
-                                    val newPos = maxOf(0, mp.currentPosition - 3000)
-                                    mp.seekTo(newPos)
-                                    currentPosition = newPos.toLong()
-                                }
-                            },
-                            onEditTimestamp = { index, newTime ->
-                                saveToHistory()
-                                val newTimestamps = timestamps.toMutableList()
-                                newTimestamps[index] = newTime
-                                timestamps = newTimestamps
-                                if (newTime > 0L || index in alignedIndices) {
-                                    alignedIndices = alignedIndices + index
-                                }
-                                if (newTime == 0L) {
-                                    alignedIndices = alignedIndices - index
-                                }
-                                saveToHistory()
-                            },
-                            onSelectLine = { index ->
-                                currentAlignIndex = index
-                            },
-                            canUndo = historyIndex > 0,
-                            canRedo = historyIndex < historyStack.size - 1,
-                            onUndo = ::undo,
-                            onRedo = ::redo,
-                            modifier = Modifier
-                                .weight(weight = 1f, fill = true)
-                                .padding(horizontal = 16.dp)
-                        )
-                    }
-                    3 -> {
-
-                        PreviewStep(
-                            lrcData = buildLrcData(),
-                            mediaPlayer = mediaPlayer,
-                            isPlaying = isPlaying,
-                            currentPosition = currentPosition,
-                            duration = duration,
-                            formatTime = ::formatTime,
-                            onPlay = {
-                                mediaPlayer?.let { mp ->
-                                    if (isPlaying) {
-                                        mp.pause()
-                                    } else {
-                                        mp.start()
-                                    }
-                                    isPlaying = !isPlaying
-                                }
-                            },
-                            onSeek = { progress ->
-                                val newPos = (progress * duration).toLong()
-                                mediaPlayer?.seekTo(newPos.toInt())
-                                currentPosition = newPos
-                            },
-                            modifier = Modifier
-                                .weight(weight = 1f, fill = true)
-                                .padding(horizontal = 16.dp)
-                        )
-                    }
                 }
             }
+        }
+        if (step == 1) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                WtaIconButton({
+                    redo.add(draft)
+                    draft = undo.removeAt(undo.lastIndex)
+                }, Icons.AutoMirrored.Outlined.Undo, Strings.undo, enabled = undo.isNotEmpty())
+                WtaIconButton({
+                    undo.add(draft)
+                    draft = redo.removeAt(redo.lastIndex)
+                }, Icons.AutoMirrored.Outlined.Redo, Strings.redo, enabled = redo.isNotEmpty())
+                WtaIconButton({ stamp(draft.cursor, null, false) }, Icons.Outlined.RestartAlt, Strings.reTap,
+                    enabled = lines.getOrNull(draft.cursor)?.time != null)
+                Button(
+                    onClick = rememberHapticClick { stamp(draft.cursor, audio.snapshot() / 10 * 10, true) },
+                    enabled = audio.ready && lines.isNotEmpty(), modifier = Modifier.weight(1f), shapes = ButtonDefaults.shapes()
+                ) {
+                    Icon(Icons.Outlined.TouchApp, null)
+                    Spacer(Modifier.width(6.dp))
+                    Text(Strings.tap)
+                }
+            }
+        }
+        if (step > 0) LyricTransport(audio, Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
+            WtaIconButton({ audio.seek(audio.position - 3000) }, Icons.Outlined.Replay, Strings.rewind3s,
+                enabled = audio.ready && audio.position > 0)
         }
     }
-}
-
-@Composable
-private fun LyricsInputStep(
-    lyricsText: String,
-    onTextChange: (String) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(modifier = modifier) {
-        Text(
-            com.webtoapp.core.i18n.Strings.inputLyricsHint,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        OutlinedTextField(
-            colors = WtaDefaults.outlinedTextFieldColors(),
-            value = lyricsText,
-            onValueChange = onTextChange,
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(weight = 1f, fill = true),
-            placeholder = {
-                Text(
-                    com.webtoapp.core.i18n.Strings.lyricsPlaceholder,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                )
-            },
-            textStyle = MaterialTheme.typography.bodyMedium.copy(lineHeight = 24.sp)
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        val lineCount = lyricsText.lines().filter { it.trim().isNotEmpty() }.size
-        Text(
-            com.webtoapp.core.i18n.Strings.totalLinesCount.format(lineCount),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-    }
-}
-
-@Composable
-private fun AlignmentStep(
-    lyricLines: List<String>,
-    timestamps: List<Long>,
-    alignedIndices: Set<Int>,
-    currentAlignIndex: Int,
-    currentPosition: Long,
-    duration: Long,
-    isPlaying: Boolean,
-    listState: androidx.compose.foundation.lazy.LazyListState,
-    formatTime: (Long) -> String,
-    onAlignClick: () -> Unit,
-    onPlay: () -> Unit,
-    onSeek: (Float) -> Unit,
-    onRewind: () -> Unit,
-    onEditTimestamp: (Int, Long) -> Unit,
-    onSelectLine: (Int) -> Unit,
-    canUndo: Boolean,
-    canRedo: Boolean,
-    onUndo: () -> Unit,
-    onRedo: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(modifier = modifier) {
-
-        Text(
-            com.webtoapp.core.i18n.Strings.alignmentHint,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        val scope = rememberCoroutineScope()
-        var playingLineIndex by remember { mutableIntStateOf(-1) }
-
-        LaunchedEffect(currentPosition, alignedIndices) {
-            if (alignedIndices.isEmpty()) {
-                playingLineIndex = -1
-                return@LaunchedEffect
-            }
-
-            val newIndex = timestamps.indices
-                .filter { it in alignedIndices }
-                .lastOrNull { timestamps[it] <= currentPosition }
-                ?: -1
-            if (newIndex != playingLineIndex && newIndex >= 0) {
-                playingLineIndex = newIndex
-
-                if (isPlaying) {
-                    scope.launch {
-                        listState.animateScrollToItem(maxOf(0, newIndex - 2))
-                    }
-                }
-            }
+    editing?.let { index ->
+        val line = lines[index]
+        LyricTimeDialog(line.text, line.time ?: audio.position, audio, { editing = null }) {
+            stamp(index, it, false)
+            editing = null
         }
-
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(weight = 1f, fill = true),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            itemsIndexed(lyricLines) { index, line ->
-                val isAligned = index in timestamps.indices && index in alignedIndices
-                val isCurrent = index == currentAlignIndex
-                val isPlayingLine = index == playingLineIndex && isPlaying
-                val timestamp = timestamps.getOrElse(index) { 0L }
-
-                AlignmentLineItem(
-                    index = index,
-                    line = line,
-                    timestamp = timestamp,
-                    isAligned = isAligned,
-                    isCurrent = isCurrent,
-                    isPlayingLine = isPlayingLine,
-                    formatTime = formatTime,
-                    onClick = { onSelectLine(index) },
-                    onEditTime = { newTime -> onEditTimestamp(index, newTime) }
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = if (com.webtoapp.ui.theme.LocalIsDarkTheme.current) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.72f)
-            )
-        ) {
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        formatTime(currentPosition),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Slider(
-                        value = if (duration > 0) currentPosition.toFloat() / duration else 0f,
-                        onValueChange = onSeek,
-                        modifier = Modifier
-                            .weight(weight = 1f, fill = true)
-                            .padding(horizontal = 8.dp)
-                    )
-                    Text(
-                        formatTime(duration),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-
-                    IconButton(
-                        onClick = onUndo,
-                        enabled = canUndo
-                    ) {
-                        Icon(
-                            Icons.Default.KeyboardArrowLeft,
-                            com.webtoapp.core.i18n.Strings.undo,
-                            tint = if (canUndo)
-                                MaterialTheme.colorScheme.primary
-                            else
-                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
-                        )
-                    }
-
-                    IconButton(onClick = onRewind) {
-                        Icon(Icons.Default.Replay, com.webtoapp.core.i18n.Strings.rewind3s)
-                    }
-
-                    FilledIconButton(
-                        onClick = onPlay,
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                            contentDescription = if (isPlaying) com.webtoapp.core.i18n.Strings.pause else com.webtoapp.core.i18n.Strings.play,
-                            modifier = Modifier.size(28.dp)
-                        )
-                    }
-
-                    val buttonScale by animateFloatAsState(
-                        targetValue = if (isPlaying) 1.1f else 1f,
-                        label = "scale"
-                    )
-
-                    FilledTonalButton(
-                        onClick = {
-
-                            onAlignClick()
-                        },
-                        modifier = Modifier
-                            .height(48.dp)
-                            .widthIn(min = 100.dp)
-                            .then(
-                                if (buttonScale != 1f) {
-                                    Modifier.scale(buttonScale)
-                                } else {
-                                    Modifier
-                                }
-                            ),
-                        enabled = true,
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer
-                        )
-                    ) {
-                        Icon(Icons.Default.TouchApp, null)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(com.webtoapp.core.i18n.Strings.tap, fontWeight = FontWeight.SemiBold)
-                    }
-
-                    val currentTimestamp = timestamps.getOrElse(currentAlignIndex) { 0L }
-                    IconButton(
-                        onClick = { onEditTimestamp(currentAlignIndex, 0L) },
-                        enabled = currentTimestamp > 0
-                    ) {
-                        Icon(
-                            Icons.Default.Refresh,
-                            com.webtoapp.core.i18n.Strings.reTap,
-                            tint = if (currentTimestamp > 0)
-                                MaterialTheme.colorScheme.error
-                            else
-                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
-                        )
-                    }
-
-                    IconButton(
-                        onClick = onRedo,
-                        enabled = canRedo
-                    ) {
-                        Icon(
-                            Icons.Default.KeyboardArrowRight,
-                            com.webtoapp.core.i18n.Strings.redo,
-                            tint = if (canRedo)
-                                MaterialTheme.colorScheme.primary
-                            else
-                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(4.dp))
-                LinearProgressIndicator(
-                    progress = { (currentAlignIndex + 1).toFloat() / lyricLines.size },
-                    modifier = Modifier.fillMaxWidth(),
-                    gapSize = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize,
-                )
-                Text(
-                    "${com.webtoapp.core.i18n.Strings.progress}: ${currentAlignIndex + 1}/${lyricLines.size}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 2.dp)
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-    }
-}
-
-@Composable
-private fun AlignmentLineItem(
-    index: Int,
-    line: String,
-    timestamp: Long,
-    isAligned: Boolean,
-    isCurrent: Boolean,
-    isPlayingLine: Boolean = false,
-    formatTime: (Long) -> String,
-    onClick: () -> Unit,
-    onEditTime: (Long) -> Unit
-) {
-    val backgroundColor by animateColorAsState(
-        targetValue = when {
-            isPlayingLine -> MaterialTheme.colorScheme.secondaryContainer
-            isCurrent -> MaterialTheme.colorScheme.primaryContainer
-            isAligned -> if (com.webtoapp.ui.theme.LocalIsDarkTheme.current) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.72f)
-            else -> Color.Transparent
-        },
-        label = "bg"
-    )
-
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() },
-        shape = RoundedCornerShape(8.dp),
-        color = backgroundColor
-    ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-
-            Text(
-                "${index + 1}",
-                style = MaterialTheme.typography.labelSmall,
-                color = if (isPlayingLine) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.width(24.dp)
-            )
-
-            Surface(
-                shape = RoundedCornerShape(4.dp),
-                color = if (isAligned)
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
-                else
-                    MaterialTheme.colorScheme.surfaceVariant
-            ) {
-                Text(
-                    if (isAligned) "[${formatTime(timestamp)}]" else "[--:--.--]",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (isAligned)
-                        MaterialTheme.colorScheme.primary
-                    else
-                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Text(
-                line,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = if (isCurrent || isPlayingLine) FontWeight.Bold else FontWeight.Normal,
-                color = when {
-                    isPlayingLine -> MaterialTheme.colorScheme.onSecondaryContainer
-                    isCurrent -> MaterialTheme.colorScheme.onPrimaryContainer
-                    else -> MaterialTheme.colorScheme.onSurface
-                },
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(weight = 1f, fill = true)
-            )
-
-            when {
-                isPlayingLine -> {
-                    Icon(
-                        Icons.Outlined.MusicNote,
-                        null,
-                        tint = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-                isAligned -> {
-                    Icon(
-                        Icons.Default.Check,
-                        null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-                isCurrent -> {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowForward,
-                        null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PreviewStep(
-    lrcData: LrcData,
-    mediaPlayer: MediaPlayer?,
-    isPlaying: Boolean,
-    currentPosition: Long,
-    duration: Long,
-    formatTime: (Long) -> String,
-    onPlay: () -> Unit,
-    onSeek: (Float) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val listState = rememberLazyListState()
-    val scope = rememberCoroutineScope()
-
-    var currentLineIndex by remember { mutableIntStateOf(-1) }
-
-    LaunchedEffect(currentPosition) {
-        val newIndex = lrcData.lines.indexOfLast { it.startTime <= currentPosition }
-        if (newIndex != currentLineIndex && newIndex >= 0) {
-            currentLineIndex = newIndex
-            scope.launch {
-                listState.animateScrollToItem(maxOf(0, newIndex - 2))
-            }
-        }
-    }
-
-    Column(modifier = modifier) {
-        Text(
-            com.webtoapp.core.i18n.Strings.previewLrcHint,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(weight = 1f, fill = true)
-                .clip(RoundedCornerShape(8.dp))
-                .background(Color.Black.copy(alpha = 0.05f)),
-            contentPadding = PaddingValues(vertical = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            itemsIndexed(lrcData.lines) { index, line ->
-                val isCurrent = index == currentLineIndex
-                Text(
-                    text = line.text,
-                    style = if (isCurrent)
-                        MaterialTheme.typography.titleMedium
-                    else
-                        MaterialTheme.typography.bodyMedium,
-                    fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-                    color = if (isCurrent)
-                        MaterialTheme.colorScheme.primary
-                    else
-                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 8.dp, horizontal = 24.dp)
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = if (com.webtoapp.ui.theme.LocalIsDarkTheme.current) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.72f)
-            )
-        ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        formatTime(currentPosition),
-                        style = MaterialTheme.typography.labelSmall
-                    )
-                    Slider(
-                        value = if (duration > 0) currentPosition.toFloat() / duration else 0f,
-                        onValueChange = onSeek,
-                        modifier = Modifier
-                            .weight(weight = 1f, fill = true)
-                            .padding(horizontal = 8.dp)
-                    )
-                    Text(
-                        formatTime(duration),
-                        style = MaterialTheme.typography.labelSmall
-                    )
-                }
-
-                FilledIconButton(
-                    onClick = onPlay,
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                        contentDescription = if (isPlaying) com.webtoapp.core.i18n.Strings.pause else com.webtoapp.core.i18n.Strings.play,
-                        modifier = Modifier.size(28.dp)
-                    )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
     }
 }

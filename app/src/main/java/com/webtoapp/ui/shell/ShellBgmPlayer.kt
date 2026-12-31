@@ -177,7 +177,32 @@ class BgmPlayerState internal constructor(
         preparePlayer(index, autoStart = true)
     }
 
-    private fun seek(positionMs: Long) {
+    var elapsed by mutableStateOf(0L)
+        private set
+    var duration by mutableStateOf(0L)
+        private set
+    var coverPath by mutableStateOf<String?>(null)
+        private set
+
+    internal suspend fun coverModel(path: String): Any? {
+        if (previewTracks != null && !path.startsWith("asset:///")) return path
+        val asset = normalizeBgmAssetPath(path)
+        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            if (secureAssetLoader.isEncrypted(asset)) {
+                try {
+                    secureAssetLoader.openAssetStream(asset)?.use { it.readBytes() }
+                } catch (e: CryptoException) {
+                    AppLogger.w("BgmPlayer", "Cannot load cover: $asset", e)
+                    null
+                } catch (e: java.io.IOException) {
+                    AppLogger.w("BgmPlayer", "Cannot read cover: $asset", e)
+                    null
+                }
+            } else "file:///android_asset/$asset"
+        }
+    }
+
+    internal fun seek(positionMs: Long) {
         val mp = player ?: return
         val target = positionMs.coerceIn(0L, mp.duration.coerceAtLeast(0).toLong())
         mp.seekTo(target.toInt())
@@ -185,6 +210,7 @@ class BgmPlayerState internal constructor(
     }
 
     private fun updateLyrics(positionMs: Long) {
+        elapsed = positionMs
         currentLrcLineIndex = currentLrcData?.lines?.indexOfLast { it.startTime <= positionMs } ?: -1
     }
 
@@ -208,6 +234,9 @@ class BgmPlayerState internal constructor(
         isPlaying = false
         currentLrcData = null
         currentLrcLineIndex = -1
+        elapsed = 0L
+        duration = 0L
+        coverPath = null
         title = ""
     }
 
@@ -249,6 +278,8 @@ class BgmPlayerState internal constructor(
                 true
             }
             mp.prepare()
+            duration = mp.duration.coerceAtLeast(0).toLong()
+            coverPath = preview?.coverPath ?: item.coverAssetPath
             title = item.name
             if (config.bgmShowLyrics && item.lrcAssetPath != null) {
                 currentLrcData = loadLrc(item.lrcAssetPath, preview)
@@ -346,7 +377,7 @@ internal fun rememberBgmPlayerState(
         session.startInitial()
         onDispose { session.release() }
     }
-    if (session.isPlaying && session.currentLrcData != null) {
+    if (session.isPlaying && (session.currentLrcData != null || bgmControlEnabled(config.bgmShowFloatingPlayer))) {
         LaunchedEffect(session) {
             while (true) {
                 session.refreshLyrics()

@@ -1,30 +1,42 @@
 package com.webtoapp.ui.components
 
 import android.graphics.Bitmap
-import com.webtoapp.core.logging.AppLogger
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.os.Build
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import kotlinx.coroutines.launch
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.webtoapp.core.i18n.Strings
+import com.webtoapp.core.logging.AppLogger
+import com.webtoapp.ui.design.WtaAdaptiveChoices
 import com.webtoapp.ui.design.WtaLoadingIndicator
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.withContext
+import com.webtoapp.ui.design.WtaStepButton
+import com.webtoapp.ui.theme.LocalShowDescriptions
 import java.io.File
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.withContext
+import kotlin.math.abs
+import kotlin.math.roundToLong
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -37,237 +49,136 @@ fun VideoTrimmer(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-
-    val videoExists = remember(videoPath) {
-        when {
-            videoPath.startsWith("/") -> File(videoPath).exists()
-            videoPath.startsWith("content://") -> {
-                try {
-                    context.contentResolver.openInputStream(Uri.parse(videoPath))?.close()
-                    true
-                } catch (e: Exception) {
-                    false
-                }
-            }
-            else -> false
-        }
-    }
-
-    if (!videoExists) {
-        Box(
-            modifier = modifier
-                .fillMaxWidth()
-                .height(120.dp)
-                .clip(MaterialTheme.shapes.medium)
-                .background(MaterialTheme.colorScheme.surfaceVariant),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = Strings.videoFileNotExist,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        return
-    }
-
-    var totalDuration by remember { mutableLongStateOf(videoDurationMs) }
-    var thumbnail by remember { mutableStateOf<Bitmap?>(null) }
-    var isLoading by remember { mutableStateOf(true) }
-    var currentPreviewMs by remember { mutableLongStateOf(startMs) }
-
-    val retriever = remember { MediaMetadataRetriever() }
-    var retrieverReady by remember { mutableStateOf(false) }
-
-    LaunchedEffect(videoPath) {
-        isLoading = true
-        withContext(Dispatchers.IO) {
-            try {
+    val colors = MaterialTheme.colorScheme
+    val change by rememberUpdatedState(onTrimChange)
+    val latestStart by rememberUpdatedState(startMs)
+    val latestEnd by rememberUpdatedState(endMs)
+    var retry by remember(videoPath) { mutableIntStateOf(0) }
+    var startSelected by rememberSaveable(videoPath) { mutableStateOf(true) }
+    var total by remember(videoPath) { mutableLongStateOf(videoDurationMs.coerceAtLeast(0L)) }
+    var frame by remember(videoPath) { mutableStateOf<Bitmap?>(null) }
+    var error by remember(videoPath) { mutableStateOf<String?>(null) }
+    var ready by remember(videoPath) { mutableStateOf(false) }
+    val minimum = minOf(1000L, total)
+    val start = startMs.coerceIn(0L, total - minimum)
+    val end = endMs.coerceIn(start + minimum, total)
+    val position = if (startSelected) start else end
+    val preview by rememberUpdatedState(if (startSelected) start else (end - 1).coerceAtLeast(start))
+    LaunchedEffect(videoPath, retry) {
+        ready = false
+        error = null
+        frame = null
+        val reader = MediaMetadataRetriever()
+        try {
+            val duration = withContext(Dispatchers.IO) {
                 when {
-                    videoPath.startsWith("/") -> retriever.setDataSource(videoPath)
-                    videoPath.startsWith("content://") -> retriever.setDataSource(context, Uri.parse(videoPath))
-                    else -> retriever.setDataSource(videoPath)
+                    videoPath.startsWith("content://") || videoPath.startsWith("file:") ->
+                        reader.setDataSource(context, Uri.parse(videoPath))
+                    File(videoPath).isFile -> reader.setDataSource(videoPath)
+                    else -> throw java.io.FileNotFoundException(videoPath)
                 }
-                retrieverReady = true
-
-                val durationStr = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
-                val duration = durationStr?.toLongOrNull() ?: 0L
-
-                val frame = retriever.getFrameAtTime(startMs * 1000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
-
-                totalDuration = duration
-                thumbnail = frame
-                currentPreviewMs = startMs
-
-                if (videoDurationMs == 0L && duration > 0) {
-                    onTrimChange(0L, duration, duration)
-                } else Unit
-            } catch (e: Exception) {
-                AppLogger.e("VideoTrimmer", "Operation failed", e)
+                reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
             }
-        }
-        isLoading = false
-    }
-
-    var previewJob by remember { mutableStateOf<Job?>(null) }
-    val scope = rememberCoroutineScope()
-
-    LaunchedEffect(currentPreviewMs) {
-
-        previewJob?.cancel()
-
-        if (retrieverReady && currentPreviewMs >= 0) {
-
-            previewJob = scope.launch {
-                kotlinx.coroutines.delay(150)
-                withContext(Dispatchers.IO) {
-                    try {
-                        val frame = retriever.getFrameAtTime(
-                            currentPreviewMs * 1000,
-                            MediaMetadataRetriever.OPTION_CLOSEST_SYNC
-                        )
-                        if (frame != null) {
-                            thumbnail = frame
-                        }
-                    } catch (e: Exception) {
-                        AppLogger.e("VideoTrimmer", "Operation failed", e)
-                    }
+            if (duration <= 0L) {
+                error = Strings.loadFailed
+                return@LaunchedEffect
+            }
+            val from = latestStart.coerceIn(0, (duration - 1000L).coerceAtLeast(0))
+            val to = if (videoDurationMs <= 0L) duration else latestEnd.coerceIn(minOf(from + 1000L, duration), duration)
+            if (from != latestStart || to != latestEnd || duration != videoDurationMs) change(from, to, duration)
+            total = duration
+            ready = true
+            snapshotFlow { preview }.collectLatest { target ->
+                if (frame != null) delay(80)
+                val decoded = withContext(Dispatchers.IO) {
+                    val time = target.coerceIn(0, duration - 1) * 1000L
+                    if (Build.VERSION.SDK_INT >= 27) {
+                        reader.getScaledFrameAtTime(time, MediaMetadataRetriever.OPTION_CLOSEST, 960, 540)
+                    } else reader.getFrameAtTime(time, MediaMetadataRetriever.OPTION_CLOSEST)
+                }
+                frame = decoded
+                error = if (decoded == null) Strings.loadFailed else null
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            AppLogger.e("VideoTrimmer", "Cannot read video", failure)
+            error = if (failure is java.io.FileNotFoundException) Strings.videoFileNotExist else Strings.loadFailed
+        } finally {
+            withContext(NonCancellable + Dispatchers.IO) {
+                try {
+                    reader.release()
+                } catch (failure: java.io.IOException) {
+                    AppLogger.e("VideoTrimmer", "Cannot close video", failure)
                 }
             }
         }
     }
 
-    DisposableEffect(Unit) {
-        onDispose {
-            try {
-                retriever.release()
-            } catch (e: Exception) {
-                AppLogger.e("VideoTrimmer", "Operation failed", e)
-            }
-        }
+    fun move(first: Boolean, time: Long) {
+        startSelected = first
+        val from = if (first) time.coerceIn(0, end - minimum) else start
+        val to = if (first) end else time.coerceIn(start + minimum, total)
+        if (from != start || to != end) change(from, to, total)
     }
-
-    val selectedDuration = endMs - startMs
-    val selectedSeconds = selectedDuration / 1000f
-
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(120.dp)
-                .clip(MaterialTheme.shapes.medium)
-                .background(MaterialTheme.colorScheme.surfaceVariant),
-            contentAlignment = Alignment.Center
-        ) {
-            if (isLoading) {
-                WtaLoadingIndicator(size = 32.dp)
-            } else if (thumbnail != null) {
-                Image(
-                    bitmap = thumbnail!!.asImageBitmap(),
-                    contentDescription = Strings.videoPreview,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
-
-                Surface(
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .size(40.dp),
-                    shape = MaterialTheme.shapes.small,
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f)
-                ) {
-                    Icon(
-                        Icons.Default.Videocam,
-                        contentDescription = null,
-                        modifier = Modifier.padding(8.dp),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.fillMaxWidth().heightIn(max = 226.dp).aspectRatio(16f / 9)
+            .clip(MaterialTheme.shapes.large).background(colors.surfaceContainerHigh),
+            contentAlignment = Alignment.Center) {
+            val image = frame
+            when {
+                error != null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(error.orEmpty(), color = colors.error)
+                    TextButton(onClick = { retry++ }) { Text(Strings.retry) }
                 }
-            } else {
-                Icon(
-                    Icons.Default.Videocam,
-                    contentDescription = null,
-                    modifier = Modifier.size(40.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                image == null -> WtaLoadingIndicator(size = 30.dp)
+                else -> Image(image.asImageBitmap(), Strings.videoPreview,
+                    Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            }
+            if (ready && error == null) {
+                Surface(Modifier.align(Alignment.BottomEnd).padding(8.dp), shape = MaterialTheme.shapes.medium,
+                    color = colors.inverseSurface) {
+                    Text(formatTime(position), Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum",
+                            textDirection = TextDirection.Ltr), color = colors.inverseOnSurface)
+                }
             }
         }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = Strings.selectedDuration.format(selectedSeconds),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface
+        if (!ready) return@Column
+        val labels = listOf(Strings.buildLogStartTime, Strings.buildLogEndTime)
+        val selected = if (startSelected) 0 else 1
+        WtaAdaptiveChoices(listOf("${labels[0]}  ${formatTime(start)}", "${labels[1]}  ${formatTime(end)}"),
+            selected, true) { startSelected = it == 0 }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            WtaStepButton(Icons.Outlined.Remove, "− ${labels[selected]}",
+                if (startSelected) start > 0 else end > start + minimum) { move(startSelected, position - 100) }
+            RangeSlider(
+                value = start.toFloat()..end.toFloat(),
+                onValueChange = { range ->
+                    val first = abs(range.start - start.toFloat()) > abs(range.endInclusive - end.toFloat())
+                    move(first, (if (first) range.start else range.endInclusive).roundToLong())
+                },
+                valueRange = 0f..total.toFloat(),
+                enabled = total > minimum,
+                modifier = Modifier.weight(1f)
             )
-            Text(
-                text = Strings.totalDuration.format(totalDuration / 1000f),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            WtaStepButton(Icons.Outlined.Add, "+ ${labels[selected]}",
+                if (startSelected) start < end - minimum else end < total) { move(startSelected, position + 100) }
         }
-
-        if (totalDuration > 0) {
-            Column {
-                Text(
-                    text = Strings.trimRangeHint,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                RangeSlider(
-                    value = startMs.toFloat()..endMs.toFloat(),
-                    onValueChange = { range ->
-                        val newStart = range.start.toLong()
-                        var newEnd = range.endInclusive.toLong()
-
-                        if (newEnd - newStart < 1000) {
-                            newEnd = minOf(newStart + 1000, totalDuration)
-                        }
-
-                        currentPreviewMs = newStart
-
-                        onTrimChange(newStart, newEnd, totalDuration)
-                    },
-                    valueRange = 0f..totalDuration.toFloat(),
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = formatTime(startMs),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        text = formatTime(endMs),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(Strings.selectedDuration.format((end - start) / 1000f),
+                    style = MaterialTheme.typography.labelLarge, color = colors.primary)
+                Text(Strings.totalDuration.format(total / 1000f), style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant)
+                if (LocalShowDescriptions.current) Text(Strings.trimRangeHint,
+                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
+            IconButton(onClick = { startSelected = true; change(0L, total, total) },
+                enabled = start > 0 || end < total) { Icon(Icons.Outlined.RestartAlt, Strings.btnReset) }
         }
     }
 }
 
-private fun formatTime(ms: Long): String {
-    val totalSeconds = ms / 1000
-    val minutes = totalSeconds / 60
-    val seconds = totalSeconds % 60
-    val millis = (ms % 1000) / 100
-    return if (minutes > 0) {
-        "%d:%02d.%d".format(minutes, seconds, millis)
-    } else {
-        Strings.videoTrimSeconds(seconds.toInt(), millis.toInt())
-    }
-}
+private fun formatTime(ms: Long): String =
+    "%d:%02d.%d".format(ms / 60000, ms / 1000 % 60, ms / 100 % 10)

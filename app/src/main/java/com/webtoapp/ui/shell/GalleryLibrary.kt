@@ -1,5 +1,14 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.webtoapp.ui.shell
 
+import androidx.compose.material.icons.outlined.SearchOff
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.webtoapp.ui.design.WtaFullEmptyState
+import com.webtoapp.ui.design.WtaScreen
+import com.webtoapp.ui.design.WtaSearchField
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.outlined.Search
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -59,32 +68,57 @@ internal fun GalleryFolderNavigator(
     val backToFolders: () -> Unit = { showContents = false }
     BackHandler(enabled = showContents, onBack = backToFolders)
 
+    val categoryState = rememberLazyListState()
+    var query by rememberSaveable { mutableStateOf("") }
     if (showContents) {
         key(selectedFolder, startVideoId) { content(selectedFolder, startVideoId, backToFolders) }
     } else {
-        Scaffold(topBar = { GalleryLibraryBar(Strings.galleryApp, onBack) }) { padding ->
-            LazyColumn(modifier = Modifier.fillMaxSize().padding(padding)) {
-                latestVideo()?.let { watched ->
-                    item {
-                        GalleryContinueWatching(watched) {
-                            selectedFolder = null
-                            startVideoId = watched.videoId
-                            showContents = true
+        val matches = remember(categories, query) {
+            categories.filter { galleryMatchesSearch(it.name, query) }.sortedBy { it.sortIndex }
+        }
+        WtaScreen(title = Strings.galleryApp, onBack = onBack) {
+            Column(Modifier.fillMaxSize()) {
+                if (categories.size > 6 || query.isNotEmpty()) {
+                    GallerySearchField(query, {
+                        query = it
+                        categoryState.requestScrollToItem(0)
+                    })
+                }
+                LazyColumn(
+                    state = categoryState,
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (query.isBlank()) {
+                        latestVideo()?.let { watched ->
+                            item {
+                                GalleryContinueWatching(watched) {
+                                    selectedFolder = null
+                                    startVideoId = watched.videoId
+                                    showContents = true
+                                }
+                            }
+                        }
+                        item {
+                            GalleryLibraryRow(Strings.all, true) {
+                                selectedFolder = null
+                                startVideoId = null
+                                showContents = true
+                            }
+                        }
+                    } else if (matches.isEmpty()) {
+                        item {
+                            WtaFullEmptyState(title = Strings.noSearchResults, icon = Icons.Outlined.SearchOff,
+                                modifier = Modifier.fillParentMaxSize(), fillMaxSize = false)
                         }
                     }
-                }
-                item {
-                    GalleryLibraryRow(Strings.all, true) {
-                        selectedFolder = null
-                        startVideoId = null
-                        showContents = true
-                    }
-                }
-                items(categories.sortedBy { it.sortIndex }, key = { it.id }) { category ->
-                    GalleryLibraryRow(category.name, true) {
-                        selectedFolder = category.id
-                        startVideoId = null
-                        showContents = true
+                    items(matches, key = { it.id }) { category ->
+                        GalleryLibraryRow(category.name, true) {
+                            selectedFolder = category.id
+                            startVideoId = null
+                            showContents = true
+                        }
                     }
                 }
             }
@@ -169,6 +203,8 @@ internal fun GalleryDeviceFolderLibrary(
     BackHandler(enabled = playingId != null || folders.isNotEmpty(), onBack = back)
     val root = tree
     val entries = (state as? FolderListing.Ready)?.entries.orEmpty()
+    val directoryState = rememberLazyListState()
+    LaunchedEffect(tree, folder?.id) { directoryState.requestScrollToItem(0) }
     val selected = playingId
     if (root != null && selected != null) {
         val videos by produceState<List<GalleryShellItem>?>(null, root, entries) {
@@ -193,8 +229,9 @@ internal fun GalleryDeviceFolderLibrary(
 
     val chooseFolder: () -> Unit = { picker.launch(root) }
     val matching = remember(entries, query) { entries.filter { galleryMatchesSearch(it.name, query) } }
-    Scaffold(topBar = {
-        GalleryLibraryBar(folder?.name ?: Strings.galleryDeviceFolder, back) {
+    WtaScreen(
+        title = folder?.name ?: Strings.galleryDeviceFolder, onBack = back,
+        actions = {
             if (root != null) {
                 IconButton(enabled = !locating, onClick = { pickerFailed = false; revision++ }) {
                     Icon(Icons.Default.Refresh, Strings.refresh)
@@ -204,26 +241,22 @@ internal fun GalleryDeviceFolderLibrary(
                 }
             }
         }
-    }) { padding ->
-        val modifier = Modifier.fillMaxSize().padding(padding)
+    ) {
+        val modifier = Modifier.fillMaxSize()
         when {
             root == null || pickerFailed || state == FolderListing.Unavailable -> {
-                Column(
-                    modifier = modifier.padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
-                ) {
-                    if (pickerFailed || state == FolderListing.Unavailable) {
-                        Text(Strings.galleryFolderUnavailable)
-                    }
-                    Button(onClick = chooseFolder) { Text(Strings.galleryChooseFolder) }
-                }
+                WtaFullEmptyState(
+                    title = if (pickerFailed || state == FolderListing.Unavailable) Strings.galleryFolderUnavailable
+                        else Strings.galleryDeviceFolder,
+                    icon = Icons.Default.FolderOpen,
+                    action = { Button(onClick = chooseFolder) { Text(Strings.galleryChooseFolder) } }
+                )
             }
             state == FolderListing.Loading || locating -> Box(modifier, contentAlignment = Alignment.Center) {
                 WtaLoadingIndicator()
             }
             else -> Column(modifier) {
-                GallerySearchField(query, { query = it })
+                GallerySearchField(query, { query = it; directoryState.requestScrollToItem(0) })
                 if (folders.isEmpty() && query.isBlank()) {
                     val recent by history.latestEntry.collectAsState()
                     recent?.let { watched ->
@@ -263,11 +296,17 @@ internal fun GalleryDeviceFolderLibrary(
                     Text(Strings.galleryResumeUnavailable, modifier = Modifier.padding(16.dp))
                 }
                 if (matching.isEmpty()) {
-                    Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                        Text(if (query.isBlank()) Strings.galleryFolderEmpty else Strings.noSearchResults)
-                    }
+                    WtaFullEmptyState(
+                        title = if (query.isBlank()) Strings.galleryFolderEmpty else Strings.noSearchResults,
+                        icon = if (query.isBlank()) Icons.Default.FolderOpen else Icons.Outlined.SearchOff,
+                        modifier = Modifier.weight(1f)
+                    )
                 } else {
-                    LazyColumn(Modifier.weight(1f)) {
+                    LazyColumn(
+                        modifier = Modifier.weight(1f), state = directoryState,
+                        contentPadding = PaddingValues(vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
                         items(matching, key = { it.id }) { entry ->
                             GalleryLibraryRow(entry.name, entry.isDirectory) {
                                 missingRecent = false
@@ -292,45 +331,33 @@ internal fun GallerySearchField(
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    OutlinedTextField(
-        value = query,
-        onValueChange = onQueryChange,
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-        label = { Text(Strings.search) },
-        singleLine = true
-    )
+    WtaSearchField(query, onQueryChange, modifier.padding(horizontal = 16.dp, vertical = 6.dp))
 }
 
 @Composable
 internal fun GalleryContinueWatching(entry: GalleryWatchEntry, onClick: () -> Unit) {
     ListItem(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+        shapes = ListItemDefaults.segmentedShapes(0, 1),
+        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer),
         leadingContent = { Icon(Icons.Outlined.PlayCircle, null) },
         overlineContent = { Text(Strings.galleryContinueWatching) },
-        headlineContent = { Text(entry.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         trailingContent = { Text(galleryWatchTime(entry.positionMs)) }
-    )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun GalleryLibraryBar(title: String, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit = {}) {
-    TopAppBar(
-        title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        navigationIcon = {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, Strings.back) }
-        },
-        actions = actions
-    )
+    ) { Text(entry.title, maxLines = 1, overflow = TextOverflow.Ellipsis) }
 }
 
 @Composable
 private fun GalleryLibraryRow(name: String, folder: Boolean, onClick: () -> Unit) {
     ListItem(
-        headlineContent = { Text(name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-        leadingContent = { Icon(if (folder) Icons.Default.Folder else Icons.Outlined.PlayCircle, null) },
-        modifier = Modifier.clickable(onClick = onClick)
-    )
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+        shapes = ListItemDefaults.segmentedShapes(0, 1),
+        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        leadingContent = { Icon(if (folder) Icons.Default.Folder else Icons.Outlined.PlayCircle, null,
+            tint = MaterialTheme.colorScheme.primary) }
+    ) { Text(name, maxLines = 2, overflow = TextOverflow.Ellipsis) }
 }
 
 private sealed interface FolderListing {

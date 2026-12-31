@@ -1,5 +1,6 @@
 package com.webtoapp.ui.shared
 
+import com.webtoapp.ui.design.WtaDropdownMenu
 import android.content.Context
 import android.view.View
 import android.view.ViewGroup
@@ -123,7 +124,7 @@ private fun ControllerRuntime(
         }
         Box(Modifier.align(Alignment.TopEnd).padding(6.dp)) {
             WtaIconButton({ menu = true }, Icons.Outlined.Tune, Strings.virtualController, tonal = true)
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            WtaDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 DropdownMenuItem(text = { Text(if (hidden) Strings.controllerShow else Strings.controllerHide) },
                     onClick = { hidden = !hidden; keyboard = false; menu = false })
                 DropdownMenuItem(text = { Text(Strings.controllerKeyboard) }, trailingIcon = {

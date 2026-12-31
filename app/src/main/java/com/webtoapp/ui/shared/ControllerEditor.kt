@@ -1,5 +1,11 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.webtoapp.ui.shared
 
+import androidx.compose.ui.BiasAlignment
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -7,7 +13,6 @@ import android.widget.Toast
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -17,19 +22,40 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.gson.Gson
 import com.webtoapp.core.i18n.Strings
-import com.webtoapp.data.model.ControllerLayout
 import com.webtoapp.data.model.ControllerPresets
 import com.webtoapp.data.model.VirtualControl
 import com.webtoapp.data.model.VirtualControllerConfig
 import com.webtoapp.ui.design.*
 import com.webtoapp.ui.theme.LocalShowDescriptions
 
-internal val controllerColors = listOf(0xFF18223A, 0xFF006E57, 0xFFA62E4C, 0xFF2156BF, 0xFF925500, 0xFF6839A2).map { Color(it) }
+internal val controllerColors: List<Color>
+    @Composable get() {
+        val colors = MaterialTheme.colorScheme
+        return remember(colors) {
+            listOf(colors.primary, colors.primaryContainer,
+                androidx.compose.ui.graphics.lerp(colors.primary, colors.onSurface, .28f),
+                androidx.compose.ui.graphics.lerp(colors.primaryContainer, colors.surface, .45f),
+                colors.onSurfaceVariant, colors.surfaceContainerHighest)
+        }
+    }
+
+@Composable
+internal fun controllerInk(color: Color): Color {
+    val colors = MaterialTheme.colorScheme
+    val background = color.luminance() + .05f
+    fun contrast(ink: Color): Float {
+        val value = ink.luminance() + .05f
+        return maxOf(background, value) / minOf(background, value)
+    }
+    return listOf(colors.onPrimary, colors.onSurface, colors.surface, colors.onPrimaryContainer)
+        .maxBy { contrast(it) }
+}
 
 internal fun controllerTitle(config: VirtualControllerConfig): String =
     config.active().name.ifBlank {
@@ -63,32 +89,43 @@ internal fun ControllerEditor(
     fun controls(list: List<VirtualControl>) {
         config = config.replace(layout.copy(controls = list))
     }
-    Box(Modifier.fillMaxSize().background(if (live) Color.Black.copy(alpha = .24f) else Color(0xff111b30))) {
+    val colors = MaterialTheme.colorScheme
+    Box(Modifier.fillMaxSize().background(if (live) colors.scrim.copy(alpha = .24f) else colors.surfaceContainerLow)) {
         Canvas(Modifier.fillMaxSize()) {
             val space = 24.dp.toPx()
             for (i in 1..(size.width / space).toInt()) for (k in 1..(size.height / space).toInt()) {
-                drawCircle(Color.White.copy(alpha = .22f), 1.dp.toPx(), androidx.compose.ui.geometry.Offset(i * space, k * space))
+                drawCircle(colors.primary.copy(alpha = .16f), 1.dp.toPx(), androidx.compose.ui.geometry.Offset(i * space, k * space))
             }
         }
         ControllerBoard(config, null, onMove = { i, control ->
             controls(layout.controls.toMutableList().also { it[i] = control })
         }, onSelect = { selected = it })
-        Column(Modifier.align(if (bottom) Alignment.BottomCenter else Alignment.TopCenter).padding(6.dp),
+        val anchor = if (bottom) 1f else -1f
+        val bias by animateFloatAsState(anchor, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "toolbarAnchor")
+        val alignment = BiasAlignment(0f, if (progressMotionEnabled()) bias.coerceIn(-1f, 1f) else anchor)
+        Column(Modifier.align(alignment).safeDrawingPadding().padding(6.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
-            Surface(shape = RoundedCornerShape(20.dp), tonalElevation = 6.dp) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                    WtaIconButton(cancel, Icons.Outlined.Close, Strings.btnCancel)
+            val width = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width
+            val compact = with(androidx.compose.ui.platform.LocalDensity.current) { width < 368.dp.roundToPx() }
+            HorizontalFloatingToolbar(expanded = true, contentPadding = PaddingValues(horizontal = 6.dp)) {
+                WtaIconButton(cancel, Icons.Outlined.Close, Strings.btnCancel)
+                if (compact) {
+                    WtaIconButton({ settings = true }, Icons.Outlined.Tune, controllerTitle(config))
+                } else {
                     TextButton({ settings = true }) {
-                        Text(controllerTitle(config), maxLines = 1, modifier = Modifier.widthIn(max = 112.dp))
+                        Text(controllerTitle(config), maxLines = 1, modifier = Modifier.widthIn(max = 96.dp),
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         Icon(Icons.Outlined.ArrowDropDown, null)
                     }
-                    WtaIconButton({ selected = layout.controls.size }, Icons.Outlined.Add, Strings.add, enabled = layout.controls.size < 48)
-                    WtaIconButton({ bottom = !bottom }, Icons.Outlined.SwapVert, Strings.controllerEdit)
-                    WtaIconButton({ save(config) }, Icons.Outlined.Check, Strings.btnSave)
+                }
+                WtaIconButton({ selected = layout.controls.size }, Icons.Outlined.Add, Strings.add, enabled = layout.controls.size < 48)
+                WtaIconButton({ bottom = !bottom }, Icons.Outlined.SwapVert, Strings.controllerEdit)
+                FilledIconButton({ save(config) }, shapes = IconButtonDefaults.shapes()) {
+                    Icon(Icons.Outlined.Check, Strings.btnSave)
                 }
             }
-            if (LocalShowDescriptions.current) Text(Strings.controllerEdit, color = Color.White, fontSize = 12.sp,
-                modifier = Modifier.padding(4.dp).background(Color.Black.copy(alpha = .6f), CircleShape).padding(horizontal = 10.dp))
+            if (LocalShowDescriptions.current) Text(Strings.controllerEdit, color = colors.onPrimaryContainer, fontSize = 12.sp,
+                modifier = Modifier.padding(4.dp).background(colors.primaryContainer, CircleShape).padding(horizontal = 12.dp, vertical = 7.dp))
         }
         if (selected >= 0) {
             val index = selected
@@ -112,9 +149,9 @@ internal fun ControllerLayouts(initial: VirtualControllerConfig, close: () -> Un
     var draft by remember { mutableStateOf(initial) }
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     val layout = draft.active()
-    AlertDialog(onDismissRequest = close, title = { Text(Strings.controllerLayout) }, text = {
-        Column(Modifier.verticalScroll(rememberScrollState())) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+    WtaAlertDialog(onDismissRequest = close, title = Strings.controllerLayout, icon = Icons.Outlined.Gamepad, content = {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 repeat(draft.layouts.size.coerceAtLeast(7)) { i ->
                     val option = draft.copy(selected = i)
                     WtaChip(draft.selected == i, { draft = option }, controllerTitle(option))
@@ -143,22 +180,22 @@ internal fun ControllerLayouts(initial: VirtualControllerConfig, close: () -> Un
                 else draft = imported.copy(enabled = initial.enabled)
             }) { Text(Strings.controllerImport) }
         }
-    }, confirmButton = { TextButton({ apply(draft) }) { Text(Strings.btnSave) } },
+    }, confirmButton = { Button({ apply(draft) }, shapes = ButtonDefaults.shapes()) { Text(Strings.btnSave) } },
         dismissButton = { TextButton(close) { Text(Strings.btnCancel) } })
 }
 
 @Composable
 private fun Level(label: String, value: Int, range: IntRange, update: (Int) -> Unit) {
-    Text("$label  $value", style = MaterialTheme.typography.labelLarge)
-    Slider(value.toFloat(), { update(it.toInt()) }, valueRange = range.first.toFloat()..range.last.toFloat())
+    WtaFineSlider(label, value, range, onChange = update)
 }
 
 @Composable
 private fun ControlSettings(existing: VirtualControl?, close: () -> Unit, apply: (VirtualControl?) -> Unit) {
     var item by remember { mutableStateOf(existing ?: VirtualControl()) }
     var chord by remember { mutableStateOf(item.binding.contains('+')) }
+    var keyboard by remember(item.kind) { mutableStateOf(false) }
     val valid = item.valid()
-    AlertDialog(onDismissRequest = close, title = { Text(Strings.controllerMapping) }, text = {
+    WtaAlertDialog(onDismissRequest = close, title = Strings.controllerMapping, icon = Icons.Outlined.Keyboard, content = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 listOf("key" to Strings.controllerKey, "stick" to Strings.controllerStick, "pad" to Strings.controllerPad, "mouse" to Strings.controllerMouse).forEach { (type, name) ->
@@ -174,31 +211,43 @@ private fun ControlSettings(existing: VirtualControl?, close: () -> Unit, apply:
             if (item.kind == "key") {
                 WtaTextField(item.label, { item = item.copy(label = it.take(16)) }, label = Strings.dialogButtonText,
                     placeholder = item.binding, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(item.binding, Modifier.weight(1f), color = MaterialTheme.colorScheme.primary)
-                    WtaChip(chord, { chord = !chord }, "Ctrl + …")
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilledTonalButton(onClick = { keyboard = !keyboard }, modifier = Modifier.weight(1f),
+                        shapes = ButtonDefaults.shapes(), contentPadding = PaddingValues(horizontal = 10.dp)) {
+                        Icon(Icons.Outlined.Keyboard, Strings.controllerKeyboard)
+                        Spacer(Modifier.width(6.dp))
+                        Text(item.binding.ifBlank { Strings.controllerKey }, modifier = Modifier.weight(1f))
+                        Icon(if (keyboard) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null)
+                    }
+                    WtaChip(chord, { chord = !chord; keyboard = true }, "Ctrl + …")
                 }
-                Column(Modifier.heightIn(max = 175.dp).verticalScroll(rememberScrollState())) {
-                    val selected = item.binding.split('+')
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = keyboard,
+                    enter = WtaExpandIn, exit = WtaShrinkOut
+                ) {
+                    val selected = item.binding.split('+').filter(String::isNotEmpty)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         ControllerPresets.keys.forEach { key ->
-                            WtaChip(key in selected, {
-                                val next = when {
-                                    !chord -> listOf(key)
-                                    key in selected -> selected - key
-                                    else -> (selected.filter(String::isNotEmpty) + key).take(5)
+                            TonalToggleButton(
+                                checked = key in selected, enabled = !chord || key in selected || selected.size < 5,
+                                contentPadding = PaddingValues(horizontal = 8.dp),
+                                onCheckedChange = {
+                                    val next = when {
+                                        !chord -> listOf(key)
+                                        key in selected -> selected - key
+                                        else -> (selected + key).take(5)
+                                    }
+                                    item = item.copy(binding = next.joinToString("+"))
+                                    if (!chord) keyboard = false
                                 }
-                                item = item.copy(binding = next.joinToString("+"))
-                            }, (if (key.startsWith("PAD")) "🎮 " else "") + ControllerPresets.caption(key),
-                                showSelectedCheck = false)
+                            ) { Text((if (key.startsWith("PAD")) "🎮 " else "") + ControllerPresets.caption(key)) }
                         }
                     }
                 }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listOf(Strings.controllerHold, Strings.controllerTurbo, Strings.controllerLatch).forEachIndexed { i, label ->
-                        WtaChip(item.behavior == i, { item = item.copy(behavior = i) }, label)
-                    }
-                }
+                com.webtoapp.ui.design.WtaAdaptiveChoices(
+                    listOf(Strings.controllerHold, Strings.controllerTurbo, Strings.controllerLatch),
+                    selectedIndex = item.behavior, enabled = true, onSelect = { item = item.copy(behavior = it) }
+                )
             } else if (item.kind != "mouse") {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf("WASD" to "WASD", "DPAD" to "←↑↓→", "PAD" to "🎮 ✚", "LEFT" to "🎮 L", "RIGHT" to "🎮 R").forEach { (key, label) ->
@@ -208,11 +257,24 @@ private fun ControlSettings(existing: VirtualControl?, close: () -> Unit, apply:
             }
             Level(Strings.size, item.size, 32..220) { item = item.copy(size = it) }
             Level(Strings.floatingWindowOpacity, item.opacity, 15..100) { item = item.copy(opacity = it) }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                controllerColors.forEachIndexed { i, color ->
-                    Box(Modifier.size(34.dp).background(color, CircleShape).clickable { item = item.copy(color = i) },
-                        contentAlignment = Alignment.Center) {
-                        if (item.color == i) Icon(Icons.Outlined.Check, Strings.selectColor, tint = Color.White)
+            val swatches = controllerColors
+            val selectColor = Strings.selectColor
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                swatches.indices.chunked(3).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        row.forEach { i ->
+                            val color = swatches[i]
+                            TonalToggleButton(
+                                checked = item.color == i,
+                                onCheckedChange = { if (it) item = item.copy(color = i) },
+                                modifier = Modifier.weight(1f).semantics { contentDescription = "$selectColor ${i + 1}" },
+                                contentPadding = PaddingValues(4.dp),
+                                colors = ToggleButtonDefaults.tonalToggleButtonColors(
+                                    containerColor = color, checkedContainerColor = color, checkedContentColor = controllerInk(color))
+                            ) {
+                                if (item.color == i) Icon(Icons.Outlined.Check, null)
+                            }
+                        }
                     }
                 }
             }
@@ -222,6 +284,6 @@ private fun ControlSettings(existing: VirtualControl?, close: () -> Unit, apply:
                 if (existing != null) TextButton({ apply(null) }) { Text(Strings.delete) }
             }
         }
-    }, confirmButton = { TextButton({ apply(item) }, enabled = valid) { Text(Strings.btnSave) } },
+    }, confirmButton = { Button({ apply(item) }, enabled = valid, shapes = ButtonDefaults.shapes()) { Text(Strings.btnSave) } },
         dismissButton = { TextButton(close) { Text(Strings.btnCancel) } })
 }

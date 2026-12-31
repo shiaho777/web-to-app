@@ -1,5 +1,9 @@
 package com.webtoapp.ui.shared
 
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
@@ -32,8 +36,15 @@ internal fun SplashCornerChip(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (showCountdown && seconds > 0) {
-                Text(Strings.autoRefreshIntervalValue(seconds), style = MaterialTheme.typography.labelLarge)
-                if (onSkip != null) VerticalDivider(Modifier.height(14.dp), color = tones.onPrimary.copy(.4f))
+                val motion = MaterialTheme.motionScheme
+                AnimatedContent(
+                    targetState = seconds,
+                    transitionSpec = { fadeIn(motion.fastEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec()) },
+                    label = "skipCountdown"
+                ) { remaining ->
+                    Text(Strings.autoRefreshIntervalValue(remaining),
+                        style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"))
+                }
             }
             if (onSkip != null) Text(Strings.skip, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
         }

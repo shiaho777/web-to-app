@@ -9,9 +9,6 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.LaunchedEffect
@@ -80,7 +77,6 @@ class GalleryPlayerActivity : ComponentActivity() {
         }
     }
 
-    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     private fun showGallery(galleryConfig: GalleryConfig, galleryId: Long) {
         val positionKey = galleryPositionKey(galleryId).takeIf {
             galleryId > 0 && galleryConfig.rememberPosition && !galleryConfig.useDeviceFolder &&
@@ -101,11 +97,7 @@ class GalleryPlayerActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         setContent {
-            val isDark = isSystemInDarkTheme()
-            MaterialTheme(
-                colorScheme = if (isDark) darkColorScheme() else lightColorScheme(),
-                motionScheme = MotionScheme.expressive()
-            ) {
+            com.webtoapp.ui.appearance.HostAppearanceTheme { _ ->
                 LaunchedEffect(Unit) {
                     hideSystemBars()
                 }

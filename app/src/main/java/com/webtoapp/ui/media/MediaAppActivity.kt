@@ -1,10 +1,11 @@
 package com.webtoapp.ui.media
 
+import com.webtoapp.ui.shared.mediaBackground
+import com.webtoapp.ui.shell.StandaloneVideo
 import android.content.Context
 import com.webtoapp.core.logging.AppLogger
 import android.content.Intent
 import android.content.pm.ActivityInfo
-import android.media.MediaPlayer
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.compose.setContent
@@ -12,7 +13,6 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -24,15 +24,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.ui.unit.dp
 import coil.compose.rememberAsyncImagePainter
 import coil.request.ImageRequest
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.WebApp
-import com.webtoapp.ui.shared.AspectRatioSurface
 import com.webtoapp.ui.appearance.HostAppearanceTheme
 
 class MediaAppActivity : AppCompatActivity() {
@@ -48,7 +44,6 @@ class MediaAppActivity : AppCompatActivity() {
         }
     }
 
-    private var mediaPlayer: MediaPlayer? = null
     private var currentConfig: MediaAppConfig? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -152,11 +147,7 @@ class MediaAppActivity : AppCompatActivity() {
         }
     }
 
-    override fun onDestroy() {
-        super.onDestroy()
-        mediaPlayer?.release()
-        mediaPlayer = null
-    }
+
 }
 
 data class MediaAppConfig(
@@ -178,11 +169,7 @@ fun MediaAppScreen(
     onExit: () -> Unit
 ) {
     val context = LocalContext.current
-    val bgColor = try {
-        Color(android.graphics.Color.parseColor(config.backgroundColor))
-    } catch (e: Exception) {
-        Color.Black
-    }
+    val bgColor = mediaBackground(config.backgroundColor)
 
     Box(
         modifier = Modifier
@@ -199,13 +186,14 @@ fun MediaAppScreen(
                 )
             }
             "VIDEO" -> {
-                VideoPlayer(
-                    context = context,
+                val path = config.mediaPath.takeIf { it.isNotEmpty() }
+                StandaloneVideo(
+                    assetPath = path?.removePrefix("asset:///") ?: "media_content.mp4",
+                    directPath = path?.takeUnless { it.startsWith("asset:///") },
                     enableAudio = config.enableAudio,
                     loop = config.loop,
                     autoPlay = config.autoPlay,
-                    fillScreen = config.fillScreen,
-                    mediaPath = config.mediaPath.takeIf { it.isNotEmpty() }
+                    fillScreen = config.fillScreen
                 )
             }
         }
@@ -232,123 +220,4 @@ fun ImageDisplay(
         modifier = Modifier.fillMaxSize(),
         contentScale = if (fillScreen) ContentScale.Crop else ContentScale.Fit
     )
-}
-
-@Composable
-fun VideoPlayer(
-    context: android.content.Context,
-    enableAudio: Boolean,
-    loop: Boolean,
-    autoPlay: Boolean,
-    fillScreen: Boolean,
-    mediaPath: String? = null
-) {
-    var mediaPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
-    var isPlaying by remember { mutableStateOf(false) }
-    var showControls by remember { mutableStateOf(true) }
-    var videoWidth by remember { mutableIntStateOf(0) }
-    var videoHeight by remember { mutableIntStateOf(0) }
-
-    LaunchedEffect(showControls) {
-        if (showControls && isPlaying) {
-            kotlinx.coroutines.delay(3000)
-            showControls = false
-        }
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .clickable(
-                indication = null,
-                interactionSource = remember { MutableInteractionSource() }
-            ) {
-                showControls = !showControls
-            }
-    ) {
-        AspectRatioSurface(
-            videoWidth = videoWidth,
-            videoHeight = videoHeight,
-            fillScreen = fillScreen,
-            modifier = Modifier.fillMaxSize(),
-            onSurfaceCreated = { holder ->
-                try {
-                    val videoPath = mediaPath ?: "media_content.mp4"
-                    mediaPlayer = MediaPlayer().apply {
-                        if (videoPath.startsWith("asset:///")) {
-                            val assetPath = videoPath.removePrefix("asset:///")
-                            val afd = context.assets.openFd(assetPath)
-                            setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
-                            afd.close()
-                        } else {
-                            setDataSource(videoPath)
-                        }
-                        setSurface(holder.surface)
-
-                        val volume = if (enableAudio) 1f else 0f
-                        setVolume(volume, volume)
-
-                        isLooping = loop
-
-                        setOnPreparedListener { mp ->
-                            videoWidth = mp.videoWidth
-                            videoHeight = mp.videoHeight
-                            if (autoPlay) {
-                                start()
-                                isPlaying = true
-                            }
-                        }
-                        setOnVideoSizeChangedListener { _, width, height ->
-                            videoWidth = width
-                            videoHeight = height
-                        }
-
-                        prepareAsync()
-                    }
-                } catch (e: Exception) {
-                    AppLogger.e("MediaAppActivity", "Operation failed", e)
-                }
-            },
-            onSurfaceDestroyed = {
-                mediaPlayer?.release()
-                mediaPlayer = null
-                videoWidth = 0
-                videoHeight = 0
-            }
-        )
-
-        if (showControls && !autoPlay) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                FilledIconButton(
-                    onClick = {
-                        mediaPlayer?.let { mp ->
-                            if (mp.isPlaying) {
-                                mp.pause()
-                                isPlaying = false
-                            } else {
-                                mp.start()
-                                isPlaying = true
-                            }
-                        }
-                    }
-                ) {
-                    Icon(
-                        if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                        contentDescription = null,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-            }
-        }
-    }
-
-    DisposableEffect(Unit) {
-        onDispose {
-            mediaPlayer?.release()
-            mediaPlayer = null
-        }
-    }
 }

@@ -1,26 +1,25 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.webtoapp.ui.shell
 
+import kotlinx.coroutines.flow.first
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import com.webtoapp.ui.shared.*
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material3.*
@@ -45,12 +44,9 @@ import com.webtoapp.ui.design.WtaFadeIn
 import com.webtoapp.ui.design.WtaFadeOut
 import com.webtoapp.ui.design.WtaLoadingIndicator
 import com.webtoapp.ui.shared.AspectRatioSurface
-import com.webtoapp.ui.shared.GalleryPlaybackSpeedMenu
-import com.webtoapp.ui.shared.GalleryVideoTitle
 import com.webtoapp.ui.shared.GalleryVideoResume
 import com.webtoapp.ui.shared.GalleryWatchHistory
 import com.webtoapp.ui.shared.SaveGalleryPlaybackOnStop
-import com.webtoapp.ui.shared.galleryMatchesSearch
 import com.webtoapp.ui.shared.applyGalleryPlaybackSpeed
 import com.webtoapp.ui.shared.ZoomableState
 import com.webtoapp.ui.shared.zoomable
@@ -151,11 +147,11 @@ private fun ShellGalleryPlayback(
 
     if (effectiveItems.isEmpty()) {
         Box(
-            modifier = Modifier.fillMaxSize().background(Color.Black),
+            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface),
             contentAlignment = Alignment.Center
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(Strings.galleryEmpty, color = Color.White)
+                Text(Strings.galleryEmpty, color = MaterialTheme.colorScheme.onSurface)
                 TextButton(onClick = onBack) { Text(Strings.back) }
             }
         }
@@ -204,32 +200,28 @@ private fun ShellGalleryPlayback(
         }
     }
 
-    val bgColor = remember(galleryConfig.backgroundColor) {
-        try {
-            Color(android.graphics.Color.parseColor(galleryConfig.backgroundColor))
-        } catch (e: Exception) {
-            Color.Black
-        }
-    }
+    val bgColor = mediaBackground(galleryConfig.backgroundColor)
 
     var continueRequested by remember { mutableStateOf(false) }
 
-        if (showGrid) {
-        ShellGalleryOverview(
-            galleryConfig = galleryConfig,
-            items = effectiveItems,
-            bgColor = bgColor,
-            assetDecryptor = assetDecryptor,
-            history = history,
-            onBack = onBack,
-            onItemClick = { index, resume ->
-                continueRequested = resume
-                scope.launch {
-                    showGrid = false
-                    pagerState.scrollToPage(index.coerceIn(0, effectiveItems.size - 1))
+    val overviewState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+    if (showGrid) {
+        overviewState.SaveableStateProvider("overview") {
+            ShellGalleryOverview(
+                galleryConfig = galleryConfig,
+                items = effectiveItems,
+                assetDecryptor = assetDecryptor,
+                history = history,
+                onBack = onBack,
+                onItemClick = { index, resume ->
+                    continueRequested = resume
+                    scope.launch {
+                        showGrid = false
+                        pagerState.scrollToPage(index.coerceIn(0, effectiveItems.size - 1))
+                    }
                 }
-            }
-        )
+            )
+        }
         return
     }
 
@@ -237,12 +229,16 @@ private fun ShellGalleryPlayback(
     var isPlaying by remember { mutableStateOf(continueRequested || startIndex != null || initialVideoPage != null || galleryConfig.autoPlay) }
     var playbackSpeed by rememberSaveable { mutableFloatStateOf(1f) }
     var speedMenuOpen by remember { mutableStateOf(false) }
+    var thumbnailScrolling by remember { mutableStateOf(false) }
     var thumbnailBarHeight by remember { mutableIntStateOf(0) }
     val controlsBottomPadding = with(LocalDensity.current) { thumbnailBarHeight.toDp() }
 
-    LaunchedEffect(currentIndex, isPlaying) {
-        if (isPlaying && currentItem?.type == "IMAGE" && !pagerState.isScrollInProgress) {
+    LaunchedEffect(currentIndex, isPlaying, thumbnailScrolling) {
+        if (isPlaying && currentItem?.type == "IMAGE" && !thumbnailScrolling) {
+            snapshotFlow { pagerState.isScrollInProgress }.first { !it }
             kotlinx.coroutines.delay(galleryConfig.imageInterval * 1000L)
+            snapshotFlow { pagerState.isScrollInProgress }.first { !it }
+            if (pagerState.settledPage != currentIndex) return@LaunchedEffect
             val advance = com.webtoapp.ui.shared.galleryAutoAdvanceTarget(
                 currentIndex, effectiveItems.size, galleryConfig.loop, galleryConfig.shuffleOnLoop
             )
@@ -255,8 +251,8 @@ private fun ShellGalleryPlayback(
         }
     }
 
-    LaunchedEffect(showControls, isPlaying, speedMenuOpen, currentIndex) {
-        if (showControls && isPlaying && !speedMenuOpen) {
+    LaunchedEffect(showControls, isPlaying, speedMenuOpen, currentIndex, thumbnailScrolling, pagerState.isScrollInProgress) {
+        if (showControls && isPlaying && !speedMenuOpen && !thumbnailScrolling && !pagerState.isScrollInProgress) {
             kotlinx.coroutines.delay(3000)
             showControls = false
         }
@@ -332,76 +328,31 @@ private fun ShellGalleryPlayback(
 
         AnimatedVisibility(
             visible = showControls && galleryConfig.showMediaInfo,
-            enter = WtaFadeIn + slideInVertically(),
-            exit = WtaFadeOut + slideOutVertically(),
+            enter = WtaFadeIn + slideInVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()),
+            exit = WtaFadeOut + slideOutVertically(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()),
             modifier = Modifier.align(Alignment.TopCenter)
         ) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = Color.Black.copy(alpha = 0.6f)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 8.dp)
-                        .statusBarsPadding(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = { if (!enteredInPager) showGrid = true else onBack() }) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = Strings.cdBack,
-                            tint = Color.White
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(8.dp))
-
-                    Column(modifier = Modifier.weight(weight = 1f, fill = true)) {
-                        currentItem?.let { item ->
-                            Text(
-                                text = item.name.ifBlank { "Media ${currentIndex + 1}" },
-                                style = MaterialTheme.typography.titleMedium,
-                                color = Color.White,
-                                maxLines = 1,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                            )
-                        }
-                        Text(
-                            text = "${currentIndex + 1} / ${effectiveItems.size}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.7f)
-                        )
-                    }
-
-                    currentItem?.let { item ->
-                        Icon(
-                            if (item.type == "VIDEO") Icons.Outlined.Videocam
-                            else Icons.Outlined.Image,
-                            contentDescription = null,
-                            tint = Color.White.copy(alpha = 0.7f),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            }
+            GalleryInfoBar(currentItem?.name.orEmpty(), currentItem?.type == "VIDEO", currentIndex,
+                effectiveItems.size) { if (!enteredInPager) showGrid = true else onBack() }
         }
 
         if (galleryConfig.showThumbnailBar) {
             AnimatedVisibility(
                 visible = showControls,
-                enter = WtaFadeIn + slideInVertically(initialOffsetY = { it }),
-                exit = WtaFadeOut + slideOutVertically(targetOffsetY = { it }),
+                enter = WtaFadeIn + slideInVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(), initialOffsetY = { it }),
+                exit = WtaFadeOut + slideOutVertically(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(), targetOffsetY = { it }),
                 modifier = Modifier.align(Alignment.BottomCenter).onSizeChanged { thumbnailBarHeight = it.height }
             ) {
-                ShellThumbnailBar(
-                    items = effectiveItems,
+                GalleryThumbnailStrip(
+                    count = effectiveItems.size,
                     currentIndex = currentIndex,
-                    assetDecryptor = assetDecryptor,
-                    onItemClick = { index ->
-                        scope.launch { pagerState.animateScrollToPage(index) }
-                    }
-                )
+                    position = { pagerState.currentPage + pagerState.currentPageOffsetFraction },
+                    isVideo = { effectiveItems[it].type == "VIDEO" },
+                    onScroll = { thumbnailScrolling = it },
+                    onItemClick = { index -> scope.launch { pagerState.animateScrollToPage(index) } }
+                ) { index ->
+                    ShellThumbnailCell(item = effectiveItems[index], assetDecryptor = assetDecryptor)
+                }
             }
         }
 
@@ -412,22 +363,7 @@ private fun ShellGalleryPlayback(
                 exit = WtaFadeOut,
                 modifier = Modifier.align(Alignment.Center)
             ) {
-                IconButton(
-                    onClick = { isPlaying = !isPlaying },
-                    modifier = Modifier
-                        .size(64.dp)
-                        .background(
-                            Color.Black.copy(alpha = 0.5f),
-                            androidx.compose.foundation.shape.CircleShape
-                        )
-                ) {
-                    Icon(
-                        if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                        contentDescription = if (isPlaying) Strings.cdPause else Strings.cdPlay,
-                        modifier = Modifier.size(36.dp),
-                        tint = Color.White
-                    )
-                }
+                PlaybackButton(isPlaying, { isPlaying = !isPlaying }, 64.dp)
             }
         }
 
@@ -439,21 +375,16 @@ private fun ShellGalleryPlayback(
                 .align(Alignment.CenterStart)
                 .padding(16.dp)
         ) {
-            IconButton(
+            FilledTonalIconButton(
                 onClick = {
                     scope.launch { pagerState.animateScrollToPage(currentIndex - 1) }
                 },
-                modifier = Modifier
-                    .size(48.dp)
-                    .background(
-                        Color.Black.copy(alpha = 0.5f),
-                        androidx.compose.foundation.shape.CircleShape
-                    )
+                modifier = Modifier.size(48.dp),
+                shapes = IconButtonDefaults.shapes()
             ) {
                 Icon(
                     Icons.Default.ChevronLeft,
-                    contentDescription = Strings.cdPrevious,
-                    tint = Color.White
+                    contentDescription = Strings.cdPrevious
                 )
             }
         }
@@ -466,21 +397,16 @@ private fun ShellGalleryPlayback(
                 .align(Alignment.CenterEnd)
                 .padding(16.dp)
         ) {
-            IconButton(
+            FilledTonalIconButton(
                 onClick = {
                     scope.launch { pagerState.animateScrollToPage(currentIndex + 1) }
                 },
-                modifier = Modifier
-                    .size(48.dp)
-                    .background(
-                        Color.Black.copy(alpha = 0.5f),
-                        androidx.compose.foundation.shape.CircleShape
-                    )
+                modifier = Modifier.size(48.dp),
+                shapes = IconButtonDefaults.shapes()
             ) {
                 Icon(
                     Icons.Default.ChevronRight,
-                    contentDescription = Strings.cdNext,
-                    tint = Color.White
+                    contentDescription = Strings.cdNext
                 )
             }
         }
@@ -593,7 +519,7 @@ fun ShellGalleryImageViewer(
         contentAlignment = Alignment.Center
     ) {
         if (isLoading) {
-            WtaLoadingIndicator(color = Color.White)
+            WtaLoadingIndicator(color = MaterialTheme.colorScheme.primary)
         } else {
             bitmap?.let { bmp ->
                 BoxWithConstraints(
@@ -899,8 +825,8 @@ private fun ShellGalleryVideoPlayer(
         if (playbackFailed) {
             Text(
                 Strings.playbackFailed,
-                color = Color.White,
-                modifier = Modifier.align(Alignment.Center).padding(24.dp)
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.align(Alignment.Center).background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.large).padding(24.dp)
             )
         }
 
@@ -912,163 +838,18 @@ private fun ShellGalleryVideoPlayer(
                 .padding(bottom = controlsBottomPadding)
                 .consumeWindowInsets(PaddingValues(bottom = controlsBottomPadding))
         ) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = Color.Black.copy(alpha = 0.7f)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                        .windowInsetsPadding(WindowInsets.navigationBars.exclude(WindowInsets.ime))
-                ) {
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = formatTimeMs(currentPosition),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White
-                        )
-
-                        Slider(
-                            value = if (duration > 0) currentPosition.toFloat() / duration else 0f,
-                            onValueChange = {
-                                player?.seekTo((it * duration).toInt())
-                                currentPosition = (it * duration).toLong()
-                            },
-                            modifier = Modifier
-                                .weight(weight = 1f, fill = true)
-                                .padding(horizontal = 8.dp),
-                            colors = SliderDefaults.colors(
-                                thumbColor = Color.White,
-                                activeTrackColor = Color.White,
-                                inactiveTrackColor = Color.White.copy(alpha = 0.3f)
-                            )
-                        )
-
-                        Text(
-                            text = formatTimeMs(duration),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White
-                        )
+            GalleryVideoControls(
+                currentPosition, duration, isPlaying, playbackSpeed,
+                onPlayPause = { onPlayStateChange(!isPlaying) },
+                onSeek = { position ->
+                    if (isPrepared) player?.let { mp ->
+                        mp.seekTo(position.toInt())
+                        currentPosition = position
                     }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-
-                        IconButton(onClick = {
-                            player?.let { mp ->
-                                if (isPrepared) mp.seekTo((mp.currentPosition - 10000).coerceAtLeast(0))
-                            }
-                        }) {
-                            Icon(
-                                Icons.Default.Replay10,
-                                contentDescription = Strings.cdSeekBack,
-                                tint = Color.White
-                            )
-                        }
-
-                        IconButton(
-                            onClick = { onPlayStateChange(!isPlaying) },
-                            modifier = Modifier.size(56.dp)
-                        ) {
-                            Icon(
-                                if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                contentDescription = if (isPlaying) Strings.cdPause else Strings.cdPlay,
-                                modifier = Modifier.size(36.dp),
-                                tint = Color.White
-                            )
-                        }
-
-                        IconButton(onClick = {
-                            player?.let { mp ->
-                                if (isPrepared) mp.seekTo((mp.currentPosition + 10000).coerceAtMost(mp.duration))
-                            }
-                        }) {
-                            Icon(
-                                Icons.Default.Forward10,
-                                contentDescription = Strings.cdSeekForward,
-                                tint = Color.White
-                            )
-                        }
-                        GalleryPlaybackSpeedMenu(
-                            speed = playbackSpeed,
-                            onSelect = onSpeedChange,
-                            onExpandedChange = onSpeedMenuOpenChange
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ShellThumbnailBar(
-    items: List<com.webtoapp.core.shell.GalleryShellItem>,
-    currentIndex: Int,
-    assetDecryptor: com.webtoapp.core.crypto.AssetDecryptor,
-    onItemClick: (Int) -> Unit
-) {
-    val listState = rememberLazyListState()
-
-    LaunchedEffect(currentIndex) {
-        if (currentIndex in items.indices) {
-            listState.animateScrollToItem(
-                index = currentIndex,
-                scrollOffset = -100
+                },
+                onSpeedChange = onSpeedChange,
+                onSpeedMenuOpenChange = onSpeedMenuOpenChange
             )
-        }
-    }
-
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = Color.Black.copy(alpha = 0.6f)
-    ) {
-        LazyRow(
-            state = listState,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 8.dp)
-                .windowInsetsPadding(WindowInsets.navigationBars.exclude(WindowInsets.ime)),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            contentPadding = PaddingValues(horizontal = 16.dp)
-        ) {
-            itemsIndexed(items, key = { _, item -> item.id }) { index, item ->
-                val isSelected = index == currentIndex
-
-                Box(
-                    modifier = Modifier
-                        .animateItem()
-                        .size(if (isSelected) 64.dp else 56.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                        .border(
-                            width = if (isSelected) 2.dp else 0.dp,
-                            color = if (isSelected) Color.White else Color.Transparent,
-                            shape = RoundedCornerShape(4.dp)
-                        )
-                        .clickable { onItemClick(index) }
-                ) {
-                    ShellThumbnailCell(item = item, assetDecryptor = assetDecryptor)
-
-                    if (item.type == "VIDEO") {
-                        Icon(
-                            Icons.Default.PlayCircle,
-                            contentDescription = null,
-                            modifier = Modifier
-                                .size(20.dp)
-                                .align(Alignment.Center),
-                            tint = Color.White.copy(alpha = 0.8f)
-                        )
-                    }
-                }
-            }
         }
     }
 }
@@ -1112,13 +893,13 @@ private fun ShellThumbnailCell(
     } else {
         Box(
             modifier = layoutModifier
-                .background(Color.DarkGray),
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 if (item.type == "VIDEO") Icons.Outlined.Videocam else Icons.Outlined.Image,
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.7f),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp)
             )
         }
@@ -1132,159 +913,18 @@ private const val SHELL_GALLERY_POSITION_KEY = "last_index"
 private fun ShellGalleryOverview(
     galleryConfig: com.webtoapp.core.shell.GalleryShellConfig,
     items: List<com.webtoapp.core.shell.GalleryShellItem>,
-    bgColor: Color,
     assetDecryptor: com.webtoapp.core.crypto.AssetDecryptor,
     history: GalleryWatchHistory,
     onBack: () -> Unit,
     onItemClick: (Int, Boolean) -> Unit
 ) {
-    var query by rememberSaveable { mutableStateOf("") }
-    val filtered = remember(items, query) {
-        if (query.isBlank()) items
-        else items.filter { galleryMatchesSearch(it.name.ifBlank { it.assetPath.substringAfterLast('/') }, query) }
+    val entries = remember(items) {
+        items.map { GalleryEntry(it.watchId(), it.name.ifBlank { it.assetPath.substringAfterLast('/') },
+            it.createdAt, it.type == "VIDEO", it.duration) }
     }
-    val openFiltered: (Int) -> Unit = { index ->
-        onItemClick(if (filtered === items) index else items.indexOf(filtered[index]), false)
-    }
-    val watched by history.latestEntry.collectAsState()
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(bgColor)
-    ) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = Color.Black.copy(alpha = 0.6f)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 8.dp)
-                    .statusBarsPadding(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = Strings.cdBack,
-                        tint = Color.White
-                    )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "${items.size}",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Color.White
-                )
-            }
-        }
-
-        Surface {
-            GallerySearchField(query, { query = it })
-        }
-        if (query.isBlank()) {
-            watched?.takeIf { entry -> items.any { it.watchId() == entry.videoId } }?.let { entry ->
-                Surface {
-                    GalleryContinueWatching(entry) {
-                        onItemClick(items.indexOfFirst { it.watchId() == entry.videoId }, true)
-                    }
-                }
-            }
-        }
-        if (filtered.isEmpty()) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(Strings.noSearchResults, color = Color.White)
-            }
-            return@Column
-        }
-        when (galleryConfig.defaultView.uppercase()) {
-            "LIST" -> ShellGalleryListView(items = filtered, assetDecryptor = assetDecryptor, onItemClick = openFiltered)
-            "TIMELINE" -> ShellGalleryListView(items = filtered, assetDecryptor = assetDecryptor, onItemClick = openFiltered)
-            else -> ShellGalleryGridView(
-                items = filtered,
-                columns = galleryConfig.gridColumns.coerceIn(1, 6),
-                assetDecryptor = assetDecryptor,
-                onItemClick = openFiltered
-            )
-        }
-    }
-}
-
-@Composable
-private fun ShellGalleryGridView(
-    items: List<com.webtoapp.core.shell.GalleryShellItem>,
-    columns: Int,
-    assetDecryptor: com.webtoapp.core.crypto.AssetDecryptor,
-    onItemClick: (Int) -> Unit
-) {
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(columns),
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(8.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        gridItemsIndexed(items, key = { _, item -> item.id }) { index, item ->
-            Box(
-                modifier = Modifier
-                    .aspectRatio(1f)
-                    .clip(RoundedCornerShape(4.dp))
-                    .clickable { onItemClick(index) }
-            ) {
-                ShellThumbnailCell(
-                    item = item,
-                    assetDecryptor = assetDecryptor,
-                    description = item.name.takeUnless { item.type == "VIDEO" }
-                )
-                if (item.type == "VIDEO") {
-                    Icon(
-                        Icons.Default.PlayCircle,
-                        contentDescription = null,
-                        modifier = Modifier
-                            .size(24.dp)
-                            .align(Alignment.Center),
-                        tint = Color.White.copy(alpha = 0.8f)
-                    )
-                    GalleryVideoTitle(item.name)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ShellGalleryListView(
-    items: List<com.webtoapp.core.shell.GalleryShellItem>,
-    assetDecryptor: com.webtoapp.core.crypto.AssetDecryptor,
-    onItemClick: (Int) -> Unit
-) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        itemsIndexed(items, key = { _, item -> item.id }) { index, item ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onItemClick(index) }
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(modifier = Modifier.size(56.dp)) {
-                    ShellThumbnailCell(item = item, assetDecryptor = assetDecryptor)
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = item.name.ifBlank { "Media" },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White,
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
+    GalleryCollection(entries, galleryConfig.defaultView.uppercase(), galleryConfig.gridColumns,
+        history, onBack, onItemClick) { index, description ->
+        ShellThumbnailCell(items[index], assetDecryptor, description)
     }
 }
 

@@ -1,12 +1,13 @@
 package com.webtoapp.ui.components
 
+import com.webtoapp.ui.design.FollowLogTail
+import com.webtoapp.ui.design.WtaSearchField
 import android.media.MediaPlayer
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -33,15 +34,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import com.webtoapp.ui.design.WtaDefaults
 import com.webtoapp.core.bgm.ChannelStatus
 import com.webtoapp.core.bgm.MusicChannel
 import com.webtoapp.ui.design.WtaChip
@@ -54,7 +51,6 @@ import com.webtoapp.core.bgm.OnlineMusicApi
 import com.webtoapp.core.bgm.OnlineMusicDownloader
 import com.webtoapp.core.bgm.OnlineMusicTrack
 import com.webtoapp.core.i18n.Strings
-import com.webtoapp.ui.theme.AppColors
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.data.model.BgmItem
 import kotlinx.coroutines.Dispatchers
@@ -375,334 +371,304 @@ fun OnlineMusicSearchDialog(
         }
     }
 
-    Dialog(
+    WorkspaceDialog(
         onDismissRequest = {
             mediaPlayer?.release()
             onDismiss()
-        },
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false
-        )
+        }
     ) {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp
-        ) {
-            Scaffold(
-                modifier = Modifier.systemBarsPadding().padding(bottom = 64.dp),
-                topBar = {
-                    TopAppBar(
-                        title = { Text(Strings.onlineMusic) },
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = Color.Transparent,
-                            navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-                            titleContentColor = MaterialTheme.colorScheme.onSurface,
-                            actionIconContentColor = MaterialTheme.colorScheme.onSurface
-                        ),
-                        navigationIcon = {
-                            IconButton(onClick = {
-                                mediaPlayer?.release()
-                                onDismiss()
-                            }) {
-                                Icon(Icons.Default.Close, Strings.close)
-                            }
-                        },
-                        actions = {
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            topBar = {
+                TopAppBar(
+                    title = { Text(Strings.onlineMusic) },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                        titleContentColor = MaterialTheme.colorScheme.onSurface,
+                        actionIconContentColor = MaterialTheme.colorScheme.onSurface
+                    ),
+                    navigationIcon = {
+                        IconButton(onClick = {
+                            mediaPlayer?.release()
+                            onDismiss()
+                        }) {
+                            Icon(Icons.Default.Close, Strings.close)
+                        }
+                    },
+                    actions = {
 
-                            if (downloadLogs.isNotEmpty()) {
-                                IconButton(onClick = { showDownloadLog = !showDownloadLog }) {
-                                    BadgedBox(
-                                        badge = {
-                                            if (downloadingTrackId != null) {
-                                                Badge { Text("") }
-                                            }
+                        if (downloadLogs.isNotEmpty()) {
+                            IconButton(onClick = { showDownloadLog = !showDownloadLog }) {
+                                BadgedBox(
+                                    badge = {
+                                        if (downloadingTrackId != null) {
+                                            Badge { Text("") }
                                         }
-                                    ) {
-                                        Icon(
-                                            Icons.Outlined.Terminal,
-                                            Strings.downloadLog,
-                                            tint = if (showDownloadLog)
-                                                MaterialTheme.colorScheme.primary
-                                            else
-                                                MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
                                     }
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.Terminal,
+                                        Strings.downloadLog,
+                                        tint = if (showDownloadLog)
+                                            MaterialTheme.colorScheme.primary
+                                        else
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
                                 }
-                            }
-
-                            TextButton(
-                                onClick = {
-                                    scope.launch {
-                                        testingChannels = true
-                                        channelStatuses = OnlineMusicApi.testAllChannels()
-                                        testingChannels = false
-                                    }
-                                },
-                                enabled = !testingChannels
-                            ) {
-                                if (testingChannels) {
-                                    WtaLoadingIndicator(size = 16.dp)
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                }
-                                Text(Strings.testAllChannels)
                             }
                         }
-                    )
-                },
-                snackbarHost = { SnackbarHost(snackbarHostState) }
-            ) { padding ->
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding)
-                ) {
 
-                    Text(
-                        Strings.musicChannel,
-                        style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-                    )
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        items(OnlineMusicApi.channels) { channel ->
-                            val status = channelStatuses[channel.id]
-                            val isTesting = testingChannelId == channel.id || testingChannels
-                            ChannelChip(
-                                channel = channel,
-                                status = status,
-                                isSelected = selectedChannelId == channel.id,
-                                isTesting = isTesting,
-                                onClick = { selectedChannelId = channel.id },
-                                onTest = {
-                                    scope.launch {
-                                        testingChannelId = channel.id
-                                        val result = OnlineMusicApi.testChannel(channel.id)
-                                        channelStatuses = channelStatuses + (channel.id to result)
-                                        testingChannelId = null
-                                    }
+                        TextButton(
+                            onClick = {
+                                scope.launch {
+                                    testingChannels = true
+                                    channelStatuses = OnlineMusicApi.testAllChannels()
+                                    testingChannels = false
                                 }
-                            )
+                            },
+                            enabled = !testingChannels
+                        ) {
+                            if (testingChannels) {
+                                WtaLoadingIndicator(size = 16.dp)
+                                Spacer(modifier = Modifier.width(4.dp))
+                            }
+                            Text(Strings.testAllChannels)
                         }
                     }
+                )
+            },
+            snackbarHost = { SnackbarHost(snackbarHostState) }
+        ) { padding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+            ) {
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    Strings.musicChannel,
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                )
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    items(OnlineMusicApi.channels) { channel ->
+                        val status = channelStatuses[channel.id]
+                        val isTesting = testingChannelId == channel.id || testingChannels
+                        ChannelChip(
+                            channel = channel,
+                            status = status,
+                            isSelected = selectedChannelId == channel.id,
+                            isTesting = isTesting,
+                            onClick = { selectedChannelId = channel.id },
+                            onTest = {
+                                scope.launch {
+                                    testingChannelId = channel.id
+                                    val result = OnlineMusicApi.testChannel(channel.id)
+                                    channelStatuses = channelStatuses + (channel.id to result)
+                                    testingChannelId = null
+                                }
+                            }
+                        )
+                    }
+                }
 
-                    Row(
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    WtaSearchField(searchQuery, { searchQuery = it }, Modifier.weight(1f),
+                        placeholder = Strings.searchSongName, onSearch = { if (searchQuery.isNotBlank() && !isSearching) performSearch() })
+
+                    FilledIconButton(
+                        onClick = { performSearch() },
+                        enabled = searchQuery.isNotBlank() && !isSearching,
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        if (isSearching) {
+                            WtaLoadingIndicator(
+                                size = 20.dp,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                        } else {
+                            Icon(Icons.Default.Search, Strings.search)
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                AnimatedVisibility(
+                    visible = showDownloadLog && downloadLogs.isNotEmpty(),
+                    enter = WtaExpandIn,
+                    exit = WtaShrinkOut
+                ) {
+                    DownloadLogPanel(
+                        logs = downloadLogs,
+                        isDownloading = downloadingTrackId != null,
+                        progress = downloadProgress,
+                        onClose = { showDownloadLog = false },
+                        onClear = { downloadLogs = emptyList() }
+                    )
+                }
+
+                if (isSearching) {
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            .weight(weight = 1f, fill = true),
+                        contentAlignment = Alignment.Center
                     ) {
-                        OutlinedTextField(
-                            colors = WtaDefaults.outlinedTextFieldColors(),
-                            value = searchQuery,
-                            onValueChange = { searchQuery = it },
-                            placeholder = { Text(Strings.searchSongName) },
-                            modifier = Modifier.weight(weight = 1f, fill = true),
-                            singleLine = true,
-                            leadingIcon = {
-                                Icon(Icons.Default.Search, null)
-                            },
-                            trailingIcon = {
-                                if (searchQuery.isNotEmpty()) {
-                                    IconButton(onClick = { searchQuery = "" }) {
-                                        Icon(Icons.Default.Clear, null)
-                                    }
-                                }
-                            },
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                            keyboardActions = KeyboardActions(onSearch = { performSearch() }),
-                            shape = RoundedCornerShape(12.dp)
-                        )
-
-                        FilledIconButton(
-                            onClick = { performSearch() },
-                            enabled = searchQuery.isNotBlank() && !isSearching,
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            if (isSearching) {
-                                WtaLoadingIndicator(
-                                    size = 20.dp,
-                                    color = MaterialTheme.colorScheme.onPrimary
-                                )
-                            } else {
-                                Icon(Icons.Default.Search, Strings.search)
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    AnimatedVisibility(
-                        visible = showDownloadLog && downloadLogs.isNotEmpty(),
-                        enter = WtaExpandIn,
-                        exit = WtaShrinkOut
-                    ) {
-                        DownloadLogPanel(
-                            logs = downloadLogs,
-                            isDownloading = downloadingTrackId != null,
-                            progress = downloadProgress,
-                            onClose = { showDownloadLog = false },
-                            onClear = { downloadLogs = emptyList() }
-                        )
-                    }
-
-                    if (isSearching) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(weight = 1f, fill = true),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                WtaLoadingIndicator()
-                                Spacer(modifier = Modifier.height(12.dp))
-                                Text(
-                                    Strings.searchingText,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    } else if (searchError != null && searchResults.isEmpty()) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(weight = 1f, fill = true),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(
-                                    Icons.Outlined.SearchOff,
-                                    null,
-                                    modifier = Modifier.size(48.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    searchError ?: "",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    } else if (!hasSearched) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(weight = 1f, fill = true),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(
-                                    Icons.Outlined.MusicNote,
-                                    null,
-                                    modifier = Modifier.size(48.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    Strings.searchOnlineMusic,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    } else {
-                        LazyColumn(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(weight = 1f, fill = true),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-
-                            item {
-                                val channel = OnlineMusicApi.getChannel(selectedChannelId)
-                                if (channel != null) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(vertical = 4.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Icon(
-                                            Icons.Outlined.MusicNote,
-                                            null,
-                                            modifier = Modifier.size(14.dp),
-                                            tint = MaterialTheme.colorScheme.primary
-                                        )
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Text(
-                                            "${channel.displayName} · ${searchResults.size} ${Strings.results}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-                            }
-
-                            itemsIndexed(searchResults) { _, track ->
-                                OnlineMusicTrackItem(
-                                    track = track,
-                                    isPlaying = previewingTrack?.id == track.id && isPreviewPlaying,
-                                    isPaused = previewingTrack?.id == track.id && !isPreviewPlaying && isPlayerPrepared,
-                                    isLoadingPreview = isLoadingPreview && loadingPreviewTrackId == track.id,
-                                    isDownloading = downloadingTrackId == track.id,
-                                    downloadProgress = if (downloadingTrackId == track.id) downloadProgress else 0f,
-                                    isDownloaded = downloadedTrackIds.contains(track.id),
-                                    isItunes = selectedChannelId == "itunes",
-                                    onPlay = { previewTrack(track) },
-                                    onDownload = { downloadTrack(track) }
-                                )
-                            }
-                        }
-                    }
-
-                    AnimatedVisibility(
-                        visible = previewingTrack != null && isPlayerPrepared,
-                        enter = slideInVertically(initialOffsetY = { it }) + WtaFadeIn,
-                        exit = slideOutVertically(targetOffsetY = { it }) + WtaFadeOut
-                    ) {
-                        previewingTrack?.let { track ->
-                            EnhancedMiniPlayer(
-                                track = track,
-                                isPlaying = isPreviewPlaying,
-                                currentPosition = previewCurrentPosition,
-                                duration = previewDuration,
-                                formatDuration = ::formatDuration,
-                                onPlayPause = {
-                                    if (isPreviewPlaying) {
-                                        mediaPlayer?.pause()
-                                        isPreviewPlaying = false
-                                    } else {
-                                        mediaPlayer?.start()
-                                        isPreviewPlaying = true
-                                    }
-                                },
-                                onSeek = { progress ->
-                                    val newPos = (progress * previewDuration).toLong()
-                                    mediaPlayer?.seekTo(newPos.toInt())
-                                    previewCurrentPosition = newPos
-                                },
-                                onStop = {
-                                    mediaPlayer?.release()
-                                    mediaPlayer = null
-                                    previewingTrack = null
-                                    isPreviewPlaying = false
-                                    isPlayerPrepared = false
-                                    previewCurrentPosition = 0L
-                                    previewDuration = 0L
-                                }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            WtaLoadingIndicator()
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                Strings.searchingText,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+                    }
+                } else if (searchError != null && searchResults.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(weight = 1f, fill = true),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(
+                                Icons.Outlined.SearchOff,
+                                null,
+                                modifier = Modifier.size(48.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                searchError ?: "",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                } else if (!hasSearched) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(weight = 1f, fill = true),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(
+                                Icons.Outlined.MusicNote,
+                                null,
+                                modifier = Modifier.size(48.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                Strings.searchOnlineMusic,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(weight = 1f, fill = true),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+
+                        item {
+                            val channel = OnlineMusicApi.getChannel(selectedChannelId)
+                            if (channel != null) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.MusicNote,
+                                        null,
+                                        modifier = Modifier.size(14.dp),
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        "${channel.displayName} · ${searchResults.size} ${Strings.results}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+
+                        itemsIndexed(searchResults) { _, track ->
+                            OnlineMusicTrackItem(
+                                track = track,
+                                isPlaying = previewingTrack?.id == track.id && isPreviewPlaying,
+                                isPaused = previewingTrack?.id == track.id && !isPreviewPlaying && isPlayerPrepared,
+                                isLoadingPreview = isLoadingPreview && loadingPreviewTrackId == track.id,
+                                isDownloading = downloadingTrackId == track.id,
+                                downloadProgress = if (downloadingTrackId == track.id) downloadProgress else 0f,
+                                isDownloaded = downloadedTrackIds.contains(track.id),
+                                isItunes = selectedChannelId == "itunes",
+                                onPlay = { previewTrack(track) },
+                                onDownload = { downloadTrack(track) }
+                            )
+                        }
+                    }
+                }
+
+                AnimatedVisibility(
+                    visible = previewingTrack != null && isPlayerPrepared,
+                    enter = slideInVertically(initialOffsetY = { it }) + WtaFadeIn,
+                    exit = slideOutVertically(targetOffsetY = { it }) + WtaFadeOut
+                ) {
+                    previewingTrack?.let { track ->
+                        EnhancedMiniPlayer(
+                            track = track,
+                            isPlaying = isPreviewPlaying,
+                            currentPosition = previewCurrentPosition,
+                            duration = previewDuration,
+                            formatDuration = ::formatDuration,
+                            onPlayPause = {
+                                if (isPreviewPlaying) {
+                                    mediaPlayer?.pause()
+                                    isPreviewPlaying = false
+                                } else {
+                                    mediaPlayer?.start()
+                                    isPreviewPlaying = true
+                                }
+                            },
+                            onSeek = { progress ->
+                                val newPos = (progress * previewDuration).toLong()
+                                mediaPlayer?.seekTo(newPos.toInt())
+                                previewCurrentPosition = newPos
+                            },
+                            onStop = {
+                                mediaPlayer?.release()
+                                mediaPlayer = null
+                                previewingTrack = null
+                                isPreviewPlaying = false
+                                isPlayerPrepared = false
+                                previewCurrentPosition = 0L
+                                previewDuration = 0L
+                            }
+                        )
                     }
                 }
             }
@@ -722,7 +688,7 @@ private fun ChannelChip(
     val statusColor = when {
         isTesting -> MaterialTheme.colorScheme.tertiary
         status == null -> MaterialTheme.colorScheme.outline
-        status.isAvailable -> AppColors.Success
+        status.isAvailable -> MaterialTheme.colorScheme.primary
         else -> MaterialTheme.colorScheme.error
     }
 
@@ -848,19 +814,19 @@ private fun OnlineMusicTrackItem(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .background(Color.Black.copy(alpha = 0.4f)),
+                                .background(MaterialTheme.colorScheme.inverseSurface.copy(alpha = .86f)),
                             contentAlignment = Alignment.Center
                         ) {
                             if (isLoadingPreview) {
                                 WtaLoadingIndicator(
                                     size = 20.dp,
-                                    color = Color.White
+                                    color = MaterialTheme.colorScheme.inverseOnSurface
                                 )
                             } else {
                                 Icon(
                                     if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                                     null,
-                                    tint = Color.White,
+                                    tint = MaterialTheme.colorScheme.inverseOnSurface,
                                     modifier = Modifier.size(24.dp)
                                 )
                             }
@@ -942,7 +908,7 @@ private fun OnlineMusicTrackItem(
                     Icon(
                         Icons.Filled.CheckCircle,
                         Strings.downloadSuccess,
-                        tint = AppColors.Success,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier
                             .size(24.dp)
                             .padding(end = 4.dp)
@@ -1008,10 +974,9 @@ private fun EnhancedMiniPlayer(
     onStop: () -> Unit
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
-        tonalElevation = 8.dp,
-        shadowElevation = 8.dp,
-        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
+        modifier = Modifier.fillMaxWidth().padding(10.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = MaterialTheme.shapes.extraLarge
     ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
 
@@ -1125,11 +1090,7 @@ private fun DownloadLogPanel(
     val logListState = rememberLazyListState()
     val timeFormat = remember { SimpleDateFormat("HH:mm:ss", Locale.getDefault()) }
 
-    LaunchedEffect(logs.size) {
-        if (logs.isNotEmpty()) {
-            logListState.animateScrollToItem(logs.size - 1)
-        }
-    }
+    FollowLogTail(logListState, logs.size, logs.lastOrNull())
 
     Card(
         modifier = Modifier
@@ -1224,7 +1185,7 @@ private fun DownloadLogPanel(
                 items(logs.size) { index ->
                     val log = logs[index]
                     val logColor = when (log.type) {
-                        DownloadLogEntry.LogType.SUCCESS -> AppColors.Success
+                        DownloadLogEntry.LogType.SUCCESS -> MaterialTheme.colorScheme.primary
                         DownloadLogEntry.LogType.ERROR -> MaterialTheme.colorScheme.error
                         DownloadLogEntry.LogType.WARNING -> MaterialTheme.colorScheme.tertiary
                         DownloadLogEntry.LogType.INFO -> MaterialTheme.colorScheme.onSurfaceVariant
