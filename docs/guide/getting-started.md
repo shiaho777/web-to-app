@@ -8,9 +8,13 @@ Turn a website into an installable APK. You need an Android device running **And
 
 <LatestRelease variant="install" />
 
-If Google Play is unavailable, download the APK from [GitHub Releases](https://github.com/shiaho777/web-to-app/releases). For updates, use the same source you installed from. The two editions store projects separately.
-
 </div>
+
+- On **Google Play**, check that the developer is shiaho and tap **Install**.
+- On **GitHub Releases**, download the `.apk` file under **Assets**.
+- If GitHub is slow, use **APK mirror** to download the same file.
+
+The GitHub and Google Play editions store projects separately. Update through the same channel, or [back up your projects](/guide/more-features/data-backup) before switching.
 
 Choose your preferred language when you first open WebToApp. During the tour, choose any theme and color you like or keep the defaults. You can change them later in [Toolbox → Appearance](/guide/main-screen/dark-light).
 

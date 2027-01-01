@@ -8,9 +8,13 @@
 
 <LatestRelease variant="install" />
 
-如果无法使用 Google Play，可以从 [GitHub Releases](https://github.com/shiaho777/web-to-app/releases) 下载 APK。两个版本各自保存项目，更新时请沿用原来的安装渠道。
-
 </div>
+
+- 打开 **Google Play**，确认开发者是 shiaho，然后点「安装」。
+- 打开 **GitHub Releases**，在最新版本的 **Assets** 下下载 `.apk` 文件。
+- 如果 GitHub 下载较慢，点 **加速下载 APK**，通过镜像下载同一个安装包。
+
+GitHub 版和 Google Play 版分别保存项目。更新时请沿用原渠道，切换前先[备份项目](/zh/guide/more-features/data-backup)。
 
 首次打开 WebToApp，选择你习惯的语言。进入功能导览后，可以挑选喜欢的主题和配色，也可以保留默认设置。以后随时能在[工具箱 → 外观](/zh/guide/main-screen/dark-light)里更换。
 

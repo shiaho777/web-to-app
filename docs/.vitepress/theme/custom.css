@@ -491,30 +491,84 @@ html {
 }
 
 .wta-install {
-  margin: 16px 0;
-  padding: 20px 22px;
-  border: 1px solid var(--wta-hairline);
-  border-radius: 12px;
-  background-color: transparent;
-  background-image: none;
+  container-type: inline-size;
+  margin: 16px 0 20px;
 }
 
-.wta-install p {
-  margin: 0 0 12px;
-  font-weight: 600;
-  color: var(--vp-c-text-1);
+.wta-stores {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
 }
 
-.wta-install p:last-child {
-  margin-bottom: 0;
-  font-weight: 400;
-  font-size: 14px;
-  color: var(--vp-c-text-2);
+.wta-stores a {
+  display: grid;
+  place-items: center;
+  position: relative;
+  aspect-ratio: 646 / 192;
+  border-radius: 3.85% / 13%;
+  overflow: hidden;
+  transition: transform 0.2s;
 }
 
-.wta-install .wta-release {
-  justify-content: flex-start;
-  margin-top: 4px;
+.wta-stores img {
+  position: absolute;
+  width: 100%;
+  max-width: none;
+}
+
+.wta-stores[lang="en"] img {
+  width: 114.54%;
+}
+
+.vp-doc .wta-stores a.wta-mirror {
+  background: #070808;
+  box-shadow: inset 0 0 0 1.3px #a6a6a6;
+  color: #fff;
+}
+
+.wta-mirror svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+
+.wta-stores a:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 4px;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .wta-stores a:hover {
+    transform: translateY(-2px);
+  }
+}
+
+@container (max-width: 510px) {
+  .wta-stores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+    gap: 10px;
+  }
+
+  .wta-stores .wta-mirror {
+    grid-column: 1 / -1;
+    aspect-ratio: auto;
+    border-radius: 1.9% / 13%;
+  }
+}
+
+@container (max-width: 299px) {
+  .wta-stores {
+    grid-template-columns: 1fr;
+    max-width: 220px;
+    margin-inline: auto;
+  }
+
+  .wta-stores .wta-mirror {
+    border-radius: 3.85% / 13%;
+  }
 }
 
 @media (max-width: 959px) {
@@ -550,11 +604,6 @@ html {
 
   .wta-play span {
     flex: none;
-  }
-
-  .wta-install .wta-release {
-    justify-content: center;
-    margin-top: 12px;
   }
 
   .VPHero .image-container .VPImage {
