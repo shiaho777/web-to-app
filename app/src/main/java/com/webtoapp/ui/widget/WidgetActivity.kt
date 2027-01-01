@@ -11,7 +11,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
+import com.webtoapp.ui.shared.configureEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
@@ -56,7 +56,7 @@ open class WidgetActivity : ComponentActivity() {
                 return
             }
         }
-        enableEdgeToEdge()
+        configureEdgeToEdge()
         setContent {
             HostAppearanceTheme { _ ->
                 LaunchedEffect(Unit) { model.start(id, configuring) }

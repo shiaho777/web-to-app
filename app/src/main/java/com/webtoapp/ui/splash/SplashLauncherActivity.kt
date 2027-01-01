@@ -9,6 +9,7 @@ import com.webtoapp.core.logging.AppLogger
 import android.content.pm.ActivityInfo
 import android.os.Bundle
 import androidx.activity.compose.setContent
+import com.webtoapp.ui.shared.configureEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -80,6 +81,7 @@ class SplashLauncherActivity : AppCompatActivity() {
             requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         }
 
+        configureEdgeToEdge()
         setContent {
             HostAppearanceTheme { _ ->
                 SplashLauncherScreen(
