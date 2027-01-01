@@ -64,6 +64,9 @@ async function enlarge(event: MouseEvent) {
 .guide-shot {
   flex: 0 1 224px;
   min-width: 0;
+  background: var(--m3-surface-container-low);
+  padding: clamp(6px, 1vw, 12px);
+  border-radius: 20px;
   cursor: zoom-in;
   color: var(--vp-c-text-2);
   font-size: 14px;
@@ -109,9 +112,9 @@ html:has(.guide-viewer[open]) {
   margin: auto;
   padding: 0;
   border: 0;
-  border-radius: 16px;
+  border-radius: 28px;
   color: var(--vp-c-text-1);
-  background: var(--vp-c-bg);
+  background: var(--m3-surface-container-high);
 }
 
 .guide-viewer::backdrop {
@@ -139,17 +142,25 @@ html:has(.guide-viewer[open]) {
   display: flex;
   position: sticky;
   bottom: 0;
-  background: var(--vp-c-bg);
+  background: var(--m3-surface-container-high);
   flex-wrap: wrap;
   justify-content: space-between;
-  padding: 4px 12px;
+  padding: 10px 8px;
+  gap: 4px;
 }
 
 .guide-viewer :is(a, button) {
-  padding: 0 6px;
+  padding: 0 clamp(6px, 2.4vw, 14px);
+  border-radius: 24px;
   line-height: 44px;
-  font-size: 15px;
-  color: var(--vp-c-brand-1);
+  font-size: 14px;
+  color: var(--m3-on-secondary-container);
+  background: var(--m3-secondary-container);
+}
+
+.guide-viewer button:last-child {
+  color: var(--m3-on-primary);
+  background: var(--m3-primary);
 }
 
 @media (prefers-reduced-motion: no-preference) {

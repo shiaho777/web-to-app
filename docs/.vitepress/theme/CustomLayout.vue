@@ -2,6 +2,8 @@
 import { useData, withBase } from 'vitepress'
 import DefaultTheme from 'vitepress/theme'
 import LatestRelease from './LatestRelease.vue'
+import HomePreview from './HomePreview.vue'
+import ReadingProgress from './ReadingProgress.vue'
 import Icon from './Icon.vue'
 import SectionFilter from './SectionFilter.vue'
 import { returnToStart, useMotion } from './motion'
@@ -22,7 +24,10 @@ function toTop() {
 <template>
   <Layout>
     <template #layout-top>
-      <div v-if="frontmatter.layout !== 'home' && !page.isNotFound" class="reading-line" aria-hidden="true"></div>
+      <ReadingProgress v-if="frontmatter.layout !== 'home' && !page.isNotFound" :key="page.relativePath" />
+    </template>
+    <template #home-hero-image>
+      <HomePreview />
     </template>
     <template #home-hero-info-after>
       <div class="wta-install">

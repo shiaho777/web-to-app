@@ -1,0 +1,174 @@
+:root {
+  --m3-primary: #4b5e8b;
+  --m3-on-primary: #f9f8ff;
+  --m3-primary-container: #b8cbff;
+  --m3-on-primary-container: #2f436e;
+  --m3-secondary: #585f72;
+  --m3-on-secondary: #f9f8ff;
+  --m3-secondary-container: #dbe2f9;
+  --m3-on-secondary-container: #4a5164;
+  --m3-tertiary: #6a5780;
+  --m3-on-tertiary: #fef6ff;
+  --m3-tertiary-container: #ddc5f6;
+  --m3-on-tertiary-container: #503e65;
+  --m3-surface: #faf8fe;
+  --m3-on-surface: #30323a;
+  --m3-on-surface-variant: #545459;
+  --m3-surface-container-lowest: #ffffff;
+  --m3-surface-container-low: #f3f3fa;
+  --m3-surface-container: #ededf6;
+  --m3-surface-container-high: #e7e7f1;
+  --m3-surface-container-highest: #e1e2ed;
+  --m3-outline: #787a84;
+  --m3-outline-variant: #b0b1bc;
+  --m3-inverse-surface: #0d0e12;
+  --m3-inverse-on-surface: #9d9ca2;
+  --m3-error: #a83836;
+  --m3-error-container: #fa746f;
+  --m3-on-error-container: #6e0a12;
+}
+
+.dark {
+  --m3-primary: #b7c6ee;
+  --m3-on-primary: #314060;
+  --m3-primary-container: #445274;
+  --m3-on-primary-container: #dae3ff;
+  --m3-secondary: #bfc6dc;
+  --m3-on-secondary: #394052;
+  --m3-secondary-container: #343b4d;
+  --m3-on-secondary-container: #b8bfd5;
+  --m3-tertiary: #ead5ff;
+  --m3-on-tertiary: #59466e;
+  --m3-tertiary-container: #ddc5f6;
+  --m3-on-tertiary-container: #503e65;
+  --m3-surface: #121317;
+  --m3-on-surface: #e4e5f0;
+  --m3-on-surface-variant: #a0a0a5;
+  --m3-surface-container-lowest: #0d0e12;
+  --m3-surface-container-low: #1a1b20;
+  --m3-surface-container: #1e1f24;
+  --m3-surface-container-high: #292a2e;
+  --m3-surface-container-highest: #343539;
+  --m3-outline: #73757f;
+  --m3-outline-variant: #454850;
+  --m3-inverse-surface: #faf8fe;
+  --m3-inverse-on-surface: #545559;
+  --m3-error: #fa746f;
+  --m3-error-container: #871f21;
+  --m3-on-error-container: #ff9993;
+}
+
+:root, .dark {
+  --m3-standard: cubic-bezier(.2, 0, 0, 1);
+  --m3-decelerate: cubic-bezier(.05, .7, .1, 1);
+  --m3-accelerate: cubic-bezier(.3, 0, .8, .15);
+  --wta-spring: var(--m3-decelerate);
+  --wta-settle: var(--m3-standard);
+  --wta-hairline: color-mix(in srgb, var(--m3-outline-variant) 60%, transparent);
+  --wta-hairline-strong: var(--m3-outline-variant);
+  --wta-surface-hover: color-mix(in srgb, var(--m3-primary) 9%, var(--m3-surface-container-low));
+  --vp-c-bg: var(--m3-surface);
+  --vp-c-bg-alt: var(--m3-surface-container-low);
+  --vp-c-bg-elv: var(--m3-surface-container-high);
+  --vp-c-bg-soft: var(--m3-surface-container);
+  --vp-c-default-soft: var(--m3-surface-container-high);
+  --vp-c-text-1: var(--m3-on-surface);
+  --vp-c-text-2: var(--m3-on-surface-variant);
+  --vp-c-text-3: var(--m3-on-surface-variant);
+  --vp-c-brand-1: var(--m3-primary);
+  --vp-c-brand-2: var(--m3-on-primary-container);
+  --vp-c-brand-3: var(--m3-primary);
+  --vp-c-brand-soft: var(--m3-secondary-container);
+  --vp-c-divider: var(--wta-hairline);
+  --vp-c-gutter: var(--m3-surface-container-high);
+  --vp-c-border: var(--m3-outline-variant);
+  --vp-nav-bg-color: var(--m3-surface);
+  --vp-local-nav-bg-color: var(--m3-surface);
+  --vp-sidebar-bg-color: var(--m3-surface-container-low);
+  --vp-code-block-bg: var(--m3-surface-container);
+  --vp-local-search-highlight-bg: var(--m3-primary);
+  --vp-local-search-highlight-text: var(--m3-on-primary);
+  --vp-code-color: var(--m3-on-secondary-container);
+  --vp-code-bg: var(--m3-surface-container-high);
+  --vp-font-family-base: Inter, Roboto, system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --vp-custom-block-tip-bg: var(--m3-secondary-container);
+  --vp-custom-block-tip-text: var(--m3-on-secondary-container);
+  --vp-custom-block-info-bg: var(--m3-surface-container);
+  --vp-custom-block-info-text: var(--m3-on-surface);
+}
+
+html { -webkit-font-smoothing: antialiased }
+::selection { background: var(--m3-primary-container); color: var(--m3-on-primary-container) }
+#app .VPNavBar, #app .VPNavBar .content-body { background: var(--m3-surface) }
+#app .VPNavBar .divider-line { background: var(--wta-hairline) }
+#app .VPNavBarTitle .title { border: 0; font-size: 18px; letter-spacing: -.03em }
+#app .VPNavBarTitle .logo { height: 32px; width: 32px; border-radius: 10px; margin-right: 10px }
+#app .VPNavBarMenu { align-items: center; gap: 2px }
+#app .VPNavBarMenuLink {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  line-height: 1.2;
+  border-radius: 24px;
+  padding-inline: 14px;
+  color: var(--m3-on-surface-variant);
+}
+#app .VPNavBarMenuLink:hover, #app .VPNavScreenMenuLink:hover { background: var(--wta-surface-hover) }
+#app .VPNavBarMenuLink.active, #app .VPNavScreenMenuLink.active {
+  background: var(--m3-secondary-container);
+  color: var(--m3-on-secondary-container);
+}
+#app .VPNavScreenMenuLink { border-radius: 24px; padding-inline: 18px; margin-block: 4px; border: 0 }
+#app .VPNavScreenAppearance { border-radius: 20px; background: var(--m3-surface-container) }
+#app .VPMenu, #app .VPLocalNavOutlineDropdown .items {
+  border-radius: 20px;
+  background: var(--m3-surface-container-high);
+  border: none;
+  box-shadow: 0 3px 10px #10121e1f;
+}
+#app .VPMenuLink .link { border-radius: 16px; padding: 4px 14px }
+#app .VPNavBarSearch .DocSearch-Button {
+  border: 0;
+  padding: 0 16px;
+  background: var(--m3-surface-container-high);
+  border-radius: 24px;
+  height: 44px;
+}
+#app .VPNavBarSearch .DocSearch-Button:hover { background: var(--m3-surface-container-highest) }
+#app .DocSearch-Button .DocSearch-Button-Key { border-color: var(--m3-outline-variant) }
+body .VPLocalSearchBox .shell {
+  background: var(--m3-surface-container-low);
+  border-radius: 28px;
+  box-shadow: 0 10px 36px #10121e30;
+  padding: 16px;
+}
+.VPLocalSearchBox .shell .search-bar {
+  background: var(--m3-surface-container-highest);
+  color: var(--m3-on-surface);
+  min-height: 56px;
+  border-radius: 28px;
+  border: 0;
+  padding-inline: 18px;
+}
+.VPLocalSearchBox .shell .results { gap: 2px }
+.VPLocalSearchBox .shell .result {
+  min-height: 56px;
+  background: var(--m3-surface-container);
+  border: none;
+  border-radius: 4px;
+}
+.VPLocalSearchBox .results > :first-child .result { border-radius: 20px 20px 4px 4px }
+.VPLocalSearchBox .results > :last-child .result { border-end-start-radius: 20px; border-end-end-radius: 20px }
+.VPLocalSearchBox .shell .result.selected {
+  background: var(--m3-secondary-container);
+  box-shadow: inset 0 0 0 2px var(--m3-primary);
+}
+#app .VPFooter { border: 0; background: var(--m3-surface-container-low) }
+
+@media (max-width: 1199px) {
+  #app .VPNavBarMenuLink { padding-inline: 9px }
+}
+@media (max-width: 767px) {
+  #app .VPNavBarSearch .DocSearch-Button { padding: 0 12px; background: transparent }
+  body .VPLocalSearchBox .shell { border-radius: 0 }
+}

@@ -1,0 +1,191 @@
+#app .VPHome { margin-bottom: 0 }
+#app .VPHero {
+  padding: calc(var(--vp-nav-height) + 40px) 48px 44px;
+}
+#app .VPHero .container {
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(28px, 5vw, 80px);
+}
+#app .VPHero .main {
+  flex: 0 1 592px;
+  min-width: 0;
+  width: 100%;
+}
+#app .VPHero .name {
+  font-size: 18px;
+  line-height: 1.4;
+  letter-spacing: -.025em;
+  font-weight: 620;
+  color: var(--m3-primary);
+  margin-bottom: 14px;
+  background: none;
+  -webkit-text-fill-color: currentColor;
+}
+#app .VPHero .text {
+  text-wrap: balance;
+  max-width: 100%;
+  font-weight: 600;
+  font-size: clamp(44px, 4.4vw, 62px);
+  line-height: 1.09;
+  letter-spacing: -.05em;
+}
+html:lang(zh) #app .VPHero .text {
+  line-height: 1.2;
+  letter-spacing: -.035em;
+  max-width: 8.9em;
+}
+#app .VPHero .tagline {
+  padding: 0;
+  margin-top: 18px;
+  max-width: 48ch;
+  text-wrap: balance;
+  line-height: 1.6;
+  color: var(--m3-on-surface-variant);
+  font-size: 17px;
+  font-weight: 400;
+}
+#app .VPHero .image {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  flex: 1 1 420px;
+  min-width: 0;
+}
+#app .VPHero .image-container {
+  width: 100%;
+  height: auto;
+  transform: none;
+  display: grid;
+  place-items: center;
+}
+#app .VPHero .image-bg { display: none }
+#app .VPHero .actions {
+  gap: 8px;
+  margin: 20px 0 0;
+  padding: 0;
+}
+#app .VPHero .action { padding: 0 }
+#app .VPButton, .wta-cta a {
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 550;
+  border-radius: 24px;
+  border: 0;
+  padding: 11px 18px;
+  text-decoration: none;
+}
+#app .VPButton.brand, #app .wta-cta a {
+  background: var(--m3-primary);
+  color: var(--m3-on-primary);
+}
+#app .VPButton.alt {
+  background: var(--m3-secondary-container);
+  color: var(--m3-on-secondary-container);
+}
+#app .VPButton:hover, #app .wta-cta a:hover { box-shadow: inset 0 0 0 48px color-mix(in srgb,currentColor 9%,transparent) }
+#app .VPFeatures { padding: 0 48px }
+#app .VPFeatures .items { margin: -6px }
+#app .VPFeatures .item { padding: 6px }
+#app .VPFeature {
+  background: var(--m3-surface-container);
+  border: none;
+  border-radius: 28px;
+}
+#app .VPFeature .box { padding: 24px; position: relative }
+#app .VPFeature .box::after {
+  position: absolute;
+  top: 26px;
+  right: 26px;
+  content: "";
+  width: 22px;
+  height: 22px;
+  background: var(--m3-on-surface-variant);
+  clip-path: polygon(10% 45%, 72% 45%, 43% 16%, 50% 9%, 91% 50%, 50% 91%, 43% 84%, 72% 55%, 10% 55%);
+}
+#app .VPFeature .icon {
+  width: 48px;
+  height: 48px;
+  font-size: 0;
+  border-radius: 16px;
+  color: var(--m3-on-primary-container);
+  background: var(--m3-primary-container);
+  margin: 0 0 18px;
+}
+#app .VPFeatures .item:nth-child(2) .icon { color: var(--m3-on-tertiary-container); background: var(--m3-tertiary-container) }
+#app .VPFeatures .item:nth-child(3) .icon { color: var(--m3-on-secondary-container); background: var(--m3-secondary-container) }
+#app .VPFeature .icon svg { width: 24px; height: 24px }
+#app .VPFeature .title { font-size: 19px; font-weight: 600; line-height: 1.4; letter-spacing: -.02em }
+#app .VPFeature .details { padding-top: 8px; font-size: 15px; font-weight: 400; line-height: 1.6 }
+#app .VPHome .vp-doc { padding: 0 48px }
+.wta-home { max-width: 1152px; margin: 0 auto; padding: 8px 0 56px }
+#app .wta-home h2 { margin: 52px 0 18px; border: 0; padding: 0; font-size: clamp(22px, 2vw, 28px) }
+.wta-steps ol, .wta-types {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  border-radius: 28px;
+  margin: 0;
+  padding: 0;
+}
+.wta-steps ol { list-style: none; counter-reset: wta-step }
+#app .wta-steps li, .wta-tile {
+  padding: 24px;
+  border-radius: 20px;
+  background: var(--m3-surface-container-low);
+  margin: 0;
+}
+.wta-steps li::before {
+  counter-increment: wta-step;
+  content: counter(wta-step);
+  display: grid;
+  place-items: center;
+  margin-bottom: 16px;
+  width: 36px;
+  height: 36px;
+  font-weight: 600;
+  border-radius: 100%;
+  background: var(--m3-primary);
+  color: var(--m3-on-primary);
+}
+#app .wta-steps p, #app .wta-tile p { margin: 0; color: var(--m3-on-surface-variant); font-size: 15px; line-height: 1.65 }
+#app .wta-steps li p:first-child, #app .wta-tile p:first-child { margin-bottom: 6px; font-size: 17px; color: var(--m3-on-surface) }
+#app .wta-tile p:first-child a { color: var(--m3-primary); text-decoration: none }
+#app .wta-tile p:first-child a:hover { text-decoration: underline }
+#app .VPFeature:hover, #app .wta-tile:hover { background: var(--wta-surface-hover) }
+.wta-tile { position: relative }
+.wta-tile:not(:has(p + p a)) p:first-child > a:only-child::after { content: ""; position: absolute; inset: 0 }
+.wta-cta {
+  margin-top: 48px;
+  padding: 36px 20px;
+  text-align: center;
+  border-radius: 32px;
+  background: var(--m3-secondary-container);
+  color: var(--m3-on-secondary-container);
+}
+.wta-cta p { margin: 0; font-size: 22px; font-weight: 550 }
+.wta-cta a { display: inline-block; margin-top: 16px }
+
+@media (min-width: 960px) and (max-width: 1120px) {
+  #app .VPHero .container { gap: 24px }
+  #app .VPHero .main { flex-basis: 560px }
+  #app .VPHero .image { flex-basis: 350px }
+  #app .VPHero .VPButton { padding-inline: 12px }
+}
+@media (max-width: 959px) {
+  #app .VPHero .main, #app .VPHero .image { flex: none; width: 100%; order: initial }
+  #app .VPHero .image { max-width: 420px }
+  #app .VPHero .tagline, #app .VPHero .wta-install { margin-inline: auto }
+  .wta-release-meta { justify-content: center }
+  .wta-steps ol { grid-template-columns: 1fr }
+  .wta-types { grid-template-columns: repeat(2, minmax(0,1fr)) }
+}
+@media (max-width: 639px) {
+  #app .VPHero { padding: calc(var(--vp-nav-height) + 32px) 20px 32px }
+  #app .VPHero .text { font-size: clamp(34px, 9vw, 42px) }
+  #app .VPHero .tagline { font-size: 16px }
+  #app .VPHero .actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px }
+  #app .VPHero .VPButton { width: 100%; padding-inline: 6px; white-space: normal }
+  #app .VPFeatures, #app .VPHome .vp-doc { padding-inline: 20px }
+  .wta-types { grid-template-columns: 1fr }
+}

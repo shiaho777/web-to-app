@@ -537,7 +537,9 @@ function themeConfig(lang: Lang, prefix: string) {
       text: isZh ? '在 GitHub 上编辑此页' : 'Edit this page on GitHub'
     },
     footer: {
-      message: isZh ? '以 Unlicense 发布。' : 'Released under the Unlicense.',
+      message: isZh
+        ? `WebToApp 以 Unlicense 发布 · <a href="${base}mochi-compose.txt">Mochi Compose 主题许可</a>`
+        : `WebToApp is released under the Unlicense · <a href="${base}mochi-compose.txt">Mochi Compose theme license</a>`,
       copyright: `Built by shiaho · <a href="${base}${isZh ? 'zh/' : ''}privacy">${s.nav.privacy}</a>`
     }
   }
@@ -547,6 +549,11 @@ export default defineConfig({
   title: 'WebToApp',
   vue: { template: { transformAssetUrls: { base: null } } },
   vite: {
+    resolve: {
+      alias: [
+        { find: /^\.\/VPSwitchAppearance\.vue$/, replacement: fileURLToPath(new URL('./theme/AppearanceSwitch.vue', import.meta.url)) }
+      ]
+    },
     server: {
       fs: {
         allow: ['../', '../../.github/assets/screenshots/'].map(path => fileURLToPath(new URL(path, import.meta.url)))
@@ -609,7 +616,8 @@ export default defineConfig({
   lastUpdated: true,
   head: [
     ['link', { rel: 'icon', type: 'image/png', href: `${base}logo.png` }],
-    ['meta', { name: 'theme-color', content: '#3b82f6' }],
+    ['meta', { name: 'theme-color', content: '#faf8fe', media: '(prefers-color-scheme: light)' }],
+    ['meta', { name: 'theme-color', content: '#121317', media: '(prefers-color-scheme: dark)' }],
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:image', content: `${siteUrl}social-preview.png` }]
   ],

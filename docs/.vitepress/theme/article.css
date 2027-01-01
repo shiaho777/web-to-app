@@ -1,0 +1,89 @@
+#app .VPSidebar .group { border: 0; padding-top: 12px }
+#app .VPSidebar .level-0 { padding-bottom: 8px }
+#app .VPSidebar .level-0 > .item > .text {
+  color: var(--m3-primary);
+  font-size: 14px;
+  font-weight: 650;
+  padding: 10px 0;
+}
+#app .VPSidebar .item { scroll-margin-block: 88px 12px }
+#app .VPSidebar .link {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  margin-inline: -10px 0;
+  border-radius: 22px;
+  padding: 6px 12px;
+  transition: background-color .2s var(--m3-standard);
+}
+#app .VPSidebar .link .text { padding: 0; line-height: 1.48; color: var(--m3-on-surface-variant) }
+#app .VPSidebar .link:hover { background: var(--wta-surface-hover) }
+#app .VPSidebar .is-active > .item > .link { background: var(--m3-secondary-container) }
+#app .VPSidebar .is-active > .item > .link .text { color: var(--m3-on-secondary-container); font-weight: 640 }
+#app .VPSidebar .indicator { background: transparent }
+#app .VPSidebar .caret { align-self: center; border-radius: 24px }
+#app .VPSidebar .caret:hover { background: var(--wta-surface-hover) }
+#app .VPDocAsideOutline .content { border: 0; background: var(--m3-surface-container-low); border-radius: 20px; padding: 16px }
+#app .VPDocAsideOutline .outline-title { color: var(--m3-primary); font-size: 14px; margin-bottom: 6px }
+#app .VPDocAsideOutline .outline-marker { width: 4px; border-radius: 4px; background: var(--m3-primary) }
+#app .VPDocAsideOutline .outline-link.active { color: var(--m3-primary); font-weight: 650 }
+#app .VPDoc .vp-doc { font-size: 16px; letter-spacing: .002em }
+#app .vp-doc :is(h1,h2,h3,h4) { text-wrap: pretty; font-weight: 610 }
+#app .VPDoc .vp-doc h1 { font-size: clamp(32px, 3.1vw, 42px); line-height: 1.2; letter-spacing: -.032em; margin: 0 0 22px }
+#app .VPDoc .vp-doc h2 {
+  padding: 0;
+  margin: 44px 0 16px;
+  border: 0;
+  color: var(--m3-primary);
+  font-size: clamp(22px, 2vw, 27px);
+  line-height: 1.35;
+  letter-spacing: -.018em;
+}
+#app .VPDoc .vp-doc h2 .header-anchor { top: 0 }
+#app .VPDoc .vp-doc h3 { margin: 30px 0 12px; font-size: 20px; line-height: 1.4 }
+#app .vp-doc :where(p, li) { line-height: 1.78 }
+#app .vp-doc :where(ol,ul) li::marker { color: var(--m3-primary); font-weight: 600 }
+#app .vp-doc a { text-underline-offset: 3px }
+#app .vp-doc strong { font-weight: 630 }
+#app .vp-doc blockquote {
+  padding: 16px 20px;
+  border: none;
+  border-radius: 4px 20px 20px 4px;
+  background: var(--m3-surface-container);
+  box-shadow: inset 4px 0 var(--m3-primary);
+}
+#app .vp-doc .custom-block { border: none; border-radius: 20px; padding: 18px 20px }
+#app .vp-doc table {
+  background: var(--m3-surface-container-low);
+  border-radius: 16px;
+  border-spacing: 0;
+  border-collapse: separate;
+  width: fit-content;
+  max-width: 100%;
+  font-size: 15px;
+}
+#app .vp-doc table tr { background: transparent }
+#app .vp-doc table :is(th,td) { border: 0; padding: 12px 16px; vertical-align: top; line-height: 1.65 }
+#app .vp-doc table th { background: var(--m3-secondary-container); color: var(--m3-on-secondary-container); font-weight: 650 }
+#app .vp-doc table tr + tr td { border-top: 1px solid var(--wta-hairline) }
+#app .vp-doc :not(pre) > code { border-radius: 6px; font-size: .88em; overflow-wrap: anywhere }
+#app .vp-doc div[class*="language-"] { border-radius: 18px; margin-inline: 0 }
+#app .vp-doc .vp-code-group div[class*="language-"] { border-radius: 0 0 18px 18px }
+#app .vp-code-group .tabs { margin-inline: 0; border-radius: 18px 18px 0 0 }
+#app .vp-doc div[class*="language-"] .copy { border-radius: 22px }
+#app .VPDocFooter .pager-link {
+  background: var(--m3-surface-container);
+  border: 0;
+  border-radius: 20px;
+  padding: 16px 20px;
+  height: 100%;
+}
+#app .VPDocFooter .pager-link:hover { background: var(--m3-secondary-container) }
+#app .VPDocFooter .pager-link .title { color: var(--m3-primary); font-size: 16px; font-weight: 560 }
+#app .VPDocFooter .pager { border: none }
+#app .VPLocalNav .menu { color: var(--m3-primary); font-weight: 570 }
+#app .VPLocalNav .menu-icon { color: currentColor }
+@media (max-width: 959px) {
+  #app .VPSidebar { border-radius: 0 28px 28px 0 }
+  #app .VPSidebar .link { min-height: 44px }
+}
