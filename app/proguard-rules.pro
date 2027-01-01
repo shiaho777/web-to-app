@@ -1,6 +1,3 @@
--optimizations !class/merging/*,!field/*,!method/marking/static,!method/inlining/*,!code/allocation/variable
--optimizationpasses 1
-
 -keepattributes SourceFile,LineNumberTable
 -keepattributes Signature
 -keepattributes Exceptions
@@ -78,16 +75,26 @@
 -keepclassmembers class kotlinx.coroutines.** {
     volatile <fields>;
 }
--keepnames class kotlinx.coroutines.flow.** { *; }
 
--keep class !com.webtoapp.ui.**,com.webtoapp.** { *; }
--keep,allowobfuscation class com.webtoapp.ui.** { *; }
--keepclassmembers class com.webtoapp.ui.** { <fields>; }
--keep enum com.webtoapp.** { *; }
--keep interface com.webtoapp.** { *; }
-
--keepclassmembers class com.webtoapp.data.model.** {
+-keepclasseswithmembers class com.webtoapp.** {
+    *** component1(...);
+    !static <fields>;
     <init>(...);
+}
+-keep class com.webtoapp.data.model.** {
+    !static <fields>;
+    <init>(...);
+}
+-keep enum com.webtoapp.** { *; }
+-keep class com.webtoapp.core.linux.StaticExecProcess {
+    public static *** start(...);
+    private int pid;
+}
+-keep class com.webtoapp.ui.webview.PreviewTrustFactory {
+    public <init>();
+}
+-keepclassmembers class com.webtoapp.** extends androidx.lifecycle.ViewModel {
+    public <init>(...);
 }
 
 -keep class * extends androidx.room.RoomDatabase { *; }
@@ -99,7 +106,6 @@
 -dontwarn androidx.room.paging.**
 
 -keep class sun.misc.Unsafe { *; }
--keep class com.google.gson.** { *; }
 -keep class * implements com.google.gson.TypeAdapter
 -keep class * implements com.google.gson.TypeAdapterFactory
 -keep class * implements com.google.gson.JsonSerializer
@@ -114,7 +120,6 @@
 -keep,allowobfuscation,allowshrinking class com.google.gson.reflect.TypeToken
 -keep,allowobfuscation,allowshrinking class * extends com.google.gson.reflect.TypeToken
 
--keep class org.koin.** { *; }
 -keepclassmembers class * {
     public <init>(org.koin.core.scope.Scope);
 }
@@ -129,10 +134,6 @@
 -dontwarn org.bouncycastle.**
 -dontwarn org.openjsse.**
 
--keep class coil.util.** { *; }
--keep class coil.fetch.** { *; }
--keep class coil.decode.** { *; }
--keep class coil.map.** { *; }
 -dontwarn coil.**
 
 -keep class com.android.apksig.** { *; }
@@ -154,13 +155,9 @@
 -dontwarn org.mozilla.geckoview.**
 -dontwarn org.checkerframework.**
 
--keep class androidx.credentials.** { *; }
--keep class com.google.android.libraries.identity.** { *; }
--keep class com.google.android.gms.auth.api.identity.** { *; }
 -dontwarn androidx.credentials.**
 -dontwarn com.google.android.libraries.identity.**
 
--keep class androidx.datastore.** { *; }
 -dontwarn androidx.datastore.**
 
 -keep class org.apache.commons.compress.compressors.FileNameUtil { *; }
@@ -182,7 +179,6 @@
     public void onOutput(java.lang.String, boolean);
 }
 
--keep class com.google.android.gms.** { *; }
 -dontwarn com.google.android.gms.**
 
 -keep class org.chromium.net.** { *; }

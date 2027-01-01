@@ -24,6 +24,18 @@
 - **主题。** 表面色和前景色配套使用。保留可用的 Android 动态取色、自定义配色以及用户选择的明暗模式。桌面脚本通过 `appearance.js` 读取导出的浅色和深色配色。跟随系统时按电脑的明暗偏好选择，不会重新提取电脑壁纸颜色。
 - **文案与无障碍。** 按[国际化规范](/zh/developer/i18n)覆盖十种语言。宿主辅助说明使用 `ifDescriptionsShown()` 或 `LocalShowDescriptions`。当前值、错误、必要操作和关键状态保持可见。控件要有无障碍名称、明确状态和键盘焦点，大字号与从右向左布局下也能操作。
 
+## 检查 Google Play 正式版
+
+先把上一个 Play 版 AAB 复制到构建目录外。执行 `./gradlew :app:bundleGplayRelease`，用相同渠道、相同 ABI 配置的两个包进行比较。
+
+```sh
+python3 scripts/check_release_optimization.py app/build/outputs/bundle/gplayRelease/app-gplay-release.aab --baseline previous.aab
+```
+
+脚本会逐个核对 DEX 校验值与包内 R8 记录。体积差值以字节表示，比例差值以百分点表示。若未开启优化型资源缩减，或三项比例中任一项低于 [Android Vitals 公布的最低值](https://developer.android.com/google/play/vitals/code-optimization)，检查会失败。启动时间和内存需要在同一设备上使用同一项目单独测量。
+
+保留 Gson 读取的字段和构造器、原生回调及反射使用的名称。在模型包外新增序列化类型时，如果它没有 Kotlin 数据类的成员，需要单独补充保留规则。测试时覆盖安装旧版，打开已有项目，预览、导出并运行导出的 APK。标准版采用不同的混淆策略，需要单独验证。
+
 ## 评审改动
 
 实现放在负责该行为的模块中。用命名明确的小函数表达意图，解释写在 PR 或文档里。保留取消信号，在能处理错误的位置报告失败。网页桥接要校验来源与能力授权。示例和公开产物中不得出现凭据、私人文件或本机路径。

@@ -24,6 +24,18 @@ Use the [Compose component guide](https://github.com/shiaho777/web-to-app/blob/m
 - **Themes.** Use paired surface and foreground roles. Preserve Android dynamic color where available, custom palettes and the selected light or dark mode. Desktop scripts read exported light and dark roles through `appearance.js`. System mode follows the computer's color scheme preference. Those exported roles do not sample the computer's wallpaper.
 - **Text and accessibility.** Follow [localization](/developer/i18n) for ten languages. Gate optional host explanations with `ifDescriptionsShown()` or `LocalShowDescriptions`. Keep current values, errors, required actions and essential status visible. Provide accessible names, meaningful states, keyboard focus and usable targets with large text and RTL layouts.
 
+## Check a minified Play release
+
+Save the previous Play AAB outside the build directory. Run `./gradlew :app:bundleGplayRelease` and compare the two bundles with the same distribution and ABI settings.
+
+```sh
+python3 scripts/check_release_optimization.py app/build/outputs/bundle/gplayRelease/app-gplay-release.aab --baseline previous.aab
+```
+
+The script verifies the DEX checksums against the bundle’s R8 metadata. Size changes are in bytes and rate changes are in percentage points. It fails if optimized resource shrinking is off or any of the three rates falls below the [Android vitals minimum](https://developer.android.com/google/play/vitals/code-optimization). Measure startup and memory separately on the same device and project.
+
+Keep fields and constructors used by Gson, native callbacks and names used by reflection. For a new serialized type outside the model package that lacks Kotlin data class members, add a targeted rule. Test an upgrade with existing projects, preview, export and launch the exported APK. Check the standard build separately because its obfuscation policy differs.
+
 ## Review a change
 
 Keep code in the owning module. Name small functions clearly and put explanations in the PR or docs. Preserve cancellation and report failures at the boundary that can handle them. Limit bridges to permitted origins and capabilities. Keep credentials, personal files and machine paths out of examples and public artifacts.
