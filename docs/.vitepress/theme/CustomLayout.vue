@@ -24,8 +24,10 @@ function toTop() {
     <template #layout-top>
       <div v-if="frontmatter.layout !== 'home' && !page.isNotFound" class="reading-line" aria-hidden="true"></div>
     </template>
-    <template #home-hero-actions-after>
-      {{ ' ' }}<LatestRelease />
+    <template #home-hero-info-after>
+      <div class="wta-install">
+        <LatestRelease />
+      </div>
     </template>
     <template #sidebar-nav-before>
       <SectionFilter v-if="sectionPages.length > 15" :entries="sectionPages" :has-saved="pages.length > 0" />

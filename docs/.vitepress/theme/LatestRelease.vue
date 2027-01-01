@@ -46,23 +46,21 @@ const zh = computed(() => lang.value.startsWith('zh'))
 const playUrl = 'https://play.google.com/store/apps/details?id=shiaho.webtoapp'
 const playBadge = computed(() => withBase(zh.value ? '/google-play-zh-cn.png' : '/google-play-en.png'))
 const playLabel = computed(() => zh.value ? '在 Google Play 下载 WebToApp' : 'Get WebToApp on Google Play')
+const buildApk = buildTag && releases + '/download/' + buildTag + '/web-to-app-' + buildTag.slice(1) + '.apk'
 const mirrorUrl = computed(() => {
-  const apk = info.value?.apk || (buildTag && releases + '/download/' + buildTag + '/web-to-app-' + buildTag.slice(1) + '.apk')
+  const apk = info.value?.apk || buildApk
   if (!apk) return zh.value ? 'https://shiaho.sbs/web-to-app/#download' : 'https://shiaho.sbs/en/web-to-app/#download'
   return 'https://v6.gh-proxy.org/' + apk
 })
-const download = computed(() => info.value?.apk || info.value?.page || releases)
-const label = computed(() => {
-  if (info.value && !info.value.apk) return zh.value ? '选择安装包' : 'Choose a download'
-  if (info.value) return (zh.value ? '下载 ' : 'Download ') + info.value.tag
-  return zh.value ? '下载最新版 APK' : 'Download latest APK'
-})
+const download = computed(() => info.value?.apk || info.value?.page || buildApk || releases + '/latest')
+const tag = computed(() => info.value?.tag || buildTag)
+const releaseNotes = computed(() => info.value?.page || (buildTag ? releases + '/tag/' + buildTag : releases))
 
 onMounted(refreshRelease)
 </script>
 
 <template>
-  <div v-if="variant === 'install'" class="wta-stores" :lang="zh ? 'zh' : 'en'">
+  <div class="wta-stores" :lang="zh ? 'zh' : 'en'">
     <a :href="playUrl" target="_blank" rel="noreferrer">
       <img :src="playBadge" :alt="playLabel">
     </a>
@@ -81,39 +79,13 @@ onMounted(refreshRelease)
       </svg>
     </a>
   </div>
-  <template v-else>
-    <div class="wta-play">
-      <a :href="playUrl" target="_blank" rel="noreferrer">
-        <img
-          :src="playBadge"
-          :alt="playLabel"
-          :width="zh ? 264 : 302"
-        >
-      </a>
-      <span>
-        {{ zh ? '通过 Google Play 安装和更新 WebToApp。支持 Android 7.0 及以上版本。' : 'Install and update WebToApp through Google Play on Android 7.0 or later.' }}
-      </span>
-    </div>
-    <div class="wta-release">
-      <a class="wta-release-btn" :href="download" target="_blank" rel="noreferrer">
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M12 3v12" />
-          <path d="m7 10 5 5 5-5" />
-          <path d="M4 21h16" />
-        </svg>
-        <span>{{ label }}</span>
-      </a>
-      <a v-if="info" class="wta-release-meta" :href="info.page" target="_blank" rel="noreferrer">
-        {{ zh ? '在 GitHub Releases 查看版本记录' : 'View release notes on GitHub' }}
-      </a>
-    </div>
-  </template>
+  <div v-if="variant !== 'install'" class="wta-release-meta">
+    <span>Android 7.0+</span>
+    <a :href="download" target="_blank" rel="noreferrer">
+      {{ zh ? 'GitHub 直连' : 'Direct APK' }}
+    </a>
+    <a :href="releaseNotes" target="_blank" rel="noreferrer">
+      {{ tag }} {{ zh ? '版本记录' : 'Release notes' }}
+    </a>
+  </div>
 </template>

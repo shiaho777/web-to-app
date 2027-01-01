@@ -65,6 +65,7 @@ html {
 
 #app .VPHero .text {
   max-width: 15ch;
+  text-wrap: balance;
   margin: 0;
   font-size: clamp(40px, 5.2vw, 62px);
   font-weight: 700;
@@ -75,6 +76,7 @@ html {
 
 #app .VPHero .tagline {
   max-width: 48ch;
+  text-wrap: balance;
   margin-top: 36px;
   padding: 0;
   font-size: 16.5px;
@@ -104,8 +106,12 @@ html {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 36px;
+  margin: 20px 0 0;
   padding-top: 0;
+}
+
+#app .VPHero .action {
+  padding: 0;
 }
 
 #app .VPButton {
@@ -406,88 +412,31 @@ html {
   opacity: 0.88;
 }
 
-.wta-play {
+.VPHero .wta-install {
+  max-width: 592px;
+  margin: 28px 0 0;
+}
+
+.wta-release-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 16px;
+  gap: 0 18px;
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 32px;
   color: var(--vp-c-text-2);
-  font-size: 14px;
-  line-height: 1.55;
 }
 
-.wta-play a {
-  max-width: 100%;
-}
-
-.wta-play img {
-  display: block;
-  max-width: 100%;
-  height: auto;
-  aspect-ratio: 646 / 250;
-}
-
-.wta-play span {
-  flex: 1 1 180px;
-  max-width: 34ch;
-  text-wrap: pretty;
-}
-
-.VPHero .wta-play {
-  margin-top: 18px;
-}
-
-.wta-release {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 4px 14px;
-  margin-top: 18px;
-}
-
-.VPHero .wta-release {
-  display: inline-flex;
-  justify-content: flex-start;
-  margin-top: 14px;
-}
-
-.wta-release-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 0;
-  line-height: 22px;
-  border: none;
-  border-radius: 0;
-  background-color: transparent;
-  color: var(--vp-c-text-2);
-  font-size: 13.5px;
-  font-weight: 500;
-  white-space: nowrap;
-  text-decoration: none;
-  transition: color 0.18s;
-}
-
-.wta-release-btn:hover {
-  color: var(--vp-c-text-1);
-}
-
-.wta-release-btn span {
+.wta-release-meta a {
   text-decoration: underline;
   text-decoration-color: var(--wta-hairline-strong);
   text-underline-offset: 4px;
 }
 
-.wta-release-btn svg {
-  width: 14px;
-  height: 14px;
-  flex-shrink: 0;
-}
-
-.wta-release-meta {
-  font-size: 12.5px;
-  color: var(--vp-c-text-3);
+.wta-release-meta a:hover {
+  color: var(--vp-c-text-1);
+  text-decoration-color: currentColor;
 }
 
 .wta-install {
@@ -521,7 +470,7 @@ html {
   width: 114.54%;
 }
 
-.vp-doc .wta-stores a.wta-mirror {
+.wta-install .wta-stores a.wta-mirror {
   background: #070808;
   box-shadow: inset 0 0 0 1.3px #a6a6a6;
   color: #fff;
@@ -572,17 +521,32 @@ html {
 }
 
 @media (max-width: 959px) {
-  .VPHero {
-    padding-top: 64px;
+  #app .VPHero {
+    padding-top: calc(var(--vp-nav-height) + var(--vp-layout-top-height, 0px) + 32px);
     padding-bottom: 48px;
   }
 
-  .VPHero .text {
-    max-width: none;
+  #app .VPHero .image {
+    margin: 0 0 20px;
   }
 
-  .VPHero .tagline {
-    max-width: none;
+  #app .VPHero .image-container .VPImage,
+  #app .VPHero .image-container {
+    width: 120px;
+    height: 120px;
+  }
+
+  #app .VPHero .name {
+    margin-bottom: 10px;
+    line-height: 20px;
+  }
+
+  #app .VPHero .text {
+    margin-inline: auto;
+  }
+
+  #app .VPHero .tagline {
+    margin: 20px auto 0;
   }
 
   .VPHero .actions {
@@ -590,27 +554,16 @@ html {
     width: 100%;
   }
 
-  .VPHero .wta-play,
-  .VPHero .wta-release {
+  .VPHero .wta-install {
+    margin-inline: auto;
+  }
+
+  .wta-release-meta {
     justify-content: center;
   }
 }
 
 @media (max-width: 639px) {
-  .wta-play {
-    flex-direction: column;
-    text-align: center;
-  }
-
-  .wta-play span {
-    flex: none;
-  }
-
-  .VPHero .image-container .VPImage {
-    width: 120px;
-    height: 120px;
-  }
-
   .VPHero .actions {
     flex-direction: column;
     align-items: stretch;
@@ -622,10 +575,6 @@ html {
   #app .VPHero .actions .VPButton {
     width: 100%;
     text-align: center;
-  }
-
-  .wta-release-meta {
-    display: none;
   }
 }
 
@@ -665,12 +614,6 @@ html {
 .doc-bar button:hover,
 .bookmarks button:hover {
   background-color: var(--wta-surface-hover);
-}
-
-.wta-release-meta:hover {
-  color: var(--vp-c-text-1);
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 .section-filter {
@@ -853,12 +796,8 @@ html {
 }
 
 @media (max-width: 639px) {
-  #app .VPHero .image-container .VPImage { width: 120px; height: 120px }
   #app .VPHero .actions .action { width: 100% }
   #app .VPHero .actions { margin-inline: auto }
-  .VPHero .wta-release { display: flex }
-  .VPHero .wta-release-meta { display: inline; padding-block: 10px }
-  .wta-release-btn { min-height: 42px }
 }
 
 @media (prefers-reduced-motion: no-preference) {
