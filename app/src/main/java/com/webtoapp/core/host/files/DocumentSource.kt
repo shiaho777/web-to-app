@@ -1,5 +1,6 @@
 package com.webtoapp.core.host.files
 
+import com.webtoapp.core.lightentry.EntryOutput
 import java.io.File
 import java.io.OutputStream
 import java.io.Serializable
@@ -20,9 +21,18 @@ internal data class DocumentSource(val file: File, val bytes: Long, val modified
     fun copyTo(
         library: ManagedFileLibrary,
         open: () -> OutputStream,
+        launcherCache: File? = null,
         onProgress: (Long) -> Unit
     ) {
-        checkCurrent(library)
+        fun verifySource() {
+            if (launcherCache == null || !EntryOutput.owns(launcherCache, file)) {
+                checkCurrent(library)
+                return
+            }
+            if (!file.exists()) throw LibraryException(FileProblem.MISSING, file)
+            if (bytes <= 0 || !matchesFile()) throw LibraryException(FileProblem.CHANGED, file)
+        }
+        verifySource()
         file.inputStream().use { input ->
             open().use { output ->
                 val buffer = ByteArray(128 * 1024)
@@ -36,7 +46,7 @@ internal data class DocumentSource(val file: File, val bytes: Long, val modified
                     onProgress(copied)
                 }
                 if (copied != bytes) throw LibraryException(FileProblem.CHANGED, file)
-                checkCurrent(library)
+                verifySource()
             }
         }
     }

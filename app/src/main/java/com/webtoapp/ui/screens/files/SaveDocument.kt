@@ -63,7 +63,7 @@ internal class SaveDocumentModel(app: Application) : AndroidViewModel(app) {
                 withContext(Dispatchers.IO) {
                     source.copyTo(library, {
                         resolver.openOutputStream(uri, "wt") ?: throw LibraryException(FileProblem.IO, source.file)
-                    }) { written ->
+                    }, launcherCache = getApplication<Application>().cacheDir) { written ->
                         ensureActive()
                         status = SaveStatus.Writing(source, written)
                     }
