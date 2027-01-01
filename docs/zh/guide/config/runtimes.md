@@ -14,6 +14,9 @@ WebToApp 在设备端运行真实的服务运行时,并打包成可安装的 APK
 
 **本地构建环境** 界面管理 Node、PHP、Python 和 Go 的工具链与依赖。
 
+![在本地构建环境安装前端工具](../../../../.github/assets/screenshots/zh/14-build-environment.jpg)
+![选择要安装的运行时组件](../screenshots/runtimes.jpg)
+
 ## 运行时如何协调
 
 - **端口管理器** —— 通过广播接收器在多个生成应用间协调运行时端口,冲突时重分配、自动杀掉冲突方或弹窗提醒。运行时通过端口管理器分配端口,并在停止时清理。

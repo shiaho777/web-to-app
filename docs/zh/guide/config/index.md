@@ -6,6 +6,9 @@
 
 完整的逐卡片列表见[编辑通用配置](/zh/guide/app-actions/edit-common-config/)。
 
+![按浏览器功能分组的高级设置](../../../../.github/assets/screenshots/zh/11-editor-advanced.jpg)
+![展开 APK 导出配置](../screenshots/apk.jpg)
+
 ## 按主题
 
 - [网络与反审查](/zh/guide/config/network) —— DNS、代理、TLS 指纹、CORS、故障转移。

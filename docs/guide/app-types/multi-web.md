@@ -6,6 +6,9 @@ Combines multiple sites into a single app with a choice of layouts.
 
 Link hubs, portals, and app collections where you want several sites under one roof.
 
+![Add a site by name and URL](../screenshots/multi.jpg)
+![Choose tabs, cards, a drawer or a feed](../screenshots/multi-style.jpg)
+
 ## Core config
 
 Backed by `MultiWebConfig` and a list of `MultiWebSite` entries.

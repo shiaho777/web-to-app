@@ -15,6 +15,9 @@
 
 搜索按名称筛选当前文件夹。画廊会为每个视频分别保存播放进度。在媒体库总览中点「继续观看」，即可回到上次保存了进度的视频。
 
+![选择媒体来源并添加文件](../screenshots/gallery.jpg)
+![在画廊模式中整理导入的媒体](../screenshots/gallery-content.jpg)
+
 ## 核心配置
 
 由 `GalleryConfig` 支撑。
@@ -47,6 +50,8 @@
 
 - **方向**(`orientation`)。
 - **背景色**(`backgroundColor`)。
+
+![设置画廊布局和播放方式](../screenshots/gallery-settings.jpg)
 
 ## 说明
 

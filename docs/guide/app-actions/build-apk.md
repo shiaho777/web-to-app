@@ -2,6 +2,9 @@
 
 On the project card, choose **⋯ → Build app**, then **Standalone APK** or **Launcher APK**. Eligible projects also offer [Desktop](/guide/app-actions/export-desktop). Projects limited to APKs still show **Build APK**.
 
+![Project actions on the OpenAI card](../../../.github/assets/screenshots/03-app-actions.jpg)
+![Choose Standalone APK and review app features](../../../.github/assets/screenshots/17-build.jpg)
+
 ## Launcher APK
 
 Choose **Launcher APK** for a project you use on a device with WebToApp installed. Keep **Standalone APK** for an app that must run without WebToApp.
@@ -11,6 +14,8 @@ Choose **Launcher APK** for a project you use on a device with WebToApp installe
 3. To save several launchers, turn on **Export multiple launchers**, select at least two projects and export the ZIP. Each APK uses its project’s version settings. Extract the ZIP before installing the individual APKs.
 
 For a new device, save the APKs and separately back up your WebToApp projects with their signing keys. Install the same WebToApp edition and restore the backup. The launcher looks up the saved project even if its database ID changes. If the original project is missing, restore a backup or explicitly link a trusted launcher to another project. A copy has its own identity. Keep the signing key to install future updates over the existing APK.
+
+![Set the launcher APK version](../screenshots/launcher.jpg)
 
 ## Standalone APK
 
@@ -37,6 +42,9 @@ Check the effective settings and resolve any blocking issues before building. Fo
 A **preflight check** runs first and reports blocking errors. After a successful build the summary offers [Export source](/guide/app-actions/export-apk), and you can jump to [AAB export](/guide/more-features/google-play).
 
 When this package is already installed, **Launch** sits between AAB and the main build/install button, and the header card opens the same package. The action appears again when you return from the system installer. A package with no launcher icon shows a toast instead of doing nothing.
+
+![Build succeeded. Tap Install to continue.](../../../.github/assets/screenshots/18-success.jpg)
+![Confirm installation in Android](../../../.github/assets/screenshots/19-install.jpg)
 
 ## What happens
 
@@ -74,3 +82,5 @@ Cache keys are content hashes, never timestamps. Never feed a signed/renamed APK
 - **Schemes** — V1/V2/V3 independently controlled, with legacy auto-fallback and a custom V1 signer filename.
 
 Outputs land in the [File Manager](/guide/more-features/file-manager).
+
+![Choose APK signing schemes](../screenshots/schemes.jpg)

@@ -2,6 +2,8 @@
 
 Downloads and manages the runtime binaries used by server-runtime apps. Open it from [Toolbox → Runtime Manager](/guide/main-screen/more). The menu item is listed only while **Advanced features** is on in [About](/guide/more-features/about).
 
+![Select runtime components to install](../screenshots/runtimes.jpg)
+
 ## Runtimes managed
 
 - **PHP runtime**

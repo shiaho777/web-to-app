@@ -12,3 +12,5 @@
 | 调整界面、检查更新 | [外观](/zh/guide/main-screen/dark-light) · [关于](/zh/guide/more-features/about) |
 
 打开「关于 → 高级功能」后，菜单还会显示[本地构建环境](/zh/guide/more-features/linux-environment)、[运行时管理](/zh/guide/more-features/runtime-management)和[端口管理](/zh/guide/more-features/port-manager)。
+
+![开启高级功能后的工具箱](../../../../.github/assets/screenshots/zh/04-toolbox.jpg)

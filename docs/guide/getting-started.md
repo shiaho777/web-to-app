@@ -12,7 +12,12 @@ If Google Play is unavailable, download the APK from [GitHub Releases](https://g
 
 </div>
 
-Preview and confirm your language, then choose the appearance. Pick a project type in the tour to open its editor or continue to **My Apps**. If you defer a permission, you can review it later in [About → App permissions](/guide/more-features/about).
+Confirm your language and choose a theme. Tap **Skip** to go to **My Apps** or continue the tour to pick a project type. You can review permissions later in [About → App permissions](/guide/more-features/about).
+
+This guide shows WebToApp 3.2.1 on an Android 17 emulator. To match the screenshots, select **Light** and **Ivory** during the tour or in [Toolbox → Appearance](/guide/main-screen/dark-light).
+
+![Confirm your language on first launch](screenshots/language.jpg)
+![Choose a theme during the feature tour](screenshots/tour.jpg)
 
 ## 2. Save a web project
 
@@ -22,24 +27,35 @@ Preview and confirm your language, then choose the appearance. Pick a project ty
 
 Already have local files? The [app type guide](/guide/app-types/) covers HTML, frontend projects and other inputs.
 
+![Enter a name and the full website URL](../../.github/assets/screenshots/23-web-form.jpg)
+![The saved Example Site project](screenshots/saved.jpg)
+
 ## 3. Preview and adjust
 
 Tap the **Example Site** card. The page explains that the domain is for documentation examples. When you use your own site, try signing in, opening a link and going back. To change a setting, return to **My Apps** and tap **⋯ → Edit** on the card. Try searching for **Webpage Text Size** in the [editor](/guide/app-actions/edit-common-config/). Save your changes and preview again.
 
+![Preview the example before building](screenshots/preview.jpg)
+![Find Webpage Text Size in the editor](screenshots/editor-search.jpg)
+
 ## 4. Build and install
 
-1. Tap **⋯ → Build app** on the project card. The briefcase in the top bar opens the Toolbox. Keep **Standalone APK** for this example.
+1. Tap **⋯ → Build app** on the project card. Keep **Standalone APK** for this example.
 2. Tap **Build**. If a check fails, fix the reported setting and try again.
-3. When the button changes to **Install**, tap it and follow the Android installation prompts.
+3. Tap **Install**. If Android asks, allow WebToApp to install apps from this source, return and tap **Install** again. Confirm the app name in the system prompt.
 4. Open the installed app from the launcher. Check the same page and links you tried in preview.
 
 The standalone app runs without WebToApp. This example still needs a connection to reach the site. To save pages for offline reading, use [Offline Pack](/guide/app-types/offline-pack). After editing the project, rebuild and reinstall the APK. You can find previous builds under **My Apps → Toolbox → [File Manager](/guide/more-features/file-manager)**.
 
 If you use the project on a device with WebToApp installed, you can also build a [Launcher APK](/guide/app-actions/build-apk#launcher-apk). Its icon opens the saved project in WebToApp. Reopen it to pick up changes to project settings.
 
+![Confirm installation in Android](../../.github/assets/screenshots/19-install.jpg)
+![Example Site running as an installed app](../../.github/assets/screenshots/20-running.jpg)
+
 ## Run the same project on a computer
 
 Return to **Build app → Desktop**, select the target and export. Transfer the whole archive and follow the [desktop guide](/guide/app-actions/export-desktop) to extract and run it.
+
+![Choose Windows, macOS or Linux and a browser engine](../../.github/assets/screenshots/21-desktop.jpg)
 
 ## Next steps
 

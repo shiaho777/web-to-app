@@ -4,6 +4,8 @@
 
 **位置:**[编辑通用配置](/zh/guide/app-actions/edit-common-config/)编辑器中的 **背景音乐** 卡片。
 
+![选择音乐、播放顺序和播放器](../../screenshots/bgm.jpg)
+
 ## 选项
 
 - **启用** —— 打开背景音乐(`bgmEnabled`)。

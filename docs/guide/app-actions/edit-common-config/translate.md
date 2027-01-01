@@ -4,6 +4,8 @@ Translates the *content* of pages in the generated app into a target language.
 
 **Where:** the **Translate** card in the [Edit Common Config](/guide/app-actions/edit-common-config/) editor.
 
+![Set the target language and when to translate](../../screenshots/translate.jpg)
+
 ## Options
 
 - **Enable** — turn the translation overlay on (`translateEnabled`).

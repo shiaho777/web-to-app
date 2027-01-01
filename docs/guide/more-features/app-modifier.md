@@ -2,6 +2,8 @@
 
 Repackage an *installed* app. Open it from [Toolbox → App Modifier](/guide/main-screen/more).
 
+![Select an installed app to modify](../screenshots/modifier.jpg)
+
 ## Two modes
 
 - **Shortcut disguise** — create a disguised shortcut entry pointing at an existing app.

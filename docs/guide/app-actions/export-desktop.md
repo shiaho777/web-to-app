@@ -2,13 +2,18 @@
 
 Starting with WebToApp 3.2.0, you can turn a saved project into a Windows, macOS or Linux app on your Android phone. The desktop user opens the extracted app without installing WebToApp.
 
+![Choose Windows, macOS or Linux and a browser engine](../../../.github/assets/screenshots/21-desktop.jpg)
+
 ## Export your first archive
 
 1. Create and save a [Web project](/guide/app-types/web) or open an existing project in **My Apps**. On its card, choose **⋯ → Build app → Desktop**.
 2. Select the computer's operating system. For a website, start with the system engine. Choosing Gecko includes a separate browser runtime. Check the estimated download size and available space.
-3. Review the settings. Changes under project settings are shared with the editor. A dependency archive selected for this export belongs to the selected target and session.
+3. Review the settings shared with the editor under **Project**. Open **Export details** to confirm the target, browser engine and estimated download size. A dependency archive selected here applies only to this target and export session.
 4. Tap **Export**. The phone downloads missing components, verifies them and assembles the archive locally. You do not need a GitHub account or a build server.
 5. Save or share the result from the build screen. You can also find it in [File Manager](/guide/more-features/file-manager). Transfer the complete archive to the destination computer.
+
+![Review settings shared by all platforms](../screenshots/desktop-project.jpg)
+![Check the target and engine before export](../screenshots/desktop-details.jpg)
 
 ## Open the app
 

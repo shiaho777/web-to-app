@@ -4,6 +4,8 @@ Blocks ads in the generated app using hosts rules and cosmetic filtering.
 
 **Where:** the **Ad blocking** card in the [Edit Common Config](/guide/app-actions/edit-common-config/) editor.
 
+![Add filter lists or write blocking rules](../../../../.github/assets/screenshots/10-editor-more.jpg)
+
 ## Options
 
 - **Enable** — turn ad blocking on (`adBlockEnabled`).

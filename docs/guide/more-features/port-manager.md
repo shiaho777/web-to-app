@@ -2,6 +2,8 @@
 
 Coordinates the local-server ports used by runtime apps across all your generated apps. Open it from [Toolbox → Port Manager](/guide/main-screen/more). The menu item is listed only while **Advanced features** is on in [About](/guide/more-features/about).
 
+![Check a port and review runtime ranges](../screenshots/ports.jpg)
+
 ## Features
 
 - **Service list** — see which ports are in use, the owning process, and latency.

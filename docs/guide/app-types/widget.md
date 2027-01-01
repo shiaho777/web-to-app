@@ -17,6 +17,8 @@ Choose a template on your first visit or open **Templates** beside **My cards**.
 
 Choose **Templates** in the editor to add a template layer. Pick a color or expand **Layers** to move and resize the template. Habit tracking is display-only on cards with multiple layers.
 
+![Start with a blank widget or a template](../screenshots/widget.jpg)
+
 ## Design a card
 
 1. Choose **Start blank** or tap the pencil under **My cards** to edit a saved card.

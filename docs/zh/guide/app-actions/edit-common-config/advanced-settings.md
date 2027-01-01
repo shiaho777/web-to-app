@@ -4,6 +4,8 @@
 
 **位置:**[编辑通用配置](/zh/guide/app-actions/edit-common-config/)编辑器中的 **高级设置** 卡片。
 
+![按浏览器功能分组的高级设置](../../../../../.github/assets/screenshots/zh/11-editor-advanced.jpg)
+
 ## User-Agent 与渲染
 
 - **User-Agent** —— 这张卡片的第一块。系统默认、桌面风味或自定义字符串(`userAgentMode`、`customUserAgent`)。导出会写入这个选择。HTTP `User-Agent` 和 `Sec-CH-UA*` 保持成对,包括架构和机型。选择自定义会清掉残留的内核风味并关闭内核伪装,这样输入的字符串就是身份。桌面风味同时打开桌面模式。
@@ -24,6 +26,8 @@
 选择宽度会取消固定缩放。选择缩放会取消固定宽度，重置到 100% 会恢复标准模式。如果旧项目同时保存了两种设置，优先使用非默认缩放比例。浏览器身份中的桌面模式仍控制网站收到的浏览器标识。
 
 **允许手动缩放** 控制用户打开应用后能否使用缩放手势或快捷键。**网页字体大小** 单独调节文字比例，范围为 50% 至 200%，每次调节 5%。这两项都不会改写布局。
+
+![在网页布局里调整网页字体大小](../../screenshots/text-size.jpg)
 
 Windows、macOS 和 Linux 上的固定宽度会随窗口宽度重新计算缩放，比例限制在 25% 至 500% 之间。窗口特别窄或特别宽时，实际排版宽度可能偏离目标。画布适配和桌面网页字体调整依赖 JavaScript。Android 自定义视口和 GeckoView 的初始缩放也需要 JavaScript。
 
@@ -62,6 +66,8 @@ Windows、macOS 和 Linux 上的固定宽度会随窗口宽度重新计算缩放
   - **自定义文件夹**需要安装后的应用单独获得授权。首次下载或原文件夹不可用时，选择文件夹并允许访问。保存成功后，应用会记住这个选择。选择“另存为”或“仅这次保存到公共下载目录”（Android 10 及以上）只影响当前文件。取消后不会改存到应用私有目录。
 - **下载 APK 后打开安装界面** —— 在**导航与交互**中开启并重新构建应用。留在应用内时，下载完成会打开 Android 的安装确认界面；已切换到其他应用时，可点完成通知里的**安装**。首次安装时，系统可能要求允许此来源安装应用。
 
+![设置网页下载的保存位置](../../screenshots/downloads.jpg)
+
 ## 网络与隐私
 
 - **代理** —— 静态 HTTP/HTTPS/SOCKS5 或 PAC,带认证和绕过规则(`proxyMode`、`proxyHost`、`pacUrl`……)。
@@ -72,6 +78,8 @@ Windows、macOS 和 Linux 上的固定宽度会随窗口宽度重新计算缩放
 - **Hosts 映射** —— host → IP 覆盖(`hostsMappingEnabled`、`hostsMappings`)。
 - **Cookie** —— 第三方 Cookie 和持久化(`acceptThirdPartyCookies`、`thirdPartyCookieMode`)。
 - **地理位置** —— 启用,带精度和策略(`geolocationEnabled`、`geolocationAccuracy`、`geolocationPolicy`)。
+
+![选择固定代理或 PAC 脚本](../../screenshots/proxy.jpg)
 
 ## 内核与状态栏
 

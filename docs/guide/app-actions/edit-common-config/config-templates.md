@@ -4,6 +4,8 @@ Save the whole common config as a named template once, then apply it to any app 
 
 **Where:** the **Config Templates** button (library icon) in the top bar of the [Edit Common Config](/guide/app-actions/edit-common-config/) editor.
 
+![Save a template or transfer settings](../../screenshots/templates.jpg)
+
 ## What a template contains
 
 A template is a **full snapshot of the common config (`WebViewConfig`)** — browser behavior, interface, network, privacy, toolbar and everything else configured in that editor. Applying a template **replaces** the target app's entire common config with the snapshot: the result is exactly what was saved, never a mix of old and new values. App-type-specific settings (entry files, ports, dependencies) and APK export settings are not part of a template.

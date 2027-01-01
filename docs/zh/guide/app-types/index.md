@@ -2,6 +2,8 @@
 
 打开 **[我的应用](/zh/guide/main-screen/my-apps) → 创建应用**。选择器按来源分组。如果不确定入口，可以在搜索框试试文件名，例如 `index.html`、`photo.jpg` 或 `main.py`。服务端项目需要先开启[高级功能](/zh/guide/more-features/about)。
 
+![按网址或本地文件选择创建方式](../../../../.github/assets/screenshots/zh/02-app-types.jpg)
+
 ## 从网址创建
 
 | 你希望打开应用后看到什么？ | 选择 |
@@ -38,6 +40,9 @@
 | Gin、Echo、Fiber | [Go](/zh/guide/app-types/go) | Go 模块、目标架构和静态资源 |
 
 这些项目支持导出独立 APK，无法导出 [Google Play AAB](/zh/guide/more-features/google-play)。如果后端已经部署在服务器上，手机只需访问它的网址，可以直接选「网页」。
+
+![在「关于」里打开高级功能](../screenshots/advanced.jpg)
+![开启高级功能后的服务端项目列表](../screenshots/servers.jpg)
 
 ## 保存后怎么改？
 

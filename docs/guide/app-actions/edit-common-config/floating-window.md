@@ -4,6 +4,8 @@ Runs the app in a resizable floating window over other apps.
 
 **Where:** the **Floating window** card in the [Edit Common Config](/guide/app-actions/edit-common-config/) editor.
 
+![Set the floating window width and height](../../../../.github/assets/screenshots/08-editor-floating.jpg)
+
 ## Options
 
 - **Enable** — turn on floating-window mode (`floatingWindowConfig.enabled`).

@@ -4,7 +4,9 @@ Lets a generated app appear in the Android share sheet, so content can be shared
 
 This is the mirror image of the outbound direction: `navigator.share` pushes the page's content out to the system. This feature pulls the system's content in.
 
-Turn it on per app under **Special Settings → Basic Toggles** in the [Edit Common Config](/guide/app-actions/edit-common-config/) editor.
+In [Edit Common Config](/guide/app-actions/edit-common-config/), open **Extensions & Network → Special Settings → Links & Downloads → Sharing**. Under **Receive shared content**, select **Image**, **Text & links** or **Both**. Save, rebuild and install the APK to register it in the Android share sheet.
+
+![Receive images, text and links in the exported app](../screenshots/receive.jpg)
 
 ## What the user sees
 

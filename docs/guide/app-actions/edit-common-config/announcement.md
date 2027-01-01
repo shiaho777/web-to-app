@@ -4,6 +4,8 @@ Shows an announcement dialog in the generated app at configurable moments.
 
 **Where:** the **Announcement** card in the [Edit Common Config](/guide/app-actions/edit-common-config/) editor.
 
+![Edit the announcement text and preview the dialog](../../screenshots/announcement.jpg)
+
 ## Options
 
 - **Enable** — turn announcements on (`announcementEnabled`).

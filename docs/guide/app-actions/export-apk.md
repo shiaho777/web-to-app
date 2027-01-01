@@ -7,6 +7,8 @@ Packages a compilable Android Studio project for the app and opens the system sh
 - On the home screen, tap ⋯ on an app card, then **Export source**.
 - On the build page, after a successful build, tap **Export source** on the build summary.
 
+![Android shares the project as a ZIP archive](../screenshots/export.jpg)
+
 ## What is in the zip
 
 Open the folder in Android Studio to sync and build it.

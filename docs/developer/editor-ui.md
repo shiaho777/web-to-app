@@ -63,6 +63,9 @@ WtaSettingCard {
 3. `WtaSettingRow` already registers its title with [WtaSettingReveal](https://github.com/shiaho777/web-to-app/blob/main/app/src/main/java/com/webtoapp/ui/design/WtaSettingReveal.kt). For custom content, attach `Modifier.wtaSettingAnchor(title)` to the target. Use `rememberWtaSettingExpansion` for collapsible ancestors and `wtaSettingChildrenVisible` for controls behind a switch.
 4. Extend `EditorSettingsSearchTest`. Assert the full path for a nested result and check an app type that hides the setting. For a runtime feature, also follow the [export checklist](/developer/config-drift).
 
+![Find Webpage Text Size in the editor](../guide/screenshots/editor-search.jpg)
+![Adjust Webpage Text Size under Page layout](../guide/screenshots/text-size.jpg)
+
 ## Verify the change
 
 Run the focused test from the repository root.

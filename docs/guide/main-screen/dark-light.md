@@ -14,3 +14,5 @@ Changing the system palette updates accents and controls while pages stay white 
 To hide helper text, go to [About → Show descriptions](/guide/more-features/about).
 
 To resize text **inside a website**, open the project’s editor and search for [Webpage Text Size](/guide/app-actions/edit-common-config/advanced-settings). For status bar colors, open [Fullscreen Mode](/guide/app-actions/edit-common-config/fullscreen).
+
+![Change the builder theme, color and font](../screenshots/appearance.jpg)

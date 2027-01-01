@@ -24,6 +24,9 @@ For an ordinary export, inspect `runtime/config.json` inside the extracted folde
 - **Export session** state in `DesktopBuildSession` includes the selected target, a dependency archive per target and current inputs. Invalidate stale results on changes so the share action uses the correct archive.
 - **Local project preferences** have their own lifetime. For example, the builder remembers a saved project's Google client ID in per-project preferences. The client secret stays in the current inputs on the builder but goes into the exported configuration for sign-in. Assume recipients can read client data and keep server credentials out.
 
+![Review settings shared by all platforms](../guide/screenshots/desktop-project.jpg)
+![Check the target and engine before export](../guide/screenshots/desktop-details.jpg)
+
 ## Match the project to a runtime
 
 - **Web, HTML and frontend** projects supply a URL or a local entry. Image, video, gallery and multi-site projects generate desktop content. Follow `DesktopContent.kt` and the [packaged scripts](https://github.com/shiaho777/web-to-app/tree/main/app/src/main/assets/desktop). Desktop splash media accepts images and video. Lottie requires a different selection.

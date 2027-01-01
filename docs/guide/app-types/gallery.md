@@ -15,6 +15,9 @@ The device folder mode has no preset video count or file-size limit. Available s
 
 Use search to filter the current folder by name. Gallery saves progress separately for each video. Select **Continue watching** in the library overview to return to the last video with saved progress.
 
+![Choose a media source and add files](../screenshots/gallery.jpg)
+![Organize imported media in Gallery mode](../screenshots/gallery-content.jpg)
+
 ## Core config
 
 Backed by `GalleryConfig`.
@@ -47,6 +50,8 @@ Backed by `GalleryConfig`.
 
 - **Orientation** (`orientation`).
 - **Background color** (`backgroundColor`).
+
+![Configure gallery layout and playback](../screenshots/gallery-settings.jpg)
 
 ## Notes
 

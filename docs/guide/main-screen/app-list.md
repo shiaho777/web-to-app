@@ -15,6 +15,9 @@ A green dot means all checked sites are online. Yellow means a slow response or 
 
 Web and Multi-Site projects with an HTTP or HTTPS address also offer **Open in browser**.
 
+![My Apps with saved web projects](../../../.github/assets/screenshots/01-home.jpg)
+![Saved projects in grid view](../screenshots/grid.jpg)
+
 ## Sort projects
 
 Tap **Sort** in the bottom bar. During search or selection, look for it at the end of the category row. Choose **Recently updated** (default), **Recently created**, **By name** or **Custom**.
@@ -22,3 +25,5 @@ Tap **Sort** in the bottom bar. During search or selection, look for it at the e
 To save a custom order, clear search and filters, exit selection mode, switch to list view and drag a card up or down. The first drag switches to **Custom**. With a category selected, only visible projects change position. Dragging preserves edit timestamps, so you can switch back to **Recently updated** at any time.
 
 See [About](/guide/more-features/about) to open previews in separate Android tasks.
+
+![Choose a sort order for My Apps](../screenshots/sort.jpg)

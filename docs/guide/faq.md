@@ -36,6 +36,9 @@ It depends on the content. [Web](/guide/app-types/web) opens the live site. [Off
 
 The picker shows Web, Multi-Site, Offline Pack, HTML, Frontend, Media Gallery and Home screen widget by default. Enable [About → Advanced features](/guide/more-features/about) for PHP, WordPress, Node.js, Python and Go. Use Media Gallery for both images and videos. [Compare project types](/guide/app-types/)
 
+![Turn on Advanced features in About](screenshots/advanced.jpg)
+![Server projects after enabling Advanced features](screenshots/servers.jpg)
+
 ## Creating & editing
 
 ### What's the difference between Edit Core Config and Edit Common Config?

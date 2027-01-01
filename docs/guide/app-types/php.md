@@ -6,6 +6,8 @@ Runs a PHP project on an on-device PHP server; the WebView points at the local p
 
 Small PHP apps, admin tools, and demos — including custom PHP frameworks.
 
+![Import PHP files or open a sample project](../screenshots/php.jpg)
+
 ## Runtime
 
 - **Version** — WebToApp downloads [PHP 8.4.16 wta2 for Android arm64](https://github.com/shiaho777/web-to-app-runtimes/releases/tag/php-8.4.16-android-arm64-wta2) on first use. PHP and WordPress projects share this runtime, including the built-in HTTP server, sessions and native uploads.

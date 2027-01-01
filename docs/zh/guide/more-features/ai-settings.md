@@ -2,6 +2,8 @@
 
 配置 [Agent](/zh/guide/more-features/agent)所用的 AI 后端。从 [工具箱 → AI 设置](/zh/guide/main-screen/more) 打开。
 
+![先连接 AI 服务，再添加模型](../screenshots/ai-settings.jpg)
+
 ## 提供商目录
 
 内置目录只保留知名提供商,每类至多三个:

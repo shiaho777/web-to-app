@@ -15,6 +15,8 @@ To prepare a Google Play upload, open **[Toolbox → Google Play](/guide/main-sc
 
 Multi-Site apps do not bundle server runtimes from other projects. If a site references a server project, export uses its URL. Check that another device can reach that address directly.
 
+![Check the selected project before exporting an AAB](../screenshots/play.jpg)
+
 ## Export an AAB
 
 1. Check the selected app's package name, version and signing details. Tap **Change app** to switch projects. You can also start from a project's Build APK screen.

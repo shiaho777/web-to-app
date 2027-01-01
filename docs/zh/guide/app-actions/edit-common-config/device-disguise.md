@@ -4,6 +4,8 @@
 
 **位置:**[编辑通用配置](/zh/guide/app-actions/edit-common-config/)编辑器中的 **设备伪装** 卡片(由 `DeviceDisguiseConfig` 支撑)。
 
+![为项目选择设备类型](../../screenshots/device.jpg)
+
 ## 选项
 
 配置生成应用向网页内容呈现的设备属性(例如型号/厂商及相关标识),使应用报告一个不同的设备档案。

@@ -4,6 +4,8 @@
 
 **位置:**[编辑通用配置](/zh/guide/app-actions/edit-common-config/)编辑器中的 **翻译** 卡片。
 
+![选择目标语言和翻译时机](../../screenshots/translate.jpg)
+
 ## 选项
 
 - **启用** —— 打开翻译叠加层(`translateEnabled`)。

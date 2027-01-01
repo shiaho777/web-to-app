@@ -10,6 +10,11 @@ Tap **Create App** on [My Apps](/guide/main-screen/my-apps). Search for a projec
 | One or more images or videos | [Media Gallery](/guide/app-types/gallery) |
 | Website region, HTML, pictures | [Home screen widget](/guide/app-types/widget) |
 
+![Choose what to build from a URL or local files](../../../.github/assets/screenshots/02-app-types.jpg)
+
 ## Missing an option?
 
 Enable [Toolbox → About → Advanced features](/guide/more-features/about) and reopen **Create App**. This adds [PHP](/guide/app-types/php), [WordPress](/guide/app-types/wordpress), [Node.js](/guide/app-types/nodejs), [Python](/guide/app-types/python), [Go](/guide/app-types/go).
+
+![Turn on Advanced features in About](../screenshots/advanced.jpg)
+![Server projects after enabling Advanced features](../screenshots/servers.jpg)

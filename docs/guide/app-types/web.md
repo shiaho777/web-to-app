@@ -2,6 +2,8 @@
 
 Open a website in an embedded WebView or through an installed browser.
 
+![Enter a name and the full website URL](../../../.github/assets/screenshots/23-web-form.jpg)
+
 ## When to use
 
 Landing pages, tools, dashboards, documentation, and internal systems that already live at a URL.
@@ -49,6 +51,8 @@ See the [Chrome TWA guide](https://developer.chrome.com/docs/android/trusted-web
 - **New-window behavior** — how popups/new windows open (`newWindowBehavior`: same window, external browser, popup window).
 - **Popup blocker** — block popups (`popupBlockerEnabled`).
 - **JS can open windows** — with policy (`javaScriptCanOpenWindows`, `jsOpenWindowsPolicy`).
+
+![Choose a site icon and check the name and URL](../../../.github/assets/screenshots/05-editor-basic.jpg)
 
 ## Notes
 

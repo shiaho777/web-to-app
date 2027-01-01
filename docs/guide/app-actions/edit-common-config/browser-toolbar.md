@@ -2,6 +2,8 @@
 
 Open **Toolbar** in [Edit Common Config](/guide/app-actions/edit-common-config/). The APK and desktop build screens also let you edit these project settings under **Navigation & Interaction**.
 
+![Preview the toolbar and choose its buttons](../../screenshots/toolbar.jpg)
+
 ## Choose a back button position
 
 | Back button position | Effect |

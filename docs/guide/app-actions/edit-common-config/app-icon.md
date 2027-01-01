@@ -14,6 +14,8 @@ The icon shown for your app in the app list and, after export, on the device lau
 
 Tap a thumbnail to choose a different result. An icon you pick yourself or already saved stays in place until you choose another. Switch detection off to remove an automatic suggestion. If no usable icon is found, you can still choose one from the library or keep the default.
 
+![Choose a site icon and check the name and URL](../../../../.github/assets/screenshots/05-editor-basic.jpg)
+
 ## Options
 
 - **Choose an icon** — tap the app icon to open the icon library. Choose a saved icon or tap **Upload image** to select a photo from your device. The uploaded image is saved to the library and selected as the app icon.

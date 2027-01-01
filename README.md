@@ -74,7 +74,9 @@ Use **⋯** on a card for project actions. Tap the briefcase in the top right of
   </tr>
 </table>
 
-These screenshots show WebToApp 3.2.0. To see server projects and Local Build Environment, turn on **Advanced features** in **Toolbox → About**. To show project icons as pictured, turn off **Show list thumbnails** on the same screen.
+These screenshots show WebToApp 3.2.1 on an Android 17 emulator. To match the screenshots, open **Toolbox → Appearance**, select **Light** and choose **Ivory**.
+
+To see server projects and Local Build Environment, turn on **Advanced features** in **Toolbox → About**. To show project icons as pictured, turn off **Show list thumbnails** on the same screen.
 
 <details>
 <summary>See the four steps from building Example Site to opening the installed app</summary>

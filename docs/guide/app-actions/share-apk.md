@@ -8,6 +8,8 @@ Builds the APK, then opens the system share sheet to send it. Tap ⋯ on an app 
 2. On success, it reports the incremental build mode used.
 3. The system share sheet opens with the APK attached, ready to send to any app.
 
+![Share the installable APK](../screenshots/share.jpg)
+
 ## If it fails
 
 A diagnostic report is shown with:

@@ -6,6 +6,9 @@
 打开[快速开始](/zh/guide/getting-started)，用一个能在手机上访问的网址，跟着步骤做出第一个应用。安装 WebToApp 需要 Android 7.0 或更高版本。
 :::
 
+![我的应用中的网页项目](../../../.github/assets/screenshots/zh/01-home.jpg)
+![按网址或本地文件选择创建方式](../../../.github/assets/screenshots/zh/02-app-types.jpg)
+
 ## 手头的项目适合哪种类型？
 
 - **已有网站** · 单个网址选[网页](/zh/guide/app-types/web)。要把多个网站放进标签页或信息流，选[多站点](/zh/guide/app-types/multi-web)。

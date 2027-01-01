@@ -2,6 +2,9 @@
 
 Opens an app's **type-specific** settings — its source and runtime configuration. Tap ⋯ on an app card, then **Edit Core Config**. Each app type has a different core config; every type page documents its own in a detailed **Core config** section.
 
+![Choose Edit Core Config on a gallery project](../screenshots/media-menu.jpg)
+![Configure gallery layout and playback](../screenshots/gallery-settings.jpg)
+
 ## What it edits
 
 The type-specific creation form, reused as an editor. Follow each link to the full, sub-categorized field reference:

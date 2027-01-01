@@ -4,6 +4,8 @@
 
 **位置:**[编辑通用配置](/zh/guide/app-actions/edit-common-config/)编辑器中的 **激活码** 卡片。
 
+![本地激活码和验证方式](../../../../../.github/assets/screenshots/zh/06-editor-activation.jpg)
+
 ## 选项
 
 - **启用** —— 打开激活门控(`activationEnabled`)。

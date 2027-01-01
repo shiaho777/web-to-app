@@ -6,6 +6,8 @@
 
 - [激活码验证](/zh/guide/app-actions/edit-common-config/activation) —— 本地或远程激活码。
 
+![本地激活码和验证方式](../../../../.github/assets/screenshots/zh/06-editor-activation.jpg)
+
 ## 去广告
 
 - [广告拦截](/zh/guide/app-actions/edit-common-config/ad-blocking) —— hosts 规则和订阅(在 [Hosts 拦截](/zh/guide/more-features/hosts-adblock)中管理列表)。
@@ -14,6 +16,8 @@
 
 - [设备伪装](/zh/guide/app-actions/edit-common-config/device-disguise) —— 设备级属性伪造。
 - **浏览器指纹伪装**(50+ 维)和 **内核伪装** —— 在[高级设置](/zh/guide/app-actions/edit-common-config/advanced-settings)中。
+
+![为项目选择设备类型](../screenshots/device.jpg)
 
 ## 加密与加固
 

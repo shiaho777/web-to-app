@@ -24,6 +24,9 @@ Android 构建器在手机上组装 Windows、macOS 和 Linux 应用。用户无
 - **本次导出**由 `DesktopBuildSession` 保存选择的目标、各目标的依赖归档和本次输入。变更输入时旧结果失效，避免分享上次的包。
 - **本机项目偏好**有独立的存储位置。例如已保存项目的 Google 客户端 ID 记录在按项目区分的偏好中。客户端密钥只保留在本次输入中，但会写入需要登录的导出配置。分发前要考虑接收方可以读取客户端数据，不要使用服务端私密凭据。
 
+![检查各平台共用的项目设置](../guide/screenshots/desktop-project.jpg)
+![导出前核对目标平台和内核](../guide/screenshots/desktop-details.jpg)
+
 ## 根据项目找到运行时
 
 - **网页、HTML 和前端**项目提供网址或本地入口。图片、视频、画廊和多站点项目会生成桌面内容。对应实现见 `DesktopContent.kt` 和[随包脚本](https://github.com/shiaho777/web-to-app/tree/main/app/src/main/assets/desktop)。桌面启动画面支持图片和视频，使用 Lottie 的项目需要更换素材。

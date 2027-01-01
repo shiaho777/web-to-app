@@ -14,6 +14,9 @@ WebToApp runs real server runtimes on-device and packages them into an installab
 
 A **Local Build Environment** screen manages toolchains and dependencies for Node, PHP, Python, and Go.
 
+![Install frontend tools in Local Build Environment](../../../.github/assets/screenshots/14-build-environment.jpg)
+![Select runtime components to install](../screenshots/runtimes.jpg)
+
 ## How runtimes are coordinated
 
 - **Port Manager** — coordinates runtime ports across generated apps via broadcast receivers, with conflict handling: reassign, auto-kill, or alert. Runtimes allocate through the Port Manager and clean up on stop.

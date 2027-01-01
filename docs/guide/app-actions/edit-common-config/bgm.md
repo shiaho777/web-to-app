@@ -4,6 +4,8 @@ Plays background music in the generated app, with synced lyrics.
 
 **Where:** the **Background music** card in the [Edit Common Config](/guide/app-actions/edit-common-config/) editor.
 
+![Choose music, playback order and player controls](../../screenshots/bgm.jpg)
+
 ## Options
 
 - **Enable** — turn background music on (`bgmEnabled`).

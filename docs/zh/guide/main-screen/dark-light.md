@@ -12,3 +12,5 @@
 要隐藏功能标题下面的提示，请前往[关于 → 显示说明文字](/zh/guide/more-features/about)。
 
 要调整**网页里的文字大小**，请打开项目编辑器，搜索[网页字体大小](/zh/guide/app-actions/edit-common-config/advanced-settings)。状态栏颜色在[全屏模式](/zh/guide/app-actions/edit-common-config/fullscreen)中设置。
+
+![设置构建器的主题、颜色和字体](../screenshots/appearance.jpg)

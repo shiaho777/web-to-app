@@ -2,6 +2,8 @@
 
 Open **Create App → Media Gallery**. With one file and no folders, choose [Single file](/guide/app-types/media) or [Gallery](/guide/app-types/gallery). Multiple files or folders use Gallery. Existing projects retain their playback mode.
 
+![One image in Single file mode](../screenshots/media.jpg)
+
 ## When to use
 
 Single-image viewers, course media, or looping signage-style video.

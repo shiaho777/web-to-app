@@ -2,6 +2,9 @@
 
 在项目卡片上点 **⋯ → 构建应用**，选择**独立 APK** 或**轻入口 APK**。支持的项目也可切换到[桌面应用](/zh/guide/app-actions/export-desktop)。只提供 APK 的项目仍显示「构建 APK」。
 
+![OpenAI 项目卡片的操作菜单](../../../../.github/assets/screenshots/zh/03-app-actions.jpg)
+![选择独立 APK 并检查应用功能](../../../../.github/assets/screenshots/zh/17-build.jpg)
+
 ## 轻入口 APK
 
 在安装了 WebToApp 的设备上自用，可以选择**轻入口 APK**。需要脱离 WebToApp 运行时，请保留默认的**独立 APK**。
@@ -11,6 +14,8 @@
 3. 多个项目可以开启**批量导出入口**，勾选至少两个项目，导出 ZIP。每个入口使用对应项目的版本设置。解压后分别安装其中的 APK。
 
 换机时请保留入口安装包，另行备份 WebToApp 项目和签名密钥。安装相同发行渠道的 WebToApp 并恢复备份。即使数据库编号变化，入口也能找到原项目。找不到原项目时，可以恢复备份，或在确认入口可信后手动绑定其他项目。复制项目会生成新的身份。覆盖安装更新需要保留原签名密钥。
+
+![设置轻入口 APK 的版本](../screenshots/launcher.jpg)
 
 ## 独立 APK
 
@@ -37,6 +42,9 @@
 **预检** 会先运行,报告阻塞性错误。构建成功后,摘要里可以[导出源码](/zh/guide/app-actions/export-apk),也可以跳到 [AAB 导出](/zh/guide/more-features/google-play)。
 
 这个包已经安装时,**启动** 会出现在 AAB 和主构建/安装按钮之间,页头卡片也会打开同一个包。从系统安装器返回后,这个操作会重新出现。没有桌面图标的包会弹出提示,而不是没有任何反应。
+
+![构建成功后点「安装」](../../../../.github/assets/screenshots/zh/18-success.jpg)
+![在 Android 中确认安装](../../../../.github/assets/screenshots/zh/19-install.jpg)
 
 ## 发生什么
 
@@ -74,3 +82,5 @@ Node.js、PHP、Python 和 Go 服务可从环境变量 `WTA_DATA_DIR` 读取应�
 - **方案** —— V1/V2/V3 独立控制,旧证书自动回退,可自定义 V1 签名者文件名。
 
 产物落在[文件管理](/zh/guide/more-features/file-manager)中。
+
+![选择 APK 签名方案](../screenshots/schemes.jpg)

@@ -6,6 +6,9 @@ Manage the plugins that run inside your generated apps. Open it from [Toolbox �
 
 Built-in plugins, custom HCJ packages, userscripts, and MV3 Chrome extensions — all on one unified surface.
 
+![Find installed and built-in plugins](../../../.github/assets/screenshots/15-plugins.jpg)
+![Community plugins in the Discover tab](../../../.github/assets/screenshots/22-market.jpg)
+
 ## Features
 
 - **List & toggle** — each row has a switch. On means the plugin is enabled. An app that turns plugins on and does not pick its own list runs this enabled set. A picked list on an app still runs only that list. Plugins you add start on. Built-in plugins stay off until you turn them on.

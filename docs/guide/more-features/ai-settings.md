@@ -2,6 +2,8 @@
 
 Configures the AI backend used by [Agent](/guide/more-features/agent). Open it from [Toolbox → AI Settings](/guide/main-screen/more).
 
+![Connect an AI service before adding a model](../screenshots/ai-settings.jpg)
+
 ## Provider catalog
 
 The built-in catalog keeps well-known providers only, at most three per category:

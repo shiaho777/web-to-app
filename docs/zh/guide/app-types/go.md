@@ -6,6 +6,8 @@
 
 Gin/Echo/Fiber 服务、静态文件服务和编译工具。
 
+![选择 Go 项目或展开示例列表](../screenshots/go.jpg)
+
 ## 运行时
 
 - **工具链** —— 官方 Go 1.26.10 Linux arm64(从 `dl.google.com` 下载 `.tar.gz`,国内用 USTC 镜像)。1.26.10 是 1.26 上 GO-2026-6809 的修复。已解压目录的 `VERSION` 更旧时会重新下载。

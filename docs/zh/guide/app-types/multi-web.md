@@ -6,6 +6,9 @@
 
 链接枢纽、门户和应用合集 —— 想把多个站点放在一个屋檐下。
 
+![用名称和网址添加站点](../screenshots/multi.jpg)
+![选择标签页、卡片、侧边栏或信息流](../screenshots/multi-style.jpg)
+
 ## 核心配置
 
 由 `MultiWebConfig` 和一个 `MultiWebSite` 条目列表支撑。

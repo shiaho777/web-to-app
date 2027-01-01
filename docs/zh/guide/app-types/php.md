@@ -6,6 +6,8 @@
 
 小型 PHP 应用、管理工具和演示 —— 包括自定义 PHP 框架。
 
+![导入 PHP 文件或选择示例项目](../screenshots/php.jpg)
+
 ## 运行时
 
 - **版本** —— 首次使用时下载 [PHP 8.4.16 wta2（Android arm64）](https://github.com/shiaho777/web-to-app-runtimes/releases/tag/php-8.4.16-android-arm64-wta2)。PHP 与 WordPress 项目使用同一运行时，支持内置 HTTP 服务器、会话和文件上传。

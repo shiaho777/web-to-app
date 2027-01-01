@@ -11,6 +11,11 @@ WebToApp 生成的应用依然可扩展。三种插件共用同一个管理界�
 
 HCJ（HTML+CSS+JS）是原生格式——可以理解为带真实 UI 能力的油猴脚本升级版。
 
+先在[管理插件](/zh/guide/more-features/extension-modules)里安装和启用插件，再到项目的[插件设置](/zh/guide/app-actions/edit-common-config/extension-modules)里点 **添加插件**，选择要运行的插件。留空时，项目会使用全局已启用的插件。
+
+![查看已安装和内置的插件](../../../.github/assets/screenshots/zh/15-plugins.jpg)
+![选择在当前项目中运行的插件](../guide/screenshots/plugins.jpg)
+
 ## 注入机制
 
 脚本类插件按配置的**运行时机**注入：

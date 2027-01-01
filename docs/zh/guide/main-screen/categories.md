@@ -8,3 +8,6 @@
 - 要移动某个项目，点卡片上的 **⋯ → [移动到分类](/zh/guide/app-actions/move-to-category)**。
 
 分类只用于整理项目，不影响导出的应用。
+
+![填写分类名称，选择图标](../screenshots/category.jpg)
+![把示例网站移到「阅读」分类](../screenshots/move.jpg)

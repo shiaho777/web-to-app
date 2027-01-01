@@ -4,6 +4,8 @@ Gate the generated app behind activation codes, so it runs only after a valid co
 
 **Where:** the **Activation code** card in the [Edit Common Config](/guide/app-actions/edit-common-config/) editor.
 
+![Local activation codes and verification options](../../../../.github/assets/screenshots/06-editor-activation.jpg)
+
 ## Options
 
 - **Enable** — turn activation gating on (`activationEnabled`).

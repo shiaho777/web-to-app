@@ -6,6 +6,8 @@ Runs a WordPress site on-device over local PHP + SQLite — a portable CMS in an
 
 Portable sites, theme/plugin demos, and content packages you want to ship as an app.
 
+![Create a site or import a WordPress ZIP](../screenshots/wordpress.jpg)
+
 ## Runtime
 
 - **Stack** — WordPress 7.x over the on-device [PHP](/guide/app-types/php) runtime, with SQLite via `sqlite-database-integration` (no MySQL server needed).

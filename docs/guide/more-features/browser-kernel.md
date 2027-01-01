@@ -2,6 +2,8 @@
 
 Manage the browser engines available to your apps. Open it from [Toolbox → Browser Kernel](/guide/main-screen/more).
 
+![Compare the system WebView and GeckoView](../screenshots/kernel.jpg)
+
 ## Features
 
 - **Current WebView info** — inspect the system WebView version on this device.

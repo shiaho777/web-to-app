@@ -2,6 +2,8 @@
 
 App information and data tools. Open it from [Toolbox → About](/guide/main-screen/more).
 
+![Check the installed version and open diagnostics](../../../.github/assets/screenshots/16-about.jpg)
+
 ## Features
 
 - **About** — version, current language, and project links.
@@ -21,6 +23,8 @@ These switches live only in the builder. Generated APKs do not read them.
 - **Separate WebApp tasks** — off by default. When on, home preview opens each WebApp in its own recents entry so several can stay open. That is another recents entry, not another process, and it uses more memory. Opening the same preview again brings that card forward. Turning the switch off closes those preview tasks. Desktop shortcuts always open in their own task, and Back returns to the launcher. Turning this switch off leaves shortcut tasks alone. A shortcut pinned by a much older build can still open a new card each time; create it again.
 - **Advanced features** is off by default. Enable it to add five server project types to [Create App](/guide/main-screen/create-app), plus Local Build Environment, Runtime Manager and Port Manager to the [Toolbox](/guide/main-screen/more). Existing advanced projects remain editable when disabled. Enable the switch again to preview or export them.
 - **Local MCP** is off by default. Enable it to give external clients access to the builder’s base tools. Long-press the address or token to copy it. **Copy config** copies `mcp.json` and **Rotate token** invalidates the old token. See [Agent](/guide/more-features/agent#local-mcp) for connection steps.
+
+![Turn on Advanced features in About](../screenshots/advanced.jpg)
 
 ## Notes
 

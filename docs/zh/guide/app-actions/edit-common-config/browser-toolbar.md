@@ -2,6 +2,8 @@
 
 在[编辑通用配置](/zh/guide/app-actions/edit-common-config/)中打开 **工具栏**。在构建 APK 或导出桌面应用时，也可以展开 **导航与交互** 修改同一份项目设置。
 
+![预览工具栏并选择按钮](../../screenshots/toolbar.jpg)
+
 ## 选择返回按钮的位置
 
 | 返回按钮位置 | 效果 |

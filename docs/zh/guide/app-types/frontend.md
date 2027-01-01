@@ -2,6 +2,8 @@
 
 在 **创建应用 → 前端** 中导入 React、Vue 或 Vite 等项目。以 Vite 为例，前端构建把源码生成 `dist/` 里的网页文件，随后 WebToApp 把这些文件打进 APK。
 
+![导入前端产物或试用示例项目](../screenshots/frontend.jpg)
+
 ## 已经有 dist 目录
 
 1. 打开 `dist/`，确认里面有 `index.html`，并保留脚本、样式和图片的相对路径。典型目录如下。
@@ -17,6 +19,13 @@
 2. 点 **选择项目文件夹**，选择整个 `dist/`。也可以导入包含这些文件的 ZIP。选择完整项目时，WebToApp 会查找含 `index.html` 的 `dist/`、`build/`、`out/`、`.output/public/` 或 `public/`。
 3. 核对识别结果和应用名称，点 **导入项目**。回到「我的应用」，点卡片预览，检查首页、图片和页面跳转。
 4. 点 **卡片 ⋯ → [构建应用](/zh/guide/app-actions/build-apk)**。如果需要离线使用，安装后断网再试一次。远程 API 和 CDN 资源仍需联网。
+
+### 用内置示例试一次
+
+展开 **示例项目**，选择 **JSON 工具**。检查识别出的框架是 Vite、输出目录是 `dist`，再点 **导入项目**。回到「我的应用」，打开 **JSON 工具**，点 **压缩** 或 **格式化** 就能看到示例文本变化。
+
+![检查 Vite 项目和 dist 输出目录](../screenshots/sample-json.jpg)
+![预览导入后的「JSON 工具」](../screenshots/sample-preview.jpg)
 
 ## 只有源码
 

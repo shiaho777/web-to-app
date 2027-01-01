@@ -4,6 +4,8 @@ Locks or constrains the app's screen orientation.
 
 **Where:** the **Screen orientation** card in the [Edit Common Config](/guide/app-actions/edit-common-config/) editor.
 
+![Choose a fixed orientation or follow the sensor](../../screenshots/orientation.jpg)
+
 ## Options
 
 - **Landscape mode** — quick toggle to force landscape (`landscapeMode`).

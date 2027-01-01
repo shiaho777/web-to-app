@@ -8,6 +8,8 @@ Search for `dark`. Choose **Dark mode** under **WebToApp settings** to change th
 
 If several projects support the setting, select one by name. A single compatible project opens directly. The [editor](/guide/app-actions/edit-common-config/) expands the relevant groups and highlights the control. You decide whether to change it. For example, projects using Custom Tabs or TWA are excluded from embedded WebView settings.
 
+![Search for dark mode across settings and plugins](../screenshots/search.jpg)
+
 ## Search only your apps
 
 Choose **Apps** to use the regular list or grid. Search matches names, URLs, categories, app types and enabled features. Every word separated by spaces must match, even if the words appear in different fields. Chinese names also support pinyin and initials.

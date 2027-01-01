@@ -6,6 +6,8 @@ Packages local HTML into the APK and serves it from local files — no remote UR
 
 Static builds and offline web apps where you already have the HTML/CSS/JS files.
 
+![Select files, a ZIP archive or a folder](../screenshots/html.jpg)
+
 ## Update a project or recover an earlier version
 
 1. On the home screen, open **Edit Core Config** for the HTML project. Under **Update project**, choose **ZIP Import** or **Folder Import**. Save or discard manual file edits first.

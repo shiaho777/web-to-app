@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitepress'
 
 const base = process.env.DOCS_BASE || '/web-to-app/'
@@ -538,6 +539,31 @@ function themeConfig(lang: Lang, prefix: string) {
 
 export default defineConfig({
   title: 'WebToApp',
+  vue: { template: { transformAssetUrls: { base: null } } },
+  vite: {
+    server: {
+      fs: {
+        allow: ['../', '../../.github/assets/screenshots/'].map(path => fileURLToPath(new URL(path, import.meta.url)))
+      }
+    }
+  },
+  markdown: {
+    config(md) {
+      const renderImage = md.renderer.rules.image!
+      md.renderer.rules.image = (tokens, index, options, env, renderer) => {
+        const token = tokens[index]
+        if (!token.attrGet('src')?.split('/').includes('screenshots')) {
+          return renderImage(tokens, index, options, env, renderer)
+        }
+        token.attrSet('width', '1080')
+        token.attrSet('height', '2400')
+        token.attrSet('loading', 'lazy')
+        token.attrSet('decoding', 'async')
+        const image = renderImage(tokens, index, options, env, renderer)
+        return `<GuideShot caption="${md.utils.escapeHtml(token.content)}">${image}</GuideShot>`
+      }
+    }
+  },
   sitemap: { hostname: siteUrl },
   transformHead({ pageData, title, description }) {
     if (pageData.isNotFound) return [['meta', { name: 'robots', content: 'noindex' }]]

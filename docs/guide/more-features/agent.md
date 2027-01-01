@@ -2,6 +2,9 @@
 
 A tool-calling assistant inside the app that can operate the entire WebToApp surface. Open it from [Toolbox → Agent](/guide/main-screen/more).
 
+![Start a task or reopen a recent Agent session](../../../.github/assets/screenshots/12-agent.jpg)
+![ListApps finds the saved project. Replies use a local demo script.](../../../.github/assets/screenshots/13-agent-chat.jpg)
+
 ## What it can do
 
 Beyond generating web apps, plugins, userscripts, MV3 Chrome extensions, and local runtime projects, the Agent can directly perform actions across the app:

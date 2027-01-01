@@ -6,6 +6,8 @@ Builds and runs a Go project on-device; the WebView points at the local port.
 
 Gin/Echo/Fiber services, static file serving, and compiled tools.
 
+![Select a Go project or open the samples](../screenshots/go.jpg)
+
 ## Runtime
 
 - **Toolchain** — official Go 1.26.10 Linux arm64 (`.tar.gz` from `dl.google.com`, USTC mirror for CN). 1.26.10 is the 1.26 fix for GO-2026-6809. An extracted tree whose `VERSION` is older is downloaded again.

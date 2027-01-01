@@ -6,6 +6,8 @@
 
 Express/Fastify/Koa 应用、API 和服务端演示。
 
+![选择包含 package.json 的目录](../screenshots/nodejs.jpg)
+
 ## 运行时
 
 - **版本** —— Node.js 18.20.x，Android 构建带完整 ICU。`\p{ID_Start}` 这类 Unicode 属性转义（当前 `path-to-regexp` / Express 5 会用到）可以编译。精简 ICU 的构建会在启动时直接拒绝。

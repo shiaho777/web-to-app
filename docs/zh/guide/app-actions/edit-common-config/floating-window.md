@@ -4,6 +4,8 @@
 
 **位置:**[编辑通用配置](/zh/guide/app-actions/edit-common-config/)编辑器中的 **悬浮小窗** 卡片。
 
+![调整悬浮小窗的宽度和高度](../../../../../.github/assets/screenshots/zh/08-editor-floating.jpg)
+
 ## 选项
 
 - **启用** —— 打开浮窗模式(`floatingWindowConfig.enabled`)。

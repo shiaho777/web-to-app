@@ -4,6 +4,8 @@ Compatibility polyfills, bridges, and other specialized toggles. This card colle
 
 **Where:** the **Special settings** card in the [Edit Common Config](/guide/app-actions/edit-common-config/) editor.
 
+![Find browsing, playback, bridge and sharing controls](../../screenshots/special.jpg)
+
 ## System autofill
 
 Turn on **System autofill** under **Browsing** to let the Android autofill service offer sign-in suggestions in the system WebView on Android 8 and later. The setting defaults to off for each app. Previews and home screen shortcuts use the saved setting. Rebuild an exported APK to apply a change.
@@ -41,6 +43,8 @@ The page and form destination must share an HTTPS origin with a valid certificat
 ## Smart notifications
 
 Turn on **Smart notifications**, export the app again and allow notifications when prompted. Most sites need no server settings. The app handles web notifications and explicitly marked notification messages from same-host WebSocket connections. New projects start with this feature off.
+
+![Configure notification alerts and delivery](../../screenshots/notifications.jpg)
 
 The common editor, APK builder and desktop builder share the project's notification settings. With JavaScript and **NativeBridge Interface** enabled, you can allow pages to schedule notifications and separately allow ongoing notifications and background control. The second permission lets a page start or stop a background service on demand. Use the background activity setting for automatic startup.
 
@@ -141,6 +145,8 @@ Local HTML and websites you control can call `window.WebToAppNotifications?.show
 - **Keep playing in background** — audio that is already playing continues after you leave, and the notification can pause it. The picture stops until you come back (`backgroundMediaPlayback`, off by default; turning it on also turns on the media session).
 - **Share from the page** — the page hands text and files to the system share sheet, and the user picks the target app (`enableShareBridge`, on by default). A caption can go with the files. Documents use the same MIME types as the file chooser.
 - **Zoom polyfill** — `enableZoomPolyfill`.
+
+![Review the device capabilities exposed to the page](../../screenshots/bridge.jpg)
 
 ## Media & content
 

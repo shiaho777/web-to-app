@@ -4,6 +4,8 @@
 
 **位置:**[编辑通用配置](/zh/guide/app-actions/edit-common-config/)编辑器中的 **自定义DNS** 卡片。
 
+![选择 DNS 服务和 DoH 模式](../../screenshots/dns.jpg)
+
 ## 选项
 
 - **DNS 模式**(`dnsMode`)—— `SYSTEM`(默认)或 DoH 提供商 / 自定义端点。

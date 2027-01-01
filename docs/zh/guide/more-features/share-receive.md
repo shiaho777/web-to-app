@@ -4,7 +4,9 @@
 
 这是"出向"的镜像：`navigator.share` 把页面内容推给系统，而这个功能把系统内容拉进页面。
 
-在[编辑通用配置](/zh/guide/app-actions/edit-common-config/)编辑器的**特殊设置 → 基础开关**中按 App 开启。
+打开项目的[编辑通用配置](/zh/guide/app-actions/edit-common-config/)，进入 **扩展网络 → 特殊设置 → 链接与下载 → 分享**。把 **接收分享内容** 设为 **图片**、**文本和链接** 或 **两者都收**。保存后重新构建并安装 APK，应用才会出现在系统分享面板中。
+
+![让导出的应用接收图片、文字和链接](../screenshots/receive.jpg)
 
 ## 用户看到的
 

@@ -63,6 +63,9 @@ WtaSettingCard {
 3. `WtaSettingRow` 会自动向 [WtaSettingReveal](https://github.com/shiaho777/web-to-app/blob/main/app/src/main/java/com/webtoapp/ui/design/WtaSettingReveal.kt) 登记标题。自定义控件用 `Modifier.wtaSettingAnchor(title)` 标记目标。上层折叠项用 `rememberWtaSettingExpansion`，受开关控制的子项用 `wtaSettingChildrenVisible`。
 4. 在 `EditorSettingsSearchTest` 中验证嵌套结果的完整路径，并检查会隐藏该设置的应用类型。影响导出应用的功能还要完成[导出检查](/zh/developer/config-drift)。
 
+![在编辑器中搜索「网页字体大小」](../guide/screenshots/editor-search.jpg)
+![在网页布局里调整网页字体大小](../guide/screenshots/text-size.jpg)
+
 ## 验证改动
 
 在仓库根目录运行搜索测试。

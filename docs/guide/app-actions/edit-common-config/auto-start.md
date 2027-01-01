@@ -4,6 +4,8 @@ Lets the generated app start automatically (for example on device boot) or on a 
 
 **Where:** the **Auto-start** card in the [Edit Common Config](/guide/app-actions/edit-common-config/) editor (backed by `AutoStartConfig`).
 
+![Choose startup on boot or a schedule](../../screenshots/autostart.jpg)
+
 ## Options
 
 - **Boot auto-start** — launch the app when the device boots.

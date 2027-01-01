@@ -2,6 +2,9 @@
 
 应用内的工具调用型助手,可操控 WebToApp 的全部功能。从 [工具箱 → Agent](/zh/guide/main-screen/more) 打开。
 
+![新建任务或打开最近的 Agent 会话](../../../../.github/assets/screenshots/zh/12-agent.jpg)
+![ListApps 实际查到了已保存项目。回复由本地演示脚本提供。](../../../../.github/assets/screenshots/zh/13-agent-chat.jpg)
+
 ## 能做什么
 
 除了生成网页应用、插件、油猴脚本、MV3 Chrome 扩展和本地运行时项目之外,Agent 还能直接执行应用内的各种操作:

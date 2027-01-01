@@ -2,6 +2,8 @@
 
 A hosts-rule ad blocker with cosmetic filtering. Open it from [Toolbox → Hosts Blocking](/guide/main-screen/more).
 
+![Choose filter lists or import a source](../screenshots/hosts.jpg)
+
 ## Features
 
 - **Active rules count** — see how many blocking rules are loaded.

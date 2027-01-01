@@ -2,6 +2,8 @@
 
 带 cosmetic 过滤的 hosts 规则去广告器。从 [工具箱 → Hosts 拦截](/zh/guide/main-screen/more) 打开。
 
+![选择过滤规则源或自行导入](../screenshots/hosts.jpg)
+
 ## 功能
 
 - **生效规则数** —— 查看已加载的拦截规则数量。

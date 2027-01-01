@@ -6,6 +6,8 @@ A thematic index of the networking capabilities. Each is configured by a card in
 
 - [Custom DNS](/guide/app-actions/edit-common-config/custom-dns) — DNS mode, DoH providers, custom endpoints.
 
+![Select a DNS provider and DoH mode](../screenshots/dns.jpg)
+
 ## Proxies, TLS & CORS
 
 These live under [Advanced Settings](/guide/app-actions/edit-common-config/advanced-settings):
@@ -17,6 +19,9 @@ These live under [Advanced Settings](/guide/app-actions/edit-common-config/advan
 - **Hosts mappings** — host → IP overrides.
 
 If a page opens but images, scripts or styles from another domain are missing, update WebToApp and retry the page in preview. With custom DNS, Hosts mappings or SOCKS5, System WebView tracks resource hosts for each active tab. For standalone apps, rebuild and reinstall the APK to apply the fix.
+
+![Choose a fixed proxy or a PAC script](../screenshots/proxy.jpg)
+![Client certificate authentication under Network Trust](../screenshots/cert.jpg)
 
 ## Failover
 

@@ -4,6 +4,8 @@
 
 **位置:**[编辑通用配置](/zh/guide/app-actions/edit-common-config/)编辑器中的 **公告** 卡片。
 
+![编辑公告内容并预览弹窗](../../screenshots/announcement.jpg)
+
 ## 选项
 
 - **启用** —— 打开公告(`announcementEnabled`)。

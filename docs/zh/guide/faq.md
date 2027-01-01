@@ -36,6 +36,9 @@ outline: [2, 3]
 
 默认能看到网页、多站点、离线包、HTML、前端、媒体画廊和桌面小组件。打开[关于 → 高级功能](/zh/guide/more-features/about)后，还能创建 PHP、WordPress、Node.js、Python 和 Go 项目。图片和视频都从「媒体画廊」进入。[按内容选择类型](/zh/guide/app-types/)
 
+![在「关于」里打开高级功能](screenshots/advanced.jpg)
+![开启高级功能后的服务端项目列表](screenshots/servers.jpg)
+
 ## 创建与编辑
 
 ### 编辑核心配置和编辑通用配置有什么区别？

@@ -7,6 +7,8 @@ Place keys, sticks and a touchpad over an embedded page. Use them for keyboard s
 3. Tap **+** to add a control. Drag it to move it, or tap it to change bindings, label, size, color, shape and opacity. Portrait and landscape store separate positions. Tap the vertical arrows to move the toolbar out of your way.
 4. Tap the checkmark and save the project. In preview or in the exported app, use the sliders button at the top right to switch layouts, open the keyboard, hide controls or edit directly over the page.
 
+![Choose a gamepad layout and edit its controls](../../screenshots/controller.jpg)
+
 ## Map inputs
 
 - **Keys** support hold, rapid fire and toggle hold. For a shortcut, select the modifier first, turn on **Ctrl + …** and add the remaining keys. For example, select left Shift and add W. You can use a symbol or emoji as a label.

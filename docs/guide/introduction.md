@@ -6,6 +6,9 @@ Start with a URL, local files or a server project. Preview it on Android, then b
 Follow [Getting started](/guide/getting-started) with a website you can open on your phone. You need Android 7.0 or later to run the builder.
 :::
 
+![My Apps with saved web projects](../../.github/assets/screenshots/01-home.jpg)
+![Choose what to build from a URL or local files](../../.github/assets/screenshots/02-app-types.jpg)
+
 ## Start with what you have
 
 - **One website** · Choose [Web](/guide/app-types/web) to open a URL. To group several sites in tabs or a feed, choose [Multi-Site](/guide/app-types/multi-web).

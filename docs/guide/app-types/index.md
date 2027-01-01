@@ -2,6 +2,8 @@
 
 Open **[My Apps](/guide/main-screen/my-apps) → Create App**. The picker groups options by source. If you're unsure where to start, try searching for a filename such as `index.html`, `photo.jpg` or `main.py`. For server projects, enable [Advanced features](/guide/more-features/about) first.
 
+![Choose what to build from a URL or local files](../../../.github/assets/screenshots/02-app-types.jpg)
+
 ## From a URL
 
 | What should the app show? | Choose |
@@ -38,6 +40,9 @@ Open **Toolbox → About → Advanced features** in the top bar, then return to 
 | Gin, Echo, Fiber | [Go](/guide/app-types/go) | Go module, target architecture and static files |
 
 You can distribute these projects as standalone APKs. They cannot export a [Google Play AAB](/guide/more-features/google-play). If your backend is already hosted and the phone only needs to open its URL, choose **Web**.
+
+![Turn on Advanced features in About](../screenshots/advanced.jpg)
+![Server projects after enabling Advanced features](../screenshots/servers.jpg)
 
 ## Edit a saved project
 

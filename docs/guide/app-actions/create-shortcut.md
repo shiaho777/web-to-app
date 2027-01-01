@@ -7,6 +7,8 @@ Adds a launcher shortcut to the generated app on your home screen. Tap ⋯ on an
 - WebToApp requests the launcher to pin a shortcut for the app.
 - On success, a confirmation appears and the shortcut is on your home screen.
 
+![Confirm placement on the Android home screen](../screenshots/shortcut.jpg)
+
 ## Possible outcomes
 
 | Result | Meaning |

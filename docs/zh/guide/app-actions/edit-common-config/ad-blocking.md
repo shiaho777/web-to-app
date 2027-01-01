@@ -4,6 +4,8 @@
 
 **位置:**[编辑通用配置](/zh/guide/app-actions/edit-common-config/)编辑器中的 **广告拦截** 卡片。
 
+![添加过滤规则源或填写拦截规则](../../../../../.github/assets/screenshots/zh/10-editor-more.jpg)
+
 ## 选项
 
 - **启用** —— 打开去广告(`adBlockEnabled`)。

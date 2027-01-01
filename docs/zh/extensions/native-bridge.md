@@ -2,9 +2,11 @@
 
 `window.NativeBridge` 是网页调用 Android 能力的桥，不是未公开的私有接口。按应用打开后，在系统 WebView 里直接调用下面的方法。预览和导出的 APK 用的是同一套。
 
-**位置：** 编辑器 → **特殊设置** → **原生桥**（`enableNativeBridge`）。新建应用默认打开。每一项能力还有自己的开关，在 `nativeBridgeCapabilities` 里。开关关掉时，对应方法直接返回，不执行。
+在编辑器中打开 **扩展网络 → 特殊设置 → 系统桥接 → 设备能力**。新项目默认打开 **NativeBridge 接口**（`enableNativeBridge`）。各项能力由 `nativeBridgeCapabilities` 单独控制。关闭某项能力后，对应方法会直接返回。
 
 GeckoView 没有这个对象。那种内核只保留 CORS 绕过 / 私有网络的 `httpRequest`。剪贴板、震动、分享和文件夹都要系统 WebView。
+
+![检查网页可用的设备能力](../guide/screenshots/bridge.jpg)
 
 ## 调用方式
 

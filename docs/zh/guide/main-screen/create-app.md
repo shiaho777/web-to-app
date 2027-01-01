@@ -10,6 +10,11 @@
 | 单个或多个图片、视频 | [媒体画廊](/zh/guide/app-types/gallery) |
 | 网页选区、HTML、图片 | [桌面小组件](/zh/guide/app-types/widget) |
 
+![按网址或本地文件选择创建方式](../../../../.github/assets/screenshots/zh/02-app-types.jpg)
+
 ## 找不到需要的类型？
 
 打开[工具箱 → 关于 → 高级功能](/zh/guide/more-features/about)，再点**创建应用**。面板会增加 [PHP](/zh/guide/app-types/php)、[WordPress](/zh/guide/app-types/wordpress)、[Node.js](/zh/guide/app-types/nodejs)、[Python](/zh/guide/app-types/python)、[Go](/zh/guide/app-types/go)。
+
+![在「关于」里打开高级功能](../screenshots/advanced.jpg)
+![开启高级功能后的服务端项目列表](../screenshots/servers.jpg)

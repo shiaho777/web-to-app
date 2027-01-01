@@ -4,6 +4,8 @@
 
 **位置:**[编辑通用配置](/zh/guide/app-actions/edit-common-config/)编辑器中的 **屏幕方向** 卡片。
 
+![固定屏幕方向或跟随传感器](../../screenshots/orientation.jpg)
+
 ## 选项
 
 - **横屏模式** —— 快速切换强制横屏(`landscapeMode`)。

@@ -6,6 +6,8 @@
 
 - [自定义DNS](/zh/guide/app-actions/edit-common-config/custom-dns) —— DNS 模式、DoH 提供商、自定义端点。
 
+![选择 DNS 服务和 DoH 模式](../screenshots/dns.jpg)
+
 ## 代理、TLS 与 CORS
 
 这些在[高级设置](/zh/guide/app-actions/edit-common-config/advanced-settings)中:
@@ -17,6 +19,9 @@
 - **Hosts 映射** —— host → IP 覆盖。
 
 如果网页能打开，但其他域名下的图片、脚本或样式没有加载，请先更新 WebToApp 并重新预览。使用自定义 DNS、Hosts 映射或 SOCKS5 时，系统 WebView 会分别记录各个活动标签页请求的资源域名。独立应用需要重新打包并覆盖安装才能应用此修复。
+
+![选择固定代理或 PAC 脚本](../screenshots/proxy.jpg)
+![网络信任里的客户端证书认证](../screenshots/cert.jpg)
 
 ## 故障转移
 

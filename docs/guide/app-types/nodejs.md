@@ -6,6 +6,8 @@ Runs a Node.js project in a dedicated on-device Node server; the WebView points 
 
 Express/Fastify/Koa apps, APIs, and server-side demos.
 
+![Select the folder containing package.json](../screenshots/nodejs.jpg)
+
 ## Runtime
 
 - **Version** — Node.js 18.20.x, Android build with full ICU. Unicode property escapes such as `\p{ID_Start}` (used by current `path-to-regexp` / Express 5) compile. A small-ICU build rejects them at startup.

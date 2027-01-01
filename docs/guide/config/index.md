@@ -6,6 +6,9 @@ The per-app options are configured in [Edit Common Config](/guide/app-actions/ed
 
 See the full card-by-card list in [Edit Common Config](/guide/app-actions/edit-common-config/).
 
+![Advanced settings grouped by browser feature](../../../.github/assets/screenshots/11-editor-advanced.jpg)
+![Expand the APK export settings](../screenshots/apk.jpg)
+
 ## By theme
 
 - [Network & Anti-Censorship](/guide/config/network) — DNS, proxies, TLS fingerprint, CORS, failover.

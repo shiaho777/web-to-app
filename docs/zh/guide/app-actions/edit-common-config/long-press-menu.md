@@ -4,6 +4,8 @@
 
 **位置:**[编辑通用配置](/zh/guide/app-actions/edit-common-config/)编辑器中的 **长按菜单** 卡片。
 
+![选择长按菜单样式并预览操作](../../screenshots/long.jpg)
+
 ## 选项
 
 - **样式**(`longPressMenuStyle`):

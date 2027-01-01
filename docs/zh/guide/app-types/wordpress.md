@@ -6,6 +6,8 @@
 
 便携站点、主题/插件演示,以及想作为应用发布的内容打包。
 
+![新建站点或导入 WordPress 压缩包](../screenshots/wordpress.jpg)
+
 ## 运行时
 
 - **技术栈** —— WordPress 7.x,基于设备端 [PHP](/zh/guide/app-types/php) 运行时,用 `sqlite-database-integration` 的 SQLite(无需 MySQL 服务器)。

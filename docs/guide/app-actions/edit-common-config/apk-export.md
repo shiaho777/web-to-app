@@ -4,6 +4,8 @@ Packaging and identity settings for the generated APK. This is the export drawer
 
 **Where:** the **APK export config** drawer in the [Edit Common Config](/guide/app-actions/edit-common-config/) editor (backed by `ApkExportConfig`).
 
+![Expand the APK export settings](../../screenshots/apk.jpg)
+
 ## Identity
 
 - **Custom package name** — the APK's application id (validated against a package-name pattern).
@@ -13,10 +15,14 @@ Packaging and identity settings for the generated APK. This is the export drawer
 - **Override minSdk** — raise `minSdkVersion` above the shell template's 23 (choices 23/24/26/28/31/33/34/35/36, never above the current targetSdk). Off keeps 23. The packed runtime is compiled for API 23, so the floor cannot go lower.
 - **Override targetSdk** — pin a different `targetSdkVersion` for the generated APK (choices 28/31/33/34/35/36); off keeps the shell template's 35. Server-runtime types stay pinned at 28. For Play distribution the AAB export still forces the Play-required level.
 
+![Set the package name and version](../../screenshots/identity.jpg)
+
 ## Signing
 
 - **Keystore** — create/import/manage the signing key (PKCS12/PFX/JKS/BKS).
 - **Signature schemes** — V1/V2/V3 independently, with legacy auto-fallback and a custom V1 signer filename.
+
+![Choose APK signing schemes](../../screenshots/schemes.jpg)
 
 ## Runtime permissions
 
@@ -29,6 +35,8 @@ This list is the official set a **third-party app can declare and request**, fro
 - **Installed app list** (`QUERY_ALL_PACKAGES`) is off by default. It is written into the generated APK only when checked, and Play may reject it. The GitHub host flavor already declares it for the builder; that does not apply to generated APKs.
 - SMS, call log, outgoing-call processing, all-files access, usage access, unknown-app install, and exact alarms are each their own row and marked Play-restricted. Turning one on writes it into the manifest. Dangerous permissions prompt on first launch. Page JS has no matching API.
 - Bluetooth no longer pulls in nearby Wi-Fi devices. Reading images no longer pulls in user-selected photos and videos. Those are separate rows. Background location is its own row; turning it on also turns on approximate and precise location.
+
+![Review enabled Android permissions](../../screenshots/permissions.jpg)
 
 ## File provider
 
@@ -60,6 +68,8 @@ This applies only to generated APKs, not the builder host. Export writes `com.ob
 - Enable **Trust User-installed CA** to preview HTTPS sites signed by a CA installed in Android. System WebView keeps separate cookies and browsing data for each trust policy. Reopening a project with the same policy retains its login. Anti-capture takes precedence over user CA trust. Older devices may need an Android System WebView update.
 
 - **Client Certificate Authentication (mTLS)** — when a server requests a client certificate, the generated app opens Android's system certificate picker and uses the selected device-installed identity. This is separate from trusting a server CA. The selected identity is reused for later connections to the same server.
+
+![Client certificate authentication under Network Trust](../../screenshots/cert.jpg)
 
 ### Cleartext traffic policy
 

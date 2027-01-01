@@ -4,6 +4,8 @@ Prevents the screen from turning off while the app runs, with optional timeout a
 
 **Where:** the **Keep screen on** card in the [Edit Common Config](/guide/app-actions/edit-common-config/) editor.
 
+![Keep the screen on and set brightness](../../screenshots/screen.jpg)
+
 ## Options
 
 - **Screen-awake mode** (`screenAwakeMode`):

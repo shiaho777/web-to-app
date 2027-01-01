@@ -4,6 +4,8 @@ A broad set of browser behavior toggles. This card collects the advanced `WebVie
 
 **Where:** the **Advanced settings** card in the [Edit Common Config](/guide/app-actions/edit-common-config/) editor.
 
+![Advanced settings grouped by browser feature](../../../../.github/assets/screenshots/11-editor-advanced.jpg)
+
 ## User agent & rendering
 
 - **User agent** — the first block of this card. System default, a desktop flavor, or a custom string (`userAgentMode`, `customUserAgent`). Export writes this choice. The HTTP `User-Agent` and `Sec-CH-UA*` stay a pair, including architecture and model. Choosing Custom clears a leftover kernel flavor and turns kernel disguise off, so the typed string is the identity. A desktop flavor also turns desktop mode on.
@@ -24,6 +26,8 @@ Choose one option under **Engine & Display → Page layout**. The common editor,
 Choosing a viewport clears fixed zoom. Choosing zoom clears the fixed width. Resetting zoom to 100% restores Standard. If an older project specifies both, a non-default zoom takes priority. Desktop mode in the browser identity settings still controls the user agent sent to the site.
 
 **Allow manual zoom** controls zoom gestures or shortcuts after launch. **Webpage Text Size** adjusts text independently from 50% to 200% in 5% steps. Neither setting changes the layout choice.
+
+![Adjust Webpage Text Size under Page layout](../../screenshots/text-size.jpg)
 
 Windows, macOS and Linux recalculate fixed-width zoom when the window changes width. The scale stays between 25% and 500%, so very narrow or very wide windows may miss the target width. Canvas fitting and desktop text sizing require JavaScript. Android also uses JavaScript for custom viewport widths and GeckoView initial zoom.
 
@@ -62,6 +66,8 @@ With JavaScript off, Run JavaScript uses Go back in history. **Back Navigation S
   - **Custom folder** access is granted separately to each installed app. If prompted on the first download or after losing access, pick a folder and allow access. The app remembers it after a successful save. **Save as** and **Save to Downloads just this once** (Android 10 and later) apply only to the current file. Cancelling leaves no private copy.
 - **Open the installer after downloading an APK** — turn this on under **Navigation & Interaction** and rebuild the app. When an APK download finishes in the foreground, Android asks you to confirm installation. If you leave the app, tap **Install** in the completion notification. Android may ask you to allow installs from this source the first time.
 
+![Choose where to save website downloads](../../screenshots/downloads.jpg)
+
 ## Networking & privacy
 
 - **Proxy** — static HTTP/HTTPS/SOCKS5 or PAC, with auth and bypass rules (`proxyMode`, `proxyHost`, `pacUrl`, …).
@@ -72,6 +78,8 @@ With JavaScript off, Run JavaScript uses Go back in history. **Back Navigation S
 - **Hosts mappings** — host → IP overrides (`hostsMappingEnabled`, `hostsMappings`).
 - **Cookies** — third-party cookies and persistence (`acceptThirdPartyCookies`, `thirdPartyCookieMode`).
 - **Geolocation** — enable with accuracy and policy (`geolocationEnabled`, `geolocationAccuracy`, `geolocationPolicy`).
+
+![Choose a fixed proxy or a PAC script](../../screenshots/proxy.jpg)
 
 ## Kernel & status bar
 

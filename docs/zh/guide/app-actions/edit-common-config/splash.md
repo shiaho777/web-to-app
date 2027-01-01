@@ -2,6 +2,8 @@
 
 在[编辑通用配置](/zh/guide/app-actions/edit-common-config/)中打开 **启动画面**。选择图片、视频或 Lottie 动画后，可以在卡片内预览。素材会随应用打包，导出为 APK 时也可以加密。
 
+![预览启动画面并设置显示时长](../../../../../.github/assets/screenshots/zh/09-editor-toggles.jpg)
+
 ## 使用 Lottie 动画
 
 1. 点 **选择 Lottie**，导入本地的 `.json` 文件。文件必须包含动画所需的全部素材。请在导出动画时嵌入图片，并把表达式转换为关键帧。

@@ -4,6 +4,8 @@ Configures the context menu shown when long-pressing page content.
 
 **Where:** the **Long-press menu** card in the [Edit Common Config](/guide/app-actions/edit-common-config/) editor.
 
+![Choose a long-press menu and preview its actions](../../screenshots/long.jpg)
+
 ## Options
 
 - **Style** (`longPressMenuStyle`):

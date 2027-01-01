@@ -2,6 +2,8 @@
 
 Open **Browsing → Fullscreen Mode** in [Edit Common Config](/guide/app-actions/edit-common-config/). Enable fullscreen to control the system bars and the space between the page and the edges of the screen.
 
+![Fullscreen Mode with status and navigation bars hidden](../../../../.github/assets/screenshots/07-editor-fullscreen.jpg)
+
 ## Options
 
 - **Always show status bar** keeps the top bar visible. Enable it and expand **Customize status bar** to set colors, icons and backgrounds separately for light and dark modes. Choose theme, page color, transparent or custom color. Transparent and image backgrounds overlay the page.

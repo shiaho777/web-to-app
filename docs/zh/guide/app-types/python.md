@@ -6,6 +6,8 @@
 
 Flask、Django、FastAPI、Tornado 应用,或内置 HTTP 服务器。
 
+![选择 Python 项目目录](../screenshots/python.jpg)
+
 ## 运行时
 
 - **版本** —— Python 3.14。

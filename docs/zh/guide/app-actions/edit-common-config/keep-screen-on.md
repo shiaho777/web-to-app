@@ -4,6 +4,8 @@
 
 **位置:**[编辑通用配置](/zh/guide/app-actions/edit-common-config/)编辑器中的 **保持屏幕常亮** 卡片。
 
+![选择常亮方式与屏幕亮度](../../screenshots/screen.jpg)
+
 ## 选项
 
 - **屏幕常亮模式**(`screenAwakeMode`):

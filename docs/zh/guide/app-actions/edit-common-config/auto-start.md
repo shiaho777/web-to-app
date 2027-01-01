@@ -4,6 +4,8 @@
 
 **位置:**[编辑通用配置](/zh/guide/app-actions/edit-common-config/)编辑器中的 **自启动** 卡片(由 `AutoStartConfig` 支撑)。
 
+![选择开机自启或定时启动](../../screenshots/autostart.jpg)
+
 ## 选项
 
 - **开机自启** —— 设备开机时启动应用。

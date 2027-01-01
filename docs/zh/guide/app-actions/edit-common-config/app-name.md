@@ -4,6 +4,8 @@
 
 **位置:**[编辑通用配置](/zh/guide/app-actions/edit-common-config/)编辑器顶部的 **基本信息** 卡片。
 
+![填写应用名称和完整网址](../../../../../.github/assets/screenshots/zh/23-web-form.jpg)
+
 ## 选项
 
 - **名称** —— 自由文本的应用名称。

@@ -6,6 +6,8 @@ Runs a Python project on an on-device Python server; the WebView points at the l
 
 Flask, Django, FastAPI, Tornado apps, or the built-in HTTP server.
 
+![Choose the Python project directory](../screenshots/python.jpg)
+
 ## Runtime
 
 - **Version** — Python 3.14.

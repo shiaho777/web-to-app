@@ -8,3 +8,6 @@ Use the category row on [My Apps](/guide/main-screen/my-apps) to filter your pro
 - To move a project, open its **⋯ → [Move to Category](/guide/app-actions/move-to-category)** menu.
 
 Changing a category leaves the exported app unchanged.
+
+![Name a category and choose its icon](../screenshots/category.jpg)
+![Move Example Site into Reading](../screenshots/move.jpg)

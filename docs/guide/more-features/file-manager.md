@@ -2,6 +2,8 @@
 
 Open **My Apps → Toolbox → File Manager**. The list shows build outputs, logs, project folders, and the top level of My Files, with the most recently modified items first.
 
+![Find APKs, logs and exported projects](../screenshots/files.jpg)
+
 ## Find and open files
 
 - Tap **All** to choose a category. Search filters names in the current location. Use the sort menu to order by date, name, or size.

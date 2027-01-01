@@ -11,6 +11,11 @@ WebToApp stays extensible after an app ships. Three kinds of plugins share one m
 
 HCJ (HTML+CSS+JS) is the native format — think of it as a userscript upgraded with a real UI surface.
 
+Install and enable plugins in [Manage Plugins](/guide/more-features/extension-modules). In the [project’s plugin settings](/guide/app-actions/edit-common-config/extension-modules), tap **Add plugins** to limit the selection. Leave the list empty to use all globally enabled plugins.
+
+![Find installed and built-in plugins](../../.github/assets/screenshots/15-plugins.jpg)
+![Choose which plugins run in this project](../guide/screenshots/plugins.jpg)
+
 ## How injection works
 
 Script plugins are injected at their configured **run time**:

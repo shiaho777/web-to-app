@@ -4,6 +4,8 @@ Overrides DNS resolution for the app, including DNS-over-HTTPS.
 
 **Where:** the **Custom DNS** card in the [Edit Common Config](/guide/app-actions/edit-common-config/) editor.
 
+![Select a DNS provider and DoH mode](../../screenshots/dns.jpg)
+
 ## Options
 
 - **DNS mode** (`dnsMode`) — `SYSTEM` (default) or a DoH provider / custom endpoint.

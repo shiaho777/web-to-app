@@ -11,6 +11,8 @@ Per-app analytics and URL health monitoring. Open it from [Toolbox → Usage Sta
 - **Sort** — by launches or recent.
 - **Clear all** — reset statistics (with confirmation).
 
+![Usage time and launches for Example Site](../screenshots/usage.jpg)
+
 ## URL health
 
 **Site Health** counts websites. A single-site app contributes one URL. A multi-site app contributes each enabled HTTP or HTTPS website, including linked web projects. Disabled sites, local files and embedded runtimes are skipped.

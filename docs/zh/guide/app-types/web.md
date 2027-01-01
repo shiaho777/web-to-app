@@ -2,6 +2,8 @@
 
 用内嵌 WebView 或设备上已安装的浏览器打开网站。
 
+![填写应用名称和完整网址](../../../../.github/assets/screenshots/zh/23-web-form.jpg)
+
 ## 适用场景
 
 已经有一个 URL 的落地页、工具、仪表盘、文档和内部系统。
@@ -49,6 +51,8 @@
 - **新窗口行为** —— 弹窗/新窗口如何打开(`newWindowBehavior`:同窗口、外部浏览器、弹窗)。
 - **弹窗拦截** —— 拦截弹窗(`popupBlockerEnabled`)。
 - **JS 可打开窗口** —— 带策略(`javaScriptCanOpenWindows`、`jsOpenWindowsPolicy`)。
+
+![选择网站图标，核对名称与网址](../../../../.github/assets/screenshots/zh/05-editor-basic.jpg)
 
 ## 说明
 

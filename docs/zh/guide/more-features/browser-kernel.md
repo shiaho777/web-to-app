@@ -2,6 +2,8 @@
 
 管理你的应用可用的浏览器引擎。从 [工具箱 → 浏览器内核](/zh/guide/main-screen/more) 打开。
 
+![查看系统 WebView 和 GeckoView](../screenshots/kernel.jpg)
+
 ## 功能
 
 - **当前 WebView 信息** —— 查看本设备的系统 WebView 版本。

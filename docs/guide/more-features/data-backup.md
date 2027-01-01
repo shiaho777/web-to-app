@@ -4,6 +4,8 @@
 
 On [My Apps](/guide/main-screen/my-apps), tap **Select apps**, choose projects, tap the selected count to review the list and choose **Back up**. The archive includes the selected projects’ settings, files, linked assets and categories. If you plan to sign updates on another device, you can include signing keys. Keep archives containing keys private.
 
+![Export all data or choose specific apps](../screenshots/backup.jpg)
+
 ## Back up the workspace
 
 Before upgrading or changing devices, open [Toolbox → Data Backup](/guide/main-screen/more), choose **Export Data** and save the ZIP file off the device.
