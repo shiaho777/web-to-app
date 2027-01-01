@@ -18,7 +18,7 @@ import com.webtoapp.core.startup.BackgroundServicesStartup
 import com.webtoapp.core.startup.LoggingStartup
 import com.webtoapp.core.startup.RuntimeWarmupStartup
 import com.webtoapp.core.startup.SecurityStartup
-import com.webtoapp.core.startup.ShellRuntimeStartup
+import com.webtoapp.core.i18n.HostLanguage
 import com.webtoapp.core.webview.WebViewMemoryTrimmer
 import com.webtoapp.data.database.AppDatabase
 import com.webtoapp.data.repository.WebAppRepository
@@ -31,6 +31,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.async
 import org.koin.android.ext.android.inject
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
@@ -106,7 +107,7 @@ class WebToAppApplication : Application(), ImageLoaderFactory {
         }
 
         if (BuildConfig.FDROID) registerActivityLifecycleCallbacks(com.webtoapp.core.download.RuntimeDownloadConsent)
-        com.webtoapp.core.i18n.HostLanguage.applyBlocking(this)
+        val language = appScope.async { HostLanguage.load(this@WebToAppApplication) }
 
         if (GlobalContext.getOrNull() == null) {
             startKoin {
@@ -116,9 +117,10 @@ class WebToAppApplication : Application(), ImageLoaderFactory {
             }
         }
 
+        HostLanguage.applyBlocking(this, language)
+
         if (previewTrust != PreviewTrust.HOST) {
             LoggingStartup(this).initialize()
-            ShellRuntimeStartup(shellModeManager, activationManager, announcementManager, adBlocker).initialize()
             appScope.launch(Dispatchers.Default) { SecurityStartup(this@WebToAppApplication).initialize() }
             return
         }
@@ -126,12 +128,6 @@ class WebToAppApplication : Application(), ImageLoaderFactory {
         SystemPaletteUpdates.observe(this, appScope)
         appStartupManager = AppStartupManager(
             loggingStartup = LoggingStartup(this),
-            shellRuntimeStartup = ShellRuntimeStartup(
-                shellModeManager = shellModeManager,
-                activationManager = activationManager,
-                announcementManager = announcementManager,
-                adBlocker = adBlocker,
-            ),
             securityStartup = SecurityStartup(this),
             runtimeWarmupStartup = RuntimeWarmupStartup(
                 appContext = this,

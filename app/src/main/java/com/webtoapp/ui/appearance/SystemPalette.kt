@@ -90,13 +90,13 @@ internal class SystemPaletteTracker(private var local: SystemPalette) {
 }
 
 internal object SystemPaletteUpdates {
-    private var tracker: SystemPaletteTracker? = null
-    val current: SystemPalette? get() = tracker?.current
+    private var tracker: Lazy<SystemPaletteTracker>? = null
+    val current: SystemPalette? get() = tracker?.value?.current
 
     fun observe(context: Context, scope: CoroutineScope) {
         if (Build.VERSION.SDK_INT < 31 || tracker != null) return
         val configuration = Configuration(context.resources.configuration)
-        val palettes = SystemPaletteTracker(SystemPalette.read(context))
+        val palettes = lazy { SystemPaletteTracker(SystemPalette.read(context)) }
         tracker = palettes
         var refresh: Job? = null
         context.registerComponentCallbacks(object : ComponentCallbacks {
@@ -107,7 +107,7 @@ internal object SystemPaletteUpdates {
                 if (!Configuration.needNewResources(changes and ActivityInfo.CONFIG_FONT_SCALE.inv(), 0)) return
                 refresh?.cancel()
                 refresh = scope.launch(Dispatchers.Main.immediate) {
-                    palettes.refresh(SystemPalette.read(context)) {
+                    palettes.value.refresh(SystemPalette.read(context)) {
                         withContext(Dispatchers.IO) {
                             if (Build.VERSION.SDK_INT < 35) return@withContext null
                             val uri = Uri.parse("content://${context.packageName}.systempalette")

@@ -36,6 +36,16 @@ The script verifies the DEX checksums against the bundle’s R8 metadata. Size c
 
 Keep fields and constructors used by Gson, native callbacks and names used by reflection. For a new serialized type outside the model package that lacks Kotlin data class members, add a targeted rule. Test an upgrade with existing projects, preview, export and launch the exported APK. Check the standard build separately because its obfuscation policy differs.
 
+### Check startup and memory
+
+The builder reads language preferences while setting up dependency injection and applies the saved language before opening any screen. Theme settings update from a single preferences snapshot. The UI receives the font and palette together. Home reads project summaries and creates the draft and undo history on first editor access. Check first launch, upgrades, cold starts from a launcher APK, language and theme changes, and editing, undoing and saving.
+
+After a force-stop, check the launch trace for a boot broadcast. The receiver restores startup rules, alarms and notifications on a worker thread, releases the wake lock and finishes the broadcast. When changing this path, rebuild the standalone APK template and check both the builder and an exported APK.
+
+`app/src/main/baselineProfiles/startup-prof.txt` guides startup class placement in DEX files. When changing an entry point, review startup traces and the S-marked rules in `app/src/main/baseline-prof.txt`. Exclude code used only when editing or exporting. Check the merged startup profile and verify class placement in the release artifact.
+
+Alternate signed builds from the same channel on one device with the same project. Warm up once per group. Report `speed` and `speed-profile` with an installed baseline profile separately. Use `am start -W` to confirm a cold process and record time to first frame. Also measure when the home project card becomes visible. Sample main process PSS and RSS with `dumpsys meminfo` at the same point after launch. Keep the raw samples and report medians.
+
 ## Review a change
 
 Keep code in the owning module. Name small functions clearly and put explanations in the PR or docs. Preserve cancellation and report failures at the boundary that can handle them. Limit bridges to permitted origins and capabilities. Keep credentials, personal files and machine paths out of examples and public artifacts.

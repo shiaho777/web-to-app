@@ -6,7 +6,6 @@ import android.os.Build
 import android.os.Debug
 import android.os.Process
 import android.util.Log
-import com.webtoapp.util.threadLocalCompat
 import java.io.File
 import java.io.FileWriter
 import java.io.PrintWriter
@@ -70,12 +69,18 @@ object AppLogger {
         Thread(r, "AppLogger-Writer").apply { isDaemon = true }
     }
 
-    private val dateFormat = threadLocalCompat {
+    private val dateFormat by lazy {
         SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.getDefault())
     }
-    private val fileNameFormat = threadLocalCompat {
+    private val fileNameFormat by lazy {
         SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault())
     }
+
+    private fun timestamp(time: Long = System.currentTimeMillis()): String =
+        synchronized(dateFormat) { dateFormat.format(Date(time)) }
+
+    private fun fileTimestamp(time: Long = System.currentTimeMillis()): String =
+        synchronized(fileNameFormat) { fileNameFormat.format(Date(time)) }
 
     var minLevel: Level = Level.VERBOSE
 
@@ -106,18 +111,19 @@ object AppLogger {
                 if (!exists()) mkdirs()
             }
 
-            val timestamp = fileNameFormat.get()!!.format(Date(startTime))
+            val timestamp = fileTimestamp(startTime)
             logFile = File(logDir, "$LOG_FILE_PREFIX$timestamp$LOG_FILE_EXTENSION")
-
-            cleanOldLogs()
 
             setupCrashHandler()
 
             startFlushTask()
 
+            logBuffer.offer(startupInfo())
             isInitialized.set(true)
-
-            writeStartupInfo()
+            executor.execute {
+                cleanOldLogs()
+                flushBuffer()
+            }
 
             Log.d(TAG, "AppLogger initialized, log file: ${logFile?.absolutePath}")
 
@@ -126,18 +132,14 @@ object AppLogger {
         }
     }
 
-    @Synchronized
     fun shutdown() {
-        if (!isInitialized.get() || isShutdown.get()) return
-
         try {
-            isShutdown.set(true)
-
-            writeShutdownInfo()
-
-            flushBuffer()
-
-            executor.shutdown()
+            synchronized(this) {
+                if (!isInitialized.get() || !isShutdown.compareAndSet(false, true)) return
+                flushBuffer()
+                writeShutdownInfo()
+                executor.shutdown()
+            }
             executor.awaitTermination(5, TimeUnit.SECONDS)
 
             Log.d(TAG, "AppLogger shutdown completed")
@@ -282,13 +284,17 @@ object AppLogger {
         log(Level.INFO, Category.SYSTEM, "System", message)
     }
 
-    fun getLogFilePath(): String? = logFile?.absolutePath
+    fun getLogFilePath(): String? {
+        flushBuffer()
+        return logFile?.absolutePath
+    }
 
     fun getLogDirPath(): String? = logDir?.absolutePath
 
     fun getSessionId(): String = sessionId
 
     fun getAllLogFiles(): List<File> {
+        flushBuffer()
         return logDir?.listFiles()
             ?.filter { it.name.startsWith(LOG_FILE_PREFIX) && it.name.endsWith(LOG_FILE_EXTENSION) }
             ?.sortedByDescending { it.lastModified() }
@@ -345,7 +351,7 @@ object AppLogger {
         if (level.value < minLevel.value) return
 
         try {
-            val timestamp = dateFormat.get()!!.format(Date())
+            val timestamp = timestamp()
             val pid = Process.myPid()
             val tid = Process.myTid()
 
@@ -386,14 +392,14 @@ object AppLogger {
         }
     }
 
-    private fun writeStartupInfo() {
+    private fun startupInfo(): String {
         val separator = "═".repeat(70)
         val info = buildString {
             append("\n$separator\n")
             append("  应用启动 - WebToApp 运行日志\n")
             append("$separator\n")
             append("  会话 ID:      $sessionId\n")
-            append("  启动时间:     ${dateFormat.get()!!.format(Date(startTime))}\n")
+            append("  启动时间:     ${timestamp(startTime)}\n")
             append("  包名:         ${context?.packageName ?: "N/A"}\n")
             append("  版本:         ${getAppVersion()}\n")
             append("  设备型号:     ${Build.MANUFACTURER} ${Build.MODEL}\n")
@@ -405,7 +411,7 @@ object AppLogger {
             append("$separator\n\n")
         }
 
-        writeDirectly(info)
+        return info
     }
 
     private fun writeShutdownInfo() {
@@ -420,7 +426,7 @@ object AppLogger {
             append("  应用退出\n")
             append("$separator\n")
             append("  会话 ID:      $sessionId\n")
-            append("  退出时间:     ${dateFormat.get()!!.format(Date())}\n")
+            append("  退出时间:     ${timestamp()}\n")
             append("  运行时长:     ${hours}h ${minutes}m ${seconds}s\n")
             append("  当前内存:     ${getUsedMemory()} MB\n")
             append("$separator\n")
@@ -439,7 +445,7 @@ object AppLogger {
                     append("\n$separator\n")
                     append("  !! 应用崩溃 !!\n")
                     append("$separator\n")
-            append("  时间:       ${dateFormat.get()!!.format(Date())}\n")
+            append("  时间:       ${timestamp()}\n")
                     append("  会话 ID:    $sessionId\n")
                     append("  线程:       ${thread.name} (id=${thread.id})\n")
                     append("  异常类型:   ${throwable.javaClass.name}\n")
@@ -449,6 +455,7 @@ object AppLogger {
                     append("\n$separator\n")
                 }
 
+                flushBuffer()
                 writeDirectly(redactAuthParameters(crashInfo))
 
                 Log.e(TAG, "Application crash logged")
@@ -509,7 +516,7 @@ object AppLogger {
             logFile?.let { file ->
                 if (file.exists() && file.length() > MAX_LOG_SIZE) {
 
-                    val timestamp = fileNameFormat.get()!!.format(Date())
+                    val timestamp = fileTimestamp()
                     val newFile = File(logDir, "${LOG_FILE_PREFIX}${timestamp}_cont$LOG_FILE_EXTENSION")
                     logFile = newFile
 

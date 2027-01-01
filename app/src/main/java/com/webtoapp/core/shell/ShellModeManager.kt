@@ -27,7 +27,7 @@ class ShellModeManager(private val context: Context) {
         private const val CONFIG_FILE = "app_config.json"
     }
 
-    private val gson = com.webtoapp.util.GsonProvider.gson
+    private val gson get() = com.webtoapp.util.GsonProvider.gson
     @Volatile
     private var cachedConfig: ShellConfig? = null
     @Volatile

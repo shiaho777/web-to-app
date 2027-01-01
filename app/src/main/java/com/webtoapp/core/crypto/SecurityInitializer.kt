@@ -11,7 +11,6 @@ import kotlinx.coroutines.launch
 object SecurityInitializer {
 
     private const val TAG = "SecurityInitializer"
-    private val gson = com.webtoapp.util.GsonProvider.gson
 
     @Volatile
     private var isInitialized = false

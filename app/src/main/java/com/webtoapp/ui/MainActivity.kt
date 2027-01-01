@@ -41,7 +41,11 @@ import com.webtoapp.ui.theme.LocalThemeRevealState
 import com.webtoapp.ui.appearance.HostAppearanceTheme
 import com.webtoapp.ui.theme.rememberThemeRevealState
 import com.webtoapp.ui.webview.WebViewActivity
+import com.webtoapp.ui.viewmodel.MainViewModel
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import org.koin.androidx.compose.koinViewModel
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -109,6 +113,18 @@ class MainActivity : ComponentActivity() {
         val recomposer = window.decorView.createLifecycleAwareWindowRecomposer(clock, lifecycle)
         setContent(parent = recomposer) {
             val hasSelectedLanguage = InitializeLanguage()
+            val context = LocalContext.current
+            val onboardingPrefs = remember { OnboardingPrefs.getInstance(context) }
+            val onboardingCompleted by remember {
+                onboardingPrefs.completedFlow.map<Boolean, Boolean?> { it }
+            }.collectAsState(initial = null)
+            val startupReady = hasSelectedLanguage == true && onboardingCompleted == true
+            if (startupReady) {
+                val home = koinViewModel<MainViewModel>()
+                LaunchedEffect(home) {
+                    home.webAppSummaries.filterNotNull().first()
+                }
+            }
             val themeRevealState = rememberThemeRevealState()
 
             HostAppearanceTheme { isDarkTheme ->
@@ -124,13 +140,7 @@ class MainActivity : ComponentActivity() {
                     window.decorView.setBackgroundColor(bg)
                 }
 
-                val context = LocalContext.current
-                val onboardingPrefs = remember { OnboardingPrefs.getInstance(context) }
-                val onboardingCompleted by remember {
-                    onboardingPrefs.completedFlow.map<Boolean, Boolean?> { it }
-                }.collectAsState(initial = null)
                 var firstEditor by rememberSaveable { mutableStateOf<String?>(null) }
-                val startupReady = hasSelectedLanguage == true && onboardingCompleted == true
                 val startupPage = when {
                     hasSelectedLanguage == false -> StartupPage.Language
                     hasSelectedLanguage == true && onboardingCompleted == false -> StartupPage.Onboarding
