@@ -1,6 +1,8 @@
 package com.webtoapp.core.engine
 
 import com.webtoapp.core.webview.viewportDocumentScript
+import com.webtoapp.core.webview.ClipboardCompat
+import com.webtoapp.core.webview.usesClipboardCompat
 import com.webtoapp.data.model.pageScale
 import com.webtoapp.data.model.resolvedDisplaySettings
 import com.webtoapp.data.model.ViewportMode
@@ -124,9 +126,18 @@ class GeckoViewEngine(
                     is String -> message
                     else -> message.toString()
                 }
-                val op = runCatching {
-                    org.json.JSONObject(requestJson).optString("op")
-                }.getOrNull()
+                val request = runCatching { org.json.JSONObject(requestJson) }.getOrNull()
+                val op = request?.optString("op")
+                if (op == "clipboardOptions" || op == "clipboardWrite") {
+                    if (!sender.isTopLevel() || !bridge.allowsClipboardPage(sender.url.orEmpty())) {
+                        return GeckoResult.fromValue("{}")
+                    }
+                    if (op == "clipboardOptions") {
+                        return GeckoResult.fromValue(org.json.JSONObject().put("script", ClipboardCompat.install).toString())
+                    }
+                    val text = request.opt("text") as? String ?: return GeckoResult.fromValue("{}")
+                    return GeckoResult.fromValue(org.json.JSONObject().put("ok", bridge.copyToClipboard(text)).toString())
+                }
                 if (op in setOf("notificationOptions", "notify", "notificationSource", "notificationPermission", "requestNotificationPermission")) {
                     if (sender.session?.let { it in noticeSessions } != true || !bridge.allowsNotificationPage(sender.url.orEmpty())) {
                         return GeckoResult.fromValue("{}")
@@ -791,13 +802,16 @@ class GeckoViewEngine(
             clearStoredDataHoldingNavigation()
         }
 
-        if (config.enableCorsBypass || config.enablePrivateNetworkBridge || config.enableNotificationPolyfill) {
+        if (config.enableCorsBypass || config.enablePrivateNetworkBridge || config.enableNotificationPolyfill || config.usesClipboardCompat) {
             if (bridgeScope == null) bridgeScope = kotlinx.coroutines.MainScope()
             val bridge = com.webtoapp.core.webview.NativeBridge(
                 context = context.applicationContext,
                 scope = bridgeScope!!,
                 webViewProvider = { null },
-                capabilities = config.nativeBridgeCapabilities.copy(notification = config.enableNotificationPolyfill),
+                capabilities = config.nativeBridgeCapabilities.copy(
+                    notification = config.enableNotificationPolyfill,
+                    clipboard = config.usesClipboardCompat
+                ),
                 corsBypass = config.enableCorsBypass,
                 networkScope = config.privateNetworkScope.name,
                 downloadLocationMode = config.downloadLocationMode,

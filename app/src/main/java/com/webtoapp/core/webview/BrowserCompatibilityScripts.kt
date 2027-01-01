@@ -28,7 +28,7 @@ internal object BrowserCompatibilityScripts {
             scripts.add(ORIENTATION_POLYFILL_JS)
         }
 
-        if (config.enableClipboardPolyfill && !conservativeMode) {
+        if (config.usesClipboardCompat && !conservativeMode) {
             scripts.add(CLIPBOARD_POLYFILL_JS)
         }
 
@@ -87,48 +87,12 @@ internal object BrowserCompatibilityScripts {
         (function() {
             'use strict';
             var bridge = window.NativeBridge;
-            if (window.__webtoapp_clipboard_polyfill__ || !bridge ||
-                typeof bridge.copyToClipboard !== 'function' || typeof bridge.getClipboardText !== 'function') return;
-            var clipboard = navigator.clipboard || {};
-            function install(method, fallback) {
-                var original = clipboard[method];
-                var wrapped = function(value) {
-                    if (typeof original === 'function' && window.isSecureContext) {
-                        return Promise.resolve(original.apply(clipboard, arguments)).catch(function(error) {
-                            if (error.name !== 'NotSupportedError') throw error;
-                            return fallback(value);
-                        });
-                    }
-                    return Promise.resolve().then(function() { return fallback(value); });
-                };
-                Object.defineProperty(clipboard, method, { configurable:true, writable:true, value:wrapped });
-            }
-            function writeText(text) {
-                if (!bridge.copyToClipboard(String(text))) throw new DOMException('Clipboard', 'NotAllowedError');
-            }
-            function readText() {
-                return bridge.getClipboardText() || '';
-            }
-            install('writeText', writeText);
-            install('readText', readText);
-            install('write', function(items) {
-                var item = items && items[0];
-                if (!item || item.types.indexOf('text/plain') < 0) throw new DOMException('text/plain', 'NotSupportedError');
-                return item.getType('text/plain').then(function(blob) {
-                    return new Promise(function(resolve, reject) {
-                        var reader = new FileReader();
-                        reader.onerror = function() { reject(reader.error); };
-                        reader.onload = function() { resolve(reader.result); };
-                        reader.readAsText(blob);
-                    });
-                }).then(writeText);
-            });
-            install('read', function() {
-                var blob = new Blob([readText()], {type:'text/plain'});
-                return [new ClipboardItem({'text/plain':blob})];
-            });
-            if (!navigator.clipboard) Object.defineProperty(navigator, 'clipboard', {configurable:true, value:clipboard});
-            window.__webtoapp_clipboard_polyfill__ = true;
+            if (!bridge || typeof bridge.copyToClipboard !== 'function' ||
+                typeof bridge.getClipboardText !== 'function') return;
+            (${ClipboardCompat.install})(
+                function(text) { return bridge.copyToClipboard(text); },
+                function() { return bridge.getClipboardText() || ''; }
+            );
         })();
     """.trimIndent()
 

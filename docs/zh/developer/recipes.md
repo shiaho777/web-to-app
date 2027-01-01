@@ -23,6 +23,12 @@
 2. [重建模板](/zh/developer/shell-sync)，安装新构建器，再导出并运行一个测试项目。
 3. 检查 Shell 依赖，避免引入宿主专用服务。通知渠道使用 `SafeNotificationChannels`，防止渠道创建失败导致前台服务崩溃。
 
+### 验证 Android 网页复制
+
+在系统 WebView 和 Gecko 上分别打开预览和新导出的独立 APK。用同一张测试页验证点击后立即复制、等待约 6 秒再调用 `writeText()`、通过 `ClipboardItem` 异步提供 `text/plain`。每次使用不同的多行文字，在另一个应用中粘贴核对。网页提示成功时也要检查剪贴板。
+
+项目启用原生桥、剪贴板能力和网页兼容后，`ClipboardCompat` 优先调用浏览器。浏览器拒绝写入或缺少接口时，可见顶层页面在真实操作后的 10 秒内可通过 Android 补写一次文本。切换到后台会取消这次机会。Gecko 还校验会话和项目来源。此规则不授予读取权限。运行 `./gradlew :app:testStandardDebugUnitTest --tests '*ClipboardCompatTest'` 检查开关和脚本行为，脚本测试需要 Node.js。
+
 ## 添加宿主专属功能(编辑器、市场、工具)
 
 1. 把实现放在宿主专属包(`core/apkbuilder`、宿主界面、sample/market、`core/host`……)。
