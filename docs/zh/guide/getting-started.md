@@ -12,12 +12,12 @@
 
 </div>
 
-打开 WebToApp，确认语言并选择界面外观。点**跳过**进入「我的应用」，也可以继续引导，选择要创建的项目类型。权限以后可以在[关于 → 应用权限](/zh/guide/more-features/about)里调整。
+首次打开 WebToApp，选择你习惯的语言。进入功能导览后，可以挑选喜欢的主题和配色，也可以保留默认设置。以后随时能在[工具箱 → 外观](/zh/guide/main-screen/dark-light)里更换。
 
-本指南的截图来自 Android 17 模拟器上的 WebToApp 3.2.1。要使用图中的配色，请在功能导览或[工具箱 → 外观](/zh/guide/main-screen/dark-light)中选择**浅色**，将主题色设为**米白**。
+![选择界面语言，点底部按钮继续](screenshots/language.jpg "mark:12,722,336,50")
+![按喜好选择明暗模式和主题色](screenshots/tour.jpg)
 
-![首次启动时确认语言](screenshots/language.jpg "mark:12,722,336,50")
-![在功能引导中选择主题](screenshots/tour.jpg "mark:128,315,105,61|108,448,67,69")
+点右上角 **跳过**，直接进入「我的应用」。想先了解各类项目，可以点 **下一步** 继续导览。需要调整通知权限时，打开[关于 → 应用权限](/zh/guide/more-features/about)。
 
 ![通知可以稍后再设置](screenshots/pack-home.jpg "mark:122,491,83,41")
 

@@ -18,7 +18,7 @@ On **My Apps**, tap **Create App → HTML** under **From files or projects**. Sw
 | File | Purpose | What you see if it is missing |
 | --- | --- | --- |
 | `index.html` | Heading, counter, list container and button | No entry file or home page |
-| `style.css` | Ivory background, spacing and button colors | Default browser styling |
+| `style.css` | Page background, spacing and button colors | Default browser styling |
 | `list.js` | Creates the items, counts them and resets the list | A heading with no checkboxes |
 
 Keep the suggested name `pack 1` and **Automatic** load mode. Leave **Enable JavaScript** on. Tap **Create App** at the top right. Back on My Apps, tap the left side of the card to preview it.

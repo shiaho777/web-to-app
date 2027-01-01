@@ -111,13 +111,13 @@ Show part of a page, HTML or photos on the Android home screen without installin
 
 </div>
 
-## Updating to WebToApp 3.2.1
+## Do I need to rebuild after updating WebToApp?
 
-If an engine download stops, reconnect and retry the build. WebToApp can resume a verified download from the last usable byte. Keep the app cache until the build finishes.
+- **Preview, shortcuts and launcher APKs** use WebToApp on your device. Reopen the project.
+- **Standalone APKs** keep the runtime from the original build. To get new features or fixes, [build and install an update](/guide/update-app).
+- **Desktop apps** need a [fresh export](/guide/app-actions/export-desktop) for each target. Extract the archive into a new folder before running it.
 
-- **Preview and launcher APKs** use the updated WebToApp installation. Try saving the attachment again.
-- **Standalone APKs** need a [new build](/guide/app-actions/build-apk) to pick up the download fixes. Keep the package name and signing key to update an existing installation.
-- **Desktop apps** with a blank window need a [fresh export](/guide/app-actions/export-desktop). Keep your preferred engine and unpack the new archive into a separate folder.
+If an engine or runtime download stops, keep the app cache, reconnect and retry the build. WebToApp will try to resume the download and verify the file before installation.
 
 ## After your first build
 

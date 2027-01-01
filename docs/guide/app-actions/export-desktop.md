@@ -1,6 +1,6 @@
 # Export a desktop app
 
-Starting with WebToApp 3.2.0, you can turn a saved project into a Windows, macOS or Linux app on your Android phone. The desktop user opens the extracted app without installing WebToApp.
+You can turn a saved project into a Windows, macOS or Linux app on your Android phone. The desktop user opens the extracted app without installing WebToApp.
 
 ![Choose Windows, macOS or Linux and a browser engine](../../../.github/assets/screenshots/21-desktop.jpg "mark:232,102,117,39|11,217,336,63")
 

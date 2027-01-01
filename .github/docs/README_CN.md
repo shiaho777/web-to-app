@@ -74,9 +74,9 @@ GitHub 版和 Google Play 版分别保存项目，换渠道前请先[备份](htt
   </tr>
 </table>
 
-截图来自 Android 17 模拟器上的 WebToApp 3.2.1。要使用图中的配色，请在 **工具箱 → 外观** 中选择 **浅色**，将主题色设为 **米白**。
+你可以在 [工具箱 → 外观](https://shiaho777.github.io/web-to-app/zh/guide/main-screen/dark-light) 选择喜欢的主题和配色，也可以沿用系统设置。
 
-要显示服务端项目和本地构建环境，请在 **工具箱 → 关于** 打开 **高级功能**。要像图中一样只显示项目图标，请在同一页关闭 **显示列表缩略图**。
+想在列表里只看项目图标，可以在 **工具箱 → 关于** 关闭 **显示列表缩略图**。要创建服务端项目或使用本地构建环境，在同一页打开 **高级功能**。
 
 <details>
 <summary>查看「示例网站」从构建到运行的四步截图</summary>
@@ -325,14 +325,13 @@ Agent 可以查看项目、修改配置、构建 APK 和管理运行时。执行
 - [导出源码](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/export-apk)得到可供 Android Studio 打开的基础工程。完整 ZIP 也能恢复单个项目。分享前检查明文配置中的凭据，以及 `TRUNCATED.txt` 是否列出了未导出的文件。
 - 需要另设快捷方式或重新打包自己维护的应用时，可查看[应用修改器](https://shiaho777.github.io/web-to-app/zh/guide/more-features/app-modifier)的适用范围和签名限制。
 
-## 3.2.1 更新亮点
+## 更新 WebToApp 和已导出的应用
 
-- **断网后接着下载。** 下载内核和运行包时会自动重试，有备用源时可以换源，安装前会校验文件。如果构建仍然中断，点重试即可复用有效的下载进度。
-- **保存网页附件。** Android 预览和独立 APK 可以保存网页通过表单生成的附件。选择保存位置后，结果会传回发起下载的预览窗口。
-- **修复桌面应用空白窗口。** 多站点等项目在 Windows、macOS 和 Linux 上可以正常显示，系统内核和 Gecko 均已验证。
-- **改善操作和构建体验。** 快速往返页面时动画能跟随操作方向，修复小空间里的文字与控件重叠。APK 对齐时直接复用已压缩的文件，减少重复处理。
+从原安装渠道更新 WebToApp。GitHub 版的版本号、改动和安装包见[最新发行说明](https://github.com/shiaho777/web-to-app/releases/latest)。
 
-预览和轻入口 APK 更新 WebToApp 即可。独立 APK 请沿用原包名和签名密钥重新构建并覆盖安装。桌面应用请重新导出，解压到新目录后运行。
+- **预览、快捷方式和轻入口 APK** 使用手机上的 WebToApp。更新后重新打开项目即可。
+- **独立 APK** 自带运行环境。要用上新的启动、恢复或下载功能，请用原项目、原包名和原签名密钥[构建并安装更新](https://shiaho777.github.io/web-to-app/zh/guide/update-app)。
+- **桌面应用** 需要按目标系统[重新导出](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/export-desktop)。将完整归档解压到新目录，确认新副本运行正常后再替换旧版。
 
 [全部版本记录](https://github.com/shiaho777/web-to-app/releases) · [隐私政策](https://shiaho777.github.io/web-to-app/zh/privacy) · [↑ 返回顶部](#webtoapp)
 

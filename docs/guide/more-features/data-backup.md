@@ -45,9 +45,13 @@ Multi-Site projects reconnect to imported or matching local projects. If a sourc
 
 A source bundle holds one app only. It does not include global settings, extension modules, ad-block rules, or signing keystores — use **Export Data** for a full snapshot.
 
-## Older source exports
+## What if the source ZIP has no `apps.json`?
 
-Source bundles exported before 2.8.8 have no `apps.json`, but Restore from backup can still restore them: the project is rebuilt from the runtime configuration (`app_config.json`), the local web content (`assets/www/`) and the media files the archive carries. URLs, feature settings, multi-site lists, HTML/frontend projects, icons, splash and BGM come back. Two limits are inherent to what old exports packaged: Node.js / PHP / Python / Go / WordPress project files and image/video app media were never included, so for those app types only the configuration is restored; and a few editor-only values (per-site feature overrides, parsed lyrics) fall back to defaults.
+For an older WebToApp source export, select the original ZIP under **Data Backup → Restore from backup**. WebToApp reconstructs projects from `app_config.json`, `assets/www/` and the bundled assets. Check the import preview before confirming.
+
+- URLs, feature settings, site lists, HTML or frontend content and bundled icons, splash screens and background music can be restored.
+- The old format omitted Node.js, PHP, Python, Go and WordPress source files and the original media for image and video apps. Only settings can be restored for those projects. Locate the original files separately.
+- Editor data such as per-site overrides and parsed lyrics may revert to defaults.
 
 ## Before uninstalling
 

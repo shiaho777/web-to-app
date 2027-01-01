@@ -95,17 +95,29 @@ outline: [2, 3]
 
 在「我的应用」打开 **工具箱 → [文件管理](/zh/guide/more-features/file-manager)**，可以找到 APK、AAB、克隆应用和构建日志。
 
-### 已经导出的应用怎么用上下载修复？
+### 更新了 WebToApp，为什么已安装的应用还是原来的效果？
 
-把 WebToApp 更新到 2.9.5 或更高版本，重新构建原项目，再用相同的包名和签名密钥覆盖安装。导出的 APK 内置处理网页下载的运行时。较大的 HTTPS 文件在服务器支持字节范围请求且文件版本可校验时，可以使用多条连接下载。
+独立 APK 自带构建时的运行环境。即使预览里已经能正常启动、恢复页面或下载附件，手机上原先安装的独立应用仍会使用旧代码。
 
-### 已导出的 APK 如何用上 2.9.7 的启动和恢复改进？
+1. 在「我的应用」找到原项目，点 **⋯ → 构建应用 → 独立 APK**。如果菜单只显示 **构建 APK**，直接从这里进入。
+2. 保留原包名和签名密钥，把版本码（`versionCode`）调到比已安装版本更高，再点 **构建**。
+3. 构建成功后点 **安装**，在系统提示中确认更新。从安卓桌面打开应用，重试之前失败的操作。可跟着[覆盖更新示例](/zh/guide/update-app)逐步核对。
 
-将构建器更新到 2.9.7 或更高版本，重新构建原项目，再用相同包名和签名密钥覆盖安装。如果旧 APK 的版本号更高，请提高新导出 APK 的 `versionCode`。网页和多站点项目还可以选择导入[公开原生首屏](/zh/guide/app-actions/edit-common-config/apk-export#公开原生首屏)。
+如果用的是轻入口 APK 或快捷方式，更新 WebToApp 后重新打开项目即可。电脑上的应用需要[重新导出](/zh/guide/app-actions/export-desktop)。
 
-### 如何预览由自己的 CA 签发证书的私有 HTTPS 站点？
+### 预览能保存附件，安装后却找不到文件，怎么办？
 
-使用 WebToApp 2.9.8 或更高版本，在 Android 中安装 CA，并在项目的 APK 导出设置中开启「信任用户安装 CA」。用系统 WebView 打开项目时即可沿用原来的 HTTPS 地址。其他项目仍使用各自的信任设置，站点证书也必须在有效期内并与主机名匹配。[网络信任设置](/zh/guide/app-actions/edit-common-config/apk-export#网络信任)
+先到项目的[下载设置](/zh/guide/app-actions/edit-common-config/advanced-settings#下载)核对保存位置。如果选了自定义文件夹，首次在独立应用里下载时，需要再选一次文件夹并授权。想确认文件保存到了哪里，可以改成「每次选择位置」，重新构建并安装，再试一次相同的下载。
+
+下载较大的 HTTPS 文件时，如果服务器支持分段请求，且能确认各段来自同一版本的文件，应用可以使用多条连接下载。
+
+### 网页加载时，能先显示一段介绍吗？
+
+网页和多站点项目可以[导入公开原生首屏](/zh/guide/app-actions/edit-common-config/apk-export#公开原生首屏)。把介绍、图片和链接放在首屏里，打开应用时就能先看到这些内容。首屏会随 APK 分发，请只放可以公开的信息。
+
+### 如何预览使用自有 CA 证书的 HTTPS 站点？
+
+确认手机已安装该站点使用的可信 CA 证书。在项目的 **APK 导出配置 → [网络信任](/zh/guide/app-actions/edit-common-config/apk-export#网络信任)** 中开启 **信任用户安装 CA**，保存后用系统 WebView 预览原网址。只有此项目的设置会改变。站点证书仍须在有效期内并与主机名匹配。
 
 ### 为什么导出的 APK 无法打开自建 HTTPS 站点？
 
@@ -147,9 +159,9 @@ WebToApp 按需下载并缓存组件，减小了构建器安装包的体积。�
 
 ## 扩展
 
-### 模块、油猴脚本和 MV3 扩展有什么区别？
+### HCJ 插件、油猴脚本和 MV3 扩展有什么区别？
 
-- [JS/CSS 模块](/zh/extensions/js-module)是 WebToApp 的插件格式，可以带设置界面和操作面板。
+- [HCJ 插件](/zh/extensions/js-module)是 WebToApp 的插件格式，可以带设置界面和操作面板。
 - [油猴脚本](/zh/extensions/userscript)使用 `.user.js` 文件，可以调用 `GM_*` 接口。
 - [Chrome MV3 扩展](/zh/extensions/chrome-mv3)使用 Manifest V3 格式，可调用 WebToApp 支持的 `chrome.*` 接口。
 
@@ -161,9 +173,9 @@ WebToApp 会在 `GM_info` 中记录 `@grant` 声明，但不会据此限制脚�
 
 在 Android WebView 中，WebToApp 用同一个 JavaScript 上下文模拟 `ISOLATED` 和 `MAIN`。不同扩展可能覆盖 `globalThis.chrome`。详见 [Chrome MV3](/zh/extensions/chrome-mv3)。
 
-### 如何把模块发布到市场？
+### 如何把插件发布到市场？
 
-在 `modules/` 下添加模块目录，更新 `registry.json`，然后提交拉取请求。详细步骤见[发布到市场](/zh/extensions/publish)。
+在 `modules/` 下为插件新建目录，放入 `plugin.json` 和 `plugin.html`。更新 `modules/registry.json` 后提交拉取请求。详细步骤见[发布到市场](/zh/extensions/publish)。
 
 ## 故障排除
 

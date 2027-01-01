@@ -1,22 +1,19 @@
 # Appearance
 
-Open **My Apps → Toolbox → Appearance**. These preferences apply to the WebToApp builder.
+Open **Toolbox → Appearance** at the top right of **My Apps**. These settings affect WebToApp itself. You can change them at any time without rebuilding projects.
 
-| Section | What you can change |
-| --- | --- |
-| Theme color | On Android 12 and later, **System colors** follows the device palette by default. Earlier versions use **Light Blue**. Choose a preset, **Custom** or **More** to keep a fixed color. |
-| App theme | **Follow System** is the default. Choose **Light** or **Dark** independently of the theme color. |
-| Interface | Adjust font size and corner style. |
-| Animations | Enable animations, choose the speed and control haptic feedback. |
+## Choose a theme you like
 
-Changing the system palette updates accents and controls while pages stay white or dark gray. Your saved color choice survives upgrades. **Restore Default** resets the theme color and card tint while keeping your light or dark preference.
+- **App theme** controls light and dark mode. Keep **Follow System** to match your phone, or pick **Light** or **Dark** to keep one mode.
+- **Theme color** changes buttons and selected items. Try a swatch, tap **More** for other palettes or choose **Custom** to pick a color. Android 12 and later default to **System colors**. Earlier versions default to **Light Blue**.
+- **Card tint** controls how much color appears in card backgrounds. Try **Soft**, **Standard** and **Rich** to see what reads best for you.
 
-To hide helper text, go to [About → Show descriptions](/guide/more-features/about).
+![Adjust display mode, theme color and card tint independently](../screenshots/appearance.jpg)
 
-To resize text **inside a website**, open the project’s editor and search for [Webpage Text Size](/guide/app-actions/edit-common-config/advanced-settings). For status bar colors, open [Fullscreen Mode](/guide/app-actions/edit-common-config/fullscreen).
+**Restore Default** resets the theme color and card tint while keeping your light or dark preference.
 
-![Change the builder theme, color and font](../screenshots/appearance.jpg "mark:132,154,96,61|107,262,73,64")
+## Adjust text and motion
 
-## Match the screenshots
+Choose a typeface and size under **Interface font**. Use **Corner style** to adjust rounded corners and **Animations** for speed and haptic feedback. To hide helper text, go to [About → Show descriptions](/guide/more-features/about).
 
-Select **Light**, then **Ivory**, and keep **Standard** card tint. Return to My Apps. The selected category and Create App button should now be dark olive.
+To change text inside a website, search for [Webpage Text Size](/guide/config/) in the project editor. To change the status bar color in an exported app, see [Fullscreen Mode](/guide/app-actions/edit-common-config/fullscreen).

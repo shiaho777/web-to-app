@@ -12,12 +12,12 @@ If Google Play is unavailable, download the APK from [GitHub Releases](https://g
 
 </div>
 
-Confirm your language and choose a theme. Tap **Skip** to go to **My Apps** or continue the tour to pick a project type. You can review permissions later in [About → App permissions](/guide/more-features/about).
+Choose your preferred language when you first open WebToApp. During the tour, choose any theme and color you like or keep the defaults. You can change them later in [Toolbox → Appearance](/guide/main-screen/dark-light).
 
-This guide shows WebToApp 3.2.1 on an Android 17 emulator. To match the screenshots, select **Light** and **Ivory** during the tour or in [Toolbox → Appearance](/guide/main-screen/dark-light).
+![Choose a language and tap the button at the bottom](screenshots/language.jpg "mark:12,722,336,50")
+![Choose your preferred display mode and theme color](screenshots/tour.jpg)
 
-![Confirm your language on first launch](screenshots/language.jpg "mark:12,722,336,50")
-![Choose a theme during the feature tour](screenshots/tour.jpg "mark:128,315,105,61|108,448,67,69")
+Tap **Skip** at the top right to go straight to **My Apps**, or tap **Next** to explore the project types. To adjust notification permissions later, open [About → App permissions](/guide/more-features/about).
 
 ![You can decide about notifications later](screenshots/pack-home.jpg "mark:99,519,71,43")
 

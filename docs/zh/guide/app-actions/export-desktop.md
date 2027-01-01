@@ -1,6 +1,6 @@
 # 导出桌面应用
 
-从 WebToApp 3.2.0 开始，可以在 Android 手机上把已保存的项目打包为 Windows、macOS 或 Linux 应用。收到归档的人在电脑上解压后即可打开应用，无需安装 WebToApp。
+你可以在 Android 手机上把已保存的项目打包为 Windows、macOS 或 Linux 应用。收到归档的人在电脑上解压后即可打开应用，无需安装 WebToApp。
 
 ![选择桌面系统和浏览器内核](../../../../.github/assets/screenshots/zh/21-desktop.jpg "mark:232,102,117,39|11,217,336,63")
 

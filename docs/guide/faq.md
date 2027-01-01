@@ -95,17 +95,29 @@ Create or import a keystore (PKCS12, PFX, JKS or BKS) and choose the signature s
 
 Open **Toolbox → [File Manager](/guide/more-features/file-manager)** in the top bar of My Apps to find APKs, AABs, clones and build logs.
 
-### How do I get the download fixes in an app I already exported?
+### Why does my installed app still behave the same after updating WebToApp?
 
-Update WebToApp to 2.9.5 or later, rebuild the project, and install the new APK over the existing app using the same package name and signing key. The export includes the runtime that handles page downloads. Large HTTPS downloads can use multiple connections when the server supports byte ranges and the response has a stable validator.
+A standalone APK includes the runtime used when you built it. Startup, page restoration or attachment downloads may already work in preview while the installed app still runs the old code.
 
-### How do existing APKs get the 2.9.7 startup and recovery changes?
+1. Find the original project in **My Apps** and tap **⋯ → Build app → Standalone APK**. If the menu shows **Build APK**, start there.
+2. Keep the original package name and signing key. Set the version code (`versionCode`) higher than the installed version and tap **Build**.
+3. Tap **Install** and confirm the update in Android. Open the app from the launcher and retry the action that failed. See the [step-by-step update example](/guide/update-app).
 
-Update the builder to 2.9.7 or later, rebuild the original project, and install the exported APK over the existing app with the same package name and signing key. Raise the exported version code if the original app had a higher code. Web and Multi-Site projects can also opt in to [public native launch content](/guide/app-actions/edit-common-config/apk-export#public-native-launch-content).
+For a launcher APK or shortcut, reopen the project after updating WebToApp. Desktop apps need a [fresh export](/guide/app-actions/export-desktop).
+
+### Why can I save attachments in preview but not find them in the installed app?
+
+Check the project's [download destination](/guide/app-actions/edit-common-config/advanced-settings#downloads). For a custom folder, select the folder and grant access again on the first download in the standalone app. To see exactly where a file goes, set the app to ask for a location each time, rebuild, install and repeat the download.
+
+Large HTTPS downloads can use multiple connections when the server supports range requests and the app can verify that all parts belong to the same file version.
+
+### Can I show an introduction while a page loads?
+
+Web and Multi-Site projects can [import public native launch content](/guide/app-actions/edit-common-config/apk-export#public-native-launch-content). Add text, images and links that people can use while the website loads. This content ships with the APK, so keep it public.
 
 ### How can I preview a private HTTPS site with my own CA?
 
-In WebToApp 2.9.8 or later, install the CA in Android and turn on **Trust User-installed CA** in the project’s APK export settings. Open the project with System WebView using its usual HTTPS address. Other projects keep their own trust settings, and the certificate must still be valid for the site’s hostname. [Network trust settings](/guide/app-actions/edit-common-config/apk-export#network-trust)
+Check that the trusted CA certificate for the site is installed on your phone. In **APK Export Config → [Network trust](/guide/app-actions/edit-common-config/apk-export#network-trust)**, enable **Trust User-installed CA**, save and preview the original URL with System WebView. Other projects keep their own settings. The certificate must still be valid for the site’s hostname.
 
 ### Why does my exported APK reject my private HTTPS site?
 
@@ -147,9 +159,9 @@ See [Custom DNS](/guide/app-actions/edit-common-config/custom-dns) — choose a 
 
 ## Extensions
 
-### What's the difference between modules, userscripts, and MV3 extensions?
+### What's the difference between HCJ plugins, userscripts and MV3 extensions?
 
-- **JS/CSS modules** — WebToApp's native format with a config UI and panel. See [JS Modules](/extensions/js-module).
+- [HCJ plugins](/extensions/js-module) use WebToApp’s native format and can include settings and an interactive panel.
 - **Userscripts** — Tampermonkey/Greasemonkey-style `.user.js` with `GM_*` APIs. See [Userscripts](/extensions/userscript).
 - **MV3 extensions** — Chrome Manifest V3 extensions with `chrome.*` APIs. See [Chrome MV3](/extensions/chrome-mv3).
 
@@ -161,9 +173,9 @@ No. `@grant` declarations are parsed and listed in `GM_info`, but all `GM_*` fun
 
 No. Android WebView has a single JavaScript context; `ISOLATED` and `MAIN` worlds are simulated (each extension overwrites `globalThis.chrome`). See [Chrome MV3](/extensions/chrome-mv3).
 
-### How do I publish a module to the market?
+### How do I publish a plugin to the market?
 
-Add a folder under `modules/`, update `registry.json`, and open a pull request. See [Publish to the Market](/extensions/publish).
+Create a folder under `modules/` with `plugin.json` and `plugin.html`. Update `modules/registry.json` and open a pull request. See [Publish to the Market](/extensions/publish).
 
 ## Troubleshooting
 
