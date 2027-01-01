@@ -95,9 +95,10 @@ class MainViewModel(
     private val _currentApp = MutableStateFlow<WebApp?>(null)
     val currentApp: StateFlow<WebApp?> = _currentApp.asStateFlow()
 
-    private val history = EditorHistory()
-    val editState = history.state
-    internal val editControls = history.controls
+    private val editor = lazy { EditorHistory() }
+    private val history by editor
+    val editState get() = history.state
+    internal val editControls get() = history.controls
     internal val savedEditState: EditState get() = history.baseline
     private val _preparingEdit = MutableStateFlow(false)
     val preparingEdit = _preparingEdit.asStateFlow()
@@ -146,7 +147,7 @@ class MainViewModel(
     override fun onCleared() {
         super.onCleared()
 
-        editState.value.iconBitmap?.recycle()
+        if (editor.isInitialized()) editState.value.iconBitmap?.recycle()
     }
 
     internal suspend fun searchProjects() = repository.allWebApps.first()

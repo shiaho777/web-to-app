@@ -15,12 +15,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
@@ -52,26 +49,20 @@ class HostRuntimePrefs private constructor(private val context: Context) {
     private val _separateTasksFlow = MutableStateFlow(false)
     val separateTasksFlow: StateFlow<Boolean> = _separateTasksFlow.asStateFlow()
 
-    val mcpFlow: StateFlow<McpSettings> = context.hostRuntimeDataStore.data.map { prefs ->
-        prefs.toMcpSettings()
-    }.stateIn(
-        scope = scope,
-        started = SharingStarted.Eagerly,
-        initialValue = McpSettings(enabled = false, token = "", port = DEFAULT_MCP_PORT)
-    )
-
-    val advancedFeaturesFlow: StateFlow<Boolean> = context.hostRuntimeDataStore.data.map { prefs ->
-        prefs[KEY_ADVANCED_FEATURES] ?: false
-    }.stateIn(
-        scope = scope,
-        started = SharingStarted.Eagerly,
-        initialValue = false
-    )
+    private val mcp = MutableStateFlow(McpSettings(enabled = false, token = "", port = DEFAULT_MCP_PORT))
+    val mcpFlow = mcp.asStateFlow()
+    private val advanced = MutableStateFlow(false)
+    val advancedFeaturesFlow = advanced.asStateFlow()
 
     init {
         scope.launch {
             context.hostRuntimeDataStore.data.collect { prefs ->
-                cachedAdvancedFeatures = prefs[KEY_ADVANCED_FEATURES] ?: false
+                val settings = prefs.toMcpSettings()
+                cachedMcp = settings
+                mcp.value = settings
+                val enabled = prefs[KEY_ADVANCED_FEATURES] ?: false
+                cachedAdvancedFeatures = enabled
+                advanced.value = enabled
                 val stored = prefs[KEY_SEPARATE_TASKS] ?: false
                 val pending = pendingSeparateTasks
                 if (pending == null || pending == stored) {
@@ -80,9 +71,6 @@ class HostRuntimePrefs private constructor(private val context: Context) {
                     cachedSeparateTasks = stored
                 }
             }
-        }
-        scope.launch {
-            mcpFlow.collect { cachedMcp = it }
         }
     }
 

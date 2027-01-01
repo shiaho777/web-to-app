@@ -23,6 +23,8 @@ import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 
 internal enum class UiFont {
@@ -70,6 +72,18 @@ internal class AppearanceStore(private val context: Context) {
             ThemeManager.darkMode(prefs)
         )
     }.distinctUntilChanged()
+
+    val resolved = flow {
+        var previous: Appearance? = null
+        var family: FontFamily = FontFamily.Default
+        settings.collect { appearance ->
+            if (previous?.font != appearance.font || previous?.file != appearance.file) {
+                family = resolveFont(appearance)
+            }
+            previous = appearance
+            emit(appearance to family)
+        }
+    }.flowOn(Dispatchers.IO)
 
     suspend fun restoreDefaultColor() {
         storage.edit { prefs ->
@@ -178,14 +192,11 @@ internal val LocalSchemes = compositionLocalOf<AppearanceColors> { error("Missin
 internal fun HostAppearanceTheme(content: @Composable (Boolean) -> Unit) {
     val context = LocalContext.current
     val state = remember(context) { AppearanceState(AppearanceStore(context.applicationContext)) }
-    val prefs by state.store.settings.collectAsStateWithLifecycle(initialValue = null)
-    val appearance = prefs ?: return
-    val family by produceState<FontFamily?>(null, appearance.font, appearance.file) {
-        this.value = state.store.resolveFont(appearance)
-    }
-    val font = family ?: return
+    val resolved by state.store.resolved.collectAsStateWithLifecycle(initialValue = null)
+    val (appearance, font) = resolved ?: return
     val key = state.preview?.hex() ?: appearance.key
-    val colors = remember(key, appearance.tint, LocalConfiguration.current, SystemPaletteUpdates.current) { context.appearanceColors(key, appearance.tint) }
+    val systemPalette = if (key == AppAccent.DYNAMIC.name) SystemPaletteUpdates.current else null
+    val colors = remember(key, appearance.tint, LocalConfiguration.current, systemPalette) { context.appearanceColors(key, appearance.tint) }
     CompositionLocalProvider(
         LocalAppearance provides state,
         LocalPreferences provides appearance,

@@ -2,17 +2,10 @@ package com.webtoapp.core.i18n
 
 import android.content.Context
 import android.util.Log
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 
-/**
- * Applies the saved (or system) language to the process-wide [Strings] state.
- *
- * [Strings.lang] defaults to Chinese, and [InitializeLanguage] only runs inside
- * the builder's main screen. A launcher shortcut cold-starts [com.webtoapp.ui.webview.WebViewActivity]
- * without that screen, so toasts and plugins stayed Chinese until the builder
- * had been opened in the same process (#1391).
- */
 object HostLanguage {
 
     private const val TAG = "HostLanguage"
@@ -22,14 +15,15 @@ object HostLanguage {
         Strings.attachContext(context, language)
     }
 
-    /**
-     * Blocks the caller until DataStore has been read. Safe from the main
-     * thread: the read runs on [Dispatchers.IO], not on a flow collected on Main.
-     */
-    fun applyBlocking(context: Context) {
+    internal suspend fun load(context: Context): AppLanguage =
+        LanguageManager.getInstance(context).getCurrentLanguage()
+
+    fun applyBlocking(context: Context, pending: Deferred<AppLanguage>? = null) {
         try {
-            val language = runBlocking(Dispatchers.IO) {
-                LanguageManager.getInstance(context).getCurrentLanguage()
+            val language = if (pending != null) {
+                runBlocking { pending.await() }
+            } else {
+                runBlocking(Dispatchers.IO) { load(context) }
             }
             apply(context, language)
         } catch (e: Exception) {

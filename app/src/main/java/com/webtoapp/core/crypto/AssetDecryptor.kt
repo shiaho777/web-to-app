@@ -29,8 +29,8 @@ class AssetDecryptor(private val context: Context) {
         private var sharedCustomPassword: String? = null
     }
 
-    private val gson = com.webtoapp.util.GsonProvider.gson
-    private val keyManager = KeyManager.getInstance(context)
+    private val gson get() = com.webtoapp.util.GsonProvider.gson
+    private val keyManager get() = KeyManager.getInstance(context)
     @Volatile
     private var cachedKey: SecretKey? = null
     @Volatile

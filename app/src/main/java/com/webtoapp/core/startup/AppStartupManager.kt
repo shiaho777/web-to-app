@@ -2,7 +2,6 @@ package com.webtoapp.core.startup
 
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.core.port.PortManager
-import com.webtoapp.core.shell.ShellRuntimeServices
 import com.webtoapp.data.database.AppDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -11,7 +10,6 @@ import kotlinx.coroutines.launch
 
 class AppStartupManager(
     private val loggingStartup: LoggingStartup,
-    private val shellRuntimeStartup: ShellRuntimeStartup,
     private val securityStartup: SecurityStartup,
     private val runtimeWarmupStartup: RuntimeWarmupStartup,
     private val backgroundServicesStartup: BackgroundServicesStartup,
@@ -19,7 +17,6 @@ class AppStartupManager(
 
     fun initialize(appScope: CoroutineScope) {
         loggingStartup.initialize()
-        shellRuntimeStartup.initialize()
 
         appScope.launch(Dispatchers.Default) {
             securityStartup.initialize()
@@ -52,7 +49,6 @@ class AppStartupManager(
         runtimeWarmupStartup.shutdown()
         securityStartup.shutdown()
         AppDatabase.closeDatabase()
-        ShellRuntimeServices.reset()
         loggingStartup.shutdown()
     }
 }

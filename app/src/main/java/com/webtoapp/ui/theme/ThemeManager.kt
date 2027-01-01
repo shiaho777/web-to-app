@@ -13,11 +13,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 internal val Context.themeDataStore: DataStore<Preferences> by previewPreferences(name = "theme_settings")
 
@@ -44,8 +45,6 @@ class ThemeManager(private val context: Context) {
     } catch (e: Exception) {
         darkModeFlow.value
     }
-
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     companion object {
         private val KEY_DARK_MODE = stringPreferencesKey("dark_mode")
@@ -136,52 +135,45 @@ class ThemeManager(private val context: Context) {
         GRID
     }
 
-    val themeTypeFlow: StateFlow<AppThemeType> = kotlinx.coroutines.flow.MutableStateFlow(AppThemeType.KIMI_NO_NAWA)
+    val themeTypeFlow: StateFlow<AppThemeType> = MutableStateFlow(AppThemeType.KIMI_NO_NAWA)
 
-    val darkModeFlow: StateFlow<DarkModeSettings> = context.themeDataStore.data.map { prefs ->
-        darkMode(prefs)
-    }.stateIn(
-        scope = scope,
-        started = SharingStarted.Eagerly,
-        initialValue = DarkModeSettings.SYSTEM
-    )
+    private val darkModeState = MutableStateFlow(DarkModeSettings.SYSTEM)
+    val darkModeFlow = darkModeState.asStateFlow()
+    private val accent = MutableStateFlow(AppAccent.DYNAMIC)
+    val accentFlow = accent.asStateFlow()
+    private val enableAnimations = MutableStateFlow(true)
+    val enableAnimationsFlow = enableAnimations.asStateFlow()
+    private val enableHaptics = MutableStateFlow(true)
+    val enableHapticsFlow = enableHaptics.asStateFlow()
+    private val showDescriptions = MutableStateFlow(true)
+    val showDescriptionsFlow = showDescriptions.asStateFlow()
+    private val homeViewMode = MutableStateFlow(HomeViewMode.LIST)
+    val homeViewModeFlow = homeViewMode.asStateFlow()
+    private val animationSpeed = MutableStateFlow(AnimationSpeed.NORMAL)
+    val animationSpeedFlow = animationSpeed.asStateFlow()
+    private val fontSize = MutableStateFlow(FontSize.STANDARD)
+    val fontSizeFlow = fontSize.asStateFlow()
+    private val cornerStyle = MutableStateFlow(CornerStyle.STANDARD)
+    val cornerStyleFlow = cornerStyle.asStateFlow()
+    private val settingsLoaded = MutableStateFlow(false)
+    val settingsLoadedFlow = settingsLoaded.asStateFlow()
 
-    val accentFlow: StateFlow<AppAccent> = context.themeDataStore.data.map { prefs ->
-        val accentName = prefs[KEY_ACCENT] ?: AppAccent.DYNAMIC.name
-        try {
-            AppAccent.valueOf(accentName)
-        } catch (e: Exception) {
-            AppAccent.DYNAMIC
+    init {
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            context.themeDataStore.data.collect { prefs ->
+                darkModeState.value = darkMode(prefs)
+                accent.value = AppAccent.entries.firstOrNull { it.name == prefs[KEY_ACCENT] } ?: AppAccent.DYNAMIC
+                enableAnimations.value = prefs[KEY_ENABLE_ANIMATIONS] ?: true
+                enableHaptics.value = prefs[KEY_ENABLE_HAPTICS] ?: true
+                showDescriptions.value = prefs[KEY_SHOW_DESCRIPTIONS] ?: true
+                homeViewMode.value = HomeViewMode.entries.firstOrNull { it.name == prefs[KEY_HOME_VIEW_MODE] } ?: HomeViewMode.LIST
+                animationSpeed.value = AnimationSpeed.entries.firstOrNull { it.name == prefs[KEY_ANIMATION_SPEED] } ?: AnimationSpeed.NORMAL
+                fontSize.value = FontSize.entries.firstOrNull { it.name == prefs[KEY_FONT_SIZE] } ?: FontSize.STANDARD
+                cornerStyle.value = CornerStyle.entries.firstOrNull { it.name == prefs[KEY_CORNER_STYLE] } ?: CornerStyle.STANDARD
+                settingsLoaded.value = true
+            }
         }
-    }.stateIn(
-        scope = scope,
-        started = SharingStarted.Eagerly,
-        initialValue = AppAccent.DYNAMIC
-    )
-
-    val enableAnimationsFlow: StateFlow<Boolean> = context.themeDataStore.data.map { prefs ->
-        prefs[KEY_ENABLE_ANIMATIONS] ?: true
-    }.stateIn(
-        scope = scope,
-        started = SharingStarted.Eagerly,
-        initialValue = true
-    )
-
-    val enableHapticsFlow: StateFlow<Boolean> = context.themeDataStore.data.map { prefs ->
-        prefs[KEY_ENABLE_HAPTICS] ?: true
-    }.stateIn(
-        scope = scope,
-        started = SharingStarted.Eagerly,
-        initialValue = true
-    )
-
-    val showDescriptionsFlow: StateFlow<Boolean> = context.themeDataStore.data.map { prefs ->
-        prefs[KEY_SHOW_DESCRIPTIONS] ?: true
-    }.stateIn(
-        scope = scope,
-        started = SharingStarted.Eagerly,
-        initialValue = true
-    )
+    }
 
     val showListThumbnailsFlow: Flow<Boolean> = context.themeDataStore.data.map { prefs ->
         prefs[KEY_SHOW_LIST_THUMBNAILS] ?: true
@@ -190,40 +182,6 @@ class ThemeManager(private val context: Context) {
     val autoHealthChecksFlow: Flow<Boolean> = context.themeDataStore.data.map { prefs ->
         prefs[KEY_AUTO_HEALTH_CHECKS] ?: true
     }
-
-    val homeViewModeFlow: StateFlow<HomeViewMode> = context.themeDataStore.data.map { prefs ->
-        val name = prefs[KEY_HOME_VIEW_MODE] ?: HomeViewMode.LIST.name
-        try {
-            HomeViewMode.valueOf(name)
-        } catch (e: Exception) {
-            HomeViewMode.LIST
-        }
-    }.stateIn(
-        scope = scope,
-        started = SharingStarted.Eagerly,
-        initialValue = HomeViewMode.LIST
-    )
-
-    val settingsLoadedFlow: StateFlow<Boolean> = context.themeDataStore.data
-        .map { true }
-        .stateIn(
-            scope = scope,
-            started = SharingStarted.Eagerly,
-            initialValue = false
-        )
-
-    val animationSpeedFlow: StateFlow<AnimationSpeed> = context.themeDataStore.data.map { prefs ->
-        val speedName = prefs[KEY_ANIMATION_SPEED] ?: AnimationSpeed.NORMAL.name
-        try {
-            AnimationSpeed.valueOf(speedName)
-        } catch (e: Exception) {
-            AnimationSpeed.NORMAL
-        }
-    }.stateIn(
-        scope = scope,
-        started = SharingStarted.Eagerly,
-        initialValue = AnimationSpeed.NORMAL
-    )
 
     suspend fun setDarkMode(mode: DarkModeSettings) {
         context.themeDataStore.edit { prefs ->
@@ -237,32 +195,6 @@ class ThemeManager(private val context: Context) {
             prefs[KEY_ACCENT] = accent.name
         }
     }
-
-    val fontSizeFlow: StateFlow<FontSize> = context.themeDataStore.data.map { prefs ->
-        val name = prefs[KEY_FONT_SIZE] ?: FontSize.STANDARD.name
-        try {
-            FontSize.valueOf(name)
-        } catch (e: Exception) {
-            FontSize.STANDARD
-        }
-    }.stateIn(
-        scope = scope,
-        started = SharingStarted.Eagerly,
-        initialValue = FontSize.STANDARD
-    )
-
-    val cornerStyleFlow: StateFlow<CornerStyle> = context.themeDataStore.data.map { prefs ->
-        val name = prefs[KEY_CORNER_STYLE] ?: CornerStyle.STANDARD.name
-        try {
-            CornerStyle.valueOf(name)
-        } catch (e: Exception) {
-            CornerStyle.STANDARD
-        }
-    }.stateIn(
-        scope = scope,
-        started = SharingStarted.Eagerly,
-        initialValue = CornerStyle.STANDARD
-    )
 
     suspend fun setFontSize(size: FontSize) {
         context.themeDataStore.edit { prefs ->
