@@ -1,22 +1,11 @@
 # 广告拦截
 
-使用 hosts 规则和 cosmetic 过滤在生成的应用中拦截广告。
-
-**位置**　[编辑通用配置](/zh/guide/app-actions/edit-common-config/)编辑器中的 **广告拦截** 卡片。
+在[项目编辑器](/zh/guide/app-actions/edit-common-config/)打开**扩展网络 → 广告拦截**。
 
 ![添加过滤规则源或填写拦截规则](../../../../../.github/assets/screenshots/zh/10-editor-more.jpg)
 
-## 试用与检查
+1. 在[Hosts 广告拦截](/zh/guide/more-features/hosts-adblock)下载需要的规则源，或从文件、网址导入规则。
+2. 回到项目开启广告拦截，选择订阅或添加自定义规则。建议一次只增加一个来源。
+3. 保存并预览同一网页，同时检查图片、登录和视频播放。如果某项功能失效，先停用刚加的规则，重载页面对照。
 
-先记录一个页面中能正常打开的内容，再只启用一个规则源，重载同一页。若正文、登录或播放也被拦截，逐个停用最近加入的规则，定位误拦项。
-
-## 选项
-
-- **启用**　打开去广告(`adBlockEnabled`)。
-- **规则**　自定义拦截规则(`adBlockRules`)。
-- **订阅**　过滤订阅 URL(`adBlockSubscriptions`),从[Hosts 拦截](/zh/guide/more-features/hosts-adblock)中的内置列表与导入的自定义源中选取。
-
-## 说明
-
-- 在 [Hosts 拦截](/zh/guide/more-features/hosts-adblock)中全局管理过滤列表和订阅(内置 23 个社区列表)。
-- 去广告同时贯通预览与导出:宿主去广告器服务预览，规则文本随导出的 APK 一起发布，由应用在启动时解析。列表很大时，进度显示 **Compiling ad-block rules...**,不再停在模板重打包那一步。启动时，下载的规则在后台线程解析。窗口保持可操作，第一页会等到规则装好再打开。
+独立 APK 会带上构建时打包的规则。更改项目订阅后请重新构建。规则较多时，首次打开网页需要等待解析完成。

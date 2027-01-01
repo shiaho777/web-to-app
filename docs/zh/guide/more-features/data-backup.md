@@ -41,7 +41,7 @@
 
 ## 源码导出包
 
-对单个应用使用「导出源码」得到的压缩包，既是一份 Android Studio 工程，也是这个应用可用的 WebToApp 备份。其中包含 `apps.json`(完整项目配置)、`resources/`(图标与媒体)、`local/files/`(HTML、前端以及 Node.js / PHP / Python / Go / WordPress 的项目源码)。重装 WebToApp 后，在「从备份恢复」中选择这个 ZIP 即可恢复该应用。
+对单个应用使用「导出源码」得到的压缩包，既是一份 Android Studio 工程，也是这个应用可用的 WebToApp 备份。其中包含 `apps.json`（完整项目配置）、`resources/`（图标与媒体）、`local/files/`（HTML、前端以及 Node.js / PHP / Python / Go / WordPress 的项目源码）。重装 WebToApp 后，在「从备份恢复」中选择这个 ZIP 即可恢复该应用。
 
 源码包只含这一个应用，不含全局设置、扩展模块、广告拦截规则与签名密钥库。需要整机快照请使用「导出数据」。
 
@@ -55,4 +55,4 @@
 
 ## 卸载之前
 
-WebToApp 关闭了 Android 系统备份(`allowBackup="false"`),因此卸载构建器会永久删除所有项目、源码文件与配置。在卸载、换机，或让手机安全软件处理本应用之前，请先导出备份。被杀毒软件「卸载」的操作无法撤销。
+WebToApp 关闭了 Android 系统备份(`allowBackup="false"`)，因此卸载构建器会永久删除所有项目、源码文件与配置。在卸载、换机，或让手机安全软件处理本应用之前，请先导出备份。被杀毒软件「卸载」的操作无法撤销。

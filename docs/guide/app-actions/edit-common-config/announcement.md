@@ -1,24 +1,14 @@
 # Popup Announcement
 
-Shows an announcement dialog in the generated app at configurable moments.
-
-**Where:** the **Announcement** card in the [Edit Common Config](/guide/app-actions/edit-common-config/) editor.
+In the [project editor](/guide/app-actions/edit-common-config/), open **Startup & Content → Popup Announcement**.
 
 ![Edit the announcement text and preview the dialog](../../screenshots/announcement.jpg "mark:21,367,318,115")
 
-## Try it and check the result
+## Show a welcome message once
 
-Enter a title such as Release notes and a one-line message. Check wrapping in the preview. Choose launch as the trigger and show it once. Save and launch twice. The first launch should show the message and the second should skip it.
+1. In **Text**, enter a title such as “What’s new”. Select plain text or HTML and add the message.
+2. Pick a template in **Style**. Tap **Sample preview** and check line breaks and buttons.
+3. In **Actions**, choose how to acknowledge the message. Add a link and button label if you want to open a help page.
+4. In **Timing**, show the announcement on launch and limit it to one appearance. For recurring reminders, use an interval.
 
-## Options
-
-- **Enable** — turn announcements on (`announcementEnabled`).
-- **Content** — title and body; the body can be plain text or HTML (`announcementContentIsHtml`).
-- **Link** — an optional action link with custom text.
-- **Template** — visual style (`MINIMAL`, `XIAOHONGSHU`, `GRADIENT`, `GLASSMORPHISM`, `NEON`, `CUTE`, …).
-- **Timing** — show on launch, on an interval, or when there is no network.
-- **Show once / require confirmation** — control repeat behavior and whether the user must confirm.
-
-## Notes
-
-- Announcements are configured per app and ship inside the exported APK.
+Save and rebuild. Open a fresh installation, check the message and link, then close and relaunch to verify the announcement stays hidden.

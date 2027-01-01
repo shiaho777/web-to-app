@@ -2,7 +2,7 @@
 
 Runs a Node.js project in a dedicated on-device Node server; the WebView points at the local port.
 
-## Try it step by step
+## Start a server from a project directory
 
 1. Enable [Advanced features](/guide/more-features/about). Choose **Create App → Node.js**. Expand the sample projects or select the directory containing `package.json`.
 2. For a command such as `node server.js`, locate `server.js` under that directory. Read the assigned port with `Number(process.env.PORT)` and check imported packages against the dependencies.
@@ -13,59 +13,32 @@ Runs a Node.js project in a dedicated on-device Node server; the WebView points 
 ## Runtime
 
 - **Version** — Node.js 18.20.x, Android build with full ICU. Unicode property escapes such as `\p{ID_Start}` (used by current `path-to-regexp` / Express 5) compile. A small-ICU build rejects them at startup.
-- **Process model** — runs in a dedicated `:nodejs` OS process via a native `node_launcher` wrapper loading `libnode.so`, so the V8 lifecycle is isolated from the host. On-device `npm` loads that library with `libc++_shared.so` staged beside it.
+- **Preview** loads Node.js through JNI. Check startup and dependency loading again in the installed APK.
 - **Addons** — custom native `.node` extensions supported.
 - **Entry modules** — CommonJS and ESM entries both work: `.mjs` files and `.js` under a `"type": "module"` `package.json` load through dynamic `import()`. The working directory is set to the project root before the entry runs, so relative `fs` reads and `dotenv` defaults resolve against the project.
 - **Port** — the app must listen on `process.env.PORT` (bound to `127.0.0.1` via `HOST`). Hardcoded ports escape the Port Manager and the readiness probe will time out.
 - **Upstream limits** — the embedded engine is nodejs-mobile: `child_process` and `cluster` are not supported, and there is no stdin. Apps that spawn subprocesses or fork workers need a different design (in-process logic or a server-runtime app type).
 - Managed in the [Local Build Environment](/guide/more-features/linux-environment) and [Runtime Manager](/guide/more-features/runtime-management) screens.
 
-## Export requirements
+## Install on another device
 
-The exported APK embeds:
+The builder packages `libnode_bridge.so`, `libnode.so` and `libc++_shared.so` with the APK. Check the target architecture. The runtime provides `arm64-v8a`, `armeabi-v7a` and `x86_64`. It lacks 32-bit `x86`. If `libnode.so` is missing, check the download in [Runtime Manager](../more-features/runtime-management) and rebuild.
 
-- `libnode_bridge.so`
-- `libnode.so` (16KB-aligned for Android 15+)
-- `libc++_shared.so`
+## Choose a build mode
 
-Missing any of these causes `loadNode` / `loadJniBridge` failure at runtime.
+| Project | Select | Verify |
+| --- | --- | --- |
+| HTML, CSS and JS after compilation | **Static Frontend** | Open the built home page. You can also import an existing `dist/` through [Frontend](./frontend) |
+| An HTTP server such as Express | **API Backend** | Compare the entry file with the start script and request a known endpoint |
+| One project serving pages and APIs | **Fullstack App** | Load a page and perform an action that requests data |
 
-The bridge/launcher/C++ libs ship inside the shell template for all four ABIs. `libnode.so`
-is downloaded content and is embedded once per selected APK architecture — the upstream
-nodejs-mobile zip provides `arm64-v8a`, `armeabi-v7a` and `x86_64` (no 32-bit `x86`). If a
-selected ABI is missing from the local runtime cache, export re-downloads the Node.js
-runtime once and extracts every ABI; a still-missing ABI fails the build rather than
-shipping an APK that would report "libnode.so not installed" on that architecture (e.g.
-x86_64 emulators without ARM translation).
+Import suggests a mode from dependencies. Check it against the actual start command, especially with custom scripts.
 
-## Core config
+## Troubleshoot startup
 
-Backed by `NodeJsConfig`.
-
-### Project
-
-- **Project** (`projectId`/`projectName`, `sourceProjectPath`) — the Node source.
-- **Framework** (`framework`) — detected framework, if any.
-- **Node version** (`nodeVersion`).
-- **Has node_modules** (`hasNodeModules`) — whether dependencies are bundled.
-
-### Build mode
-
-- **Build mode** (`buildMode`):
-  - `STATIC` — static site
-  - `SSR` — server-side rendering
-  - `API_BACKEND` — API backend (default)
-  - `FULLSTACK` — full-stack
-
-### Server
-
-- **Entry file** (`entryFile`) — defaults to `index.js`.
-- **Port** (`serverPort`) — allocated through the [Port Manager](/guide/more-features/port-manager).
-- **Environment variables** (`envVars`) — key/value pairs passed to the process.
-
-### Native addons
-
-- **Custom Node extensions** (`customNodeExtensions`) — add `.node` addons, each with load order.
+- **No response**. Check the entry file, environment variables and [port allocation](../more-features/port-manager). Listen on the assigned port.
+- **Missing dependency**. Check `package.json` and installed packages. Native `.node` addons also need a compatible Android architecture and Node.js version.
+- **404 on the home page**. An API service may have no root route. Test a defined endpoint.
 
 ## Local media
 

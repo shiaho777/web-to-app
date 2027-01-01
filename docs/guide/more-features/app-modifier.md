@@ -8,23 +8,10 @@ Repackage an *installed* app. Open it from [Toolbox → App Modifier](/guide/mai
 
 If you still have the WebToApp project, [edit it](/guide/app-actions/edit-common-config/) and rebuild with the original signing key. For a different home screen icon, try a shortcut. Cloning produces a separate APK. Only modify apps you have permission to change and retain the original app and data.
 
-## Two modes
+## Change the launcher entry or make a copy
 
-- **Shortcut disguise** — create a disguised shortcut entry pointing at an existing app.
-- **Clone** — a real binary clone with manifest/resource patching and re-signing, producing a new installable APK with a new identity.
+1. Look under user apps, system apps or all apps. You can search by name or package.
+2. For a different name or icon, choose a shortcut and confirm placement on the home screen. Open it to check that it launches the original app.
+3. For a separate installation, choose cloning and supply a name, icon and unused package name. Review the preview before generating the APK. Retry in App Modifier if the installer does not open.
 
-## Features
-
-- **App library** — browse installed apps (system / user), sorted by name or recent, with search and result counts.
-- **Identity** — set a new identity: custom name, **custom icon**, and (in clone mode) a **custom package name**.
-- **Output mode** — choose how the result is produced.
-- **Preview** — preview the modified result before building.
-
-## Notes
-
-- Clone mode may require the original icon and applies no enhancements by default.
-- Apps installed as split APKs support shortcuts only. If the system installer cannot open for a generated clone, retry in App Modifier or install the saved APK from File Manager.
-- A clone must use a package name that is not installed; the editor pre-fills a unique one and rejects a package that is already in use.
-- The clone's launcher label is written into the binary manifest, so the new name is used even when the original label came from an Activity, a literal, or a localized resource.
-- The modified APK is patched at the binary level (AXML/ARSC) and re-signed.
-- Intended for icon/name/package experiments and repackaging research — use only with appropriate rights.
+Apps installed as multiple split APKs support shortcuts only. Cloning signs the new package again. Check features tied to the original package or signature, such as sign-in.

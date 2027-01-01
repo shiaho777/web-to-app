@@ -1,22 +1,17 @@
 # Plugins
 
-Attaches plugins (HCJ packages, userscripts, MV3 Chrome extensions) to the app.
-
-**Where:** the **Plugins** card in the [Edit Common Config](/guide/app-actions/edit-common-config/) editor, and the same card in the multi-site editor.
+Open **Extensions & Network → Plugins** in the [project editor](./). Install or import a plugin in [Manage Plugins](../../more-features/extension-modules), then choose where it runs.
 
 ![Choose which plugins run in this project](../../screenshots/plugins.jpg "mark:224,245,118,42")
 
-## Try it and check the result
+| Project setting | Result |
+| --- | --- |
+| Plugins off | No plugins run in this project |
+| Plugins on, no selection | All installed plugins and visible built-ins are eligible |
+| Plugins on, one or more entries chosen with **Add plugins** | Only selected plugins are eligible |
 
-To test one plugin, turn on plugins in the project, tap **Add plugins** and select only that plugin. Save and reload a matching URL. Use the [heading outline example](/extensions/) to compare the result.
+## Verify the result
 
-## Options
+Save and reopen a matching URL. Try the [CSS example](/extensions/css-module) and check the heading outline. In a multi-site app, check the current site and final address after redirects. Rebuild existing standalone APKs.
 
-- **Enable** — turn plugins on for this app. In a Multi-Site app, plugin controls, commands and badges follow the active site. Switching to a site with plugins disabled hides the controls in both preview and the exported app.
-- **Selected plugins** — choose which installed plugins run in this app. With nothing picked, the plugins turned on in Manage Plugins run here. A picked list runs only those.
-- **Host style** — where plugin entries live (toolbar / floating handle / menu) and how panels open (bottom sheet / floating window / fullscreen).
-
-## Notes
-
-- Manage and create plugins in [Manage Plugins](/guide/more-features/extension-modules).
-- To author plugins, see [Plugin Authoring](/extensions/).
+Enable **Hide floating plugin button** to remove the puzzle button when the toolbar is hidden. Automatic plugins still run, but that button can no longer open a panel.

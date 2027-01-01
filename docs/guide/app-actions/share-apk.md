@@ -1,33 +1,15 @@
-# Share APK
+# Share an APK
 
-Builds the APK, then opens the system share sheet to send it. Tap ⋯ on an app card, then **Share APK**.
+## Send a tested build
 
-## How it works
+Open **Build app** or **Build APK** for the project and tap the history icon at the top right. Check the version name and code. Tap the share button for that file, then select a destination in the Android share sheet.
 
-1. WebToApp builds the APK (showing a "building" notice).
-2. On success, it reports the incremental build mode used.
-3. The system share sheet opens with the APK attached, ready to send to any app.
+![Share the verified build from its history row](../screenshots/pack-builds.jpg "mark:258,643,45,44")
+
+## Build and share current changes
+
+Tap **⋯ → Share APK** on the project card. Android opens the share sheet after the build succeeds. If the build fails, check the stage and cause in the diagnostic report. Hide sensitive details such as tokens in URLs before sharing logs.
 
 ![Share the installable APK](../screenshots/share.jpg)
 
-## If it fails
-
-A diagnostic report is shown with:
-
-- the failure stage and cause,
-- the project details,
-- the build-log tail,
-- recent logs.
-
-You can copy the report for troubleshooting.
-
-## Notes
-
-- To build without sharing, use [Build APK](/guide/app-actions/build-apk).
-- To export the app's source instead of an APK, use [Export source](/guide/app-actions/export-apk).
-
-## Send the tested build
-
-Open history at the top right of the build screen. Search by version and use the share button on that row. Choose a standalone APK for someone without WebToApp. For editing, [export the source](/guide/app-actions/export-apk) and check for private settings before sharing.
-
-![Share the verified build from its history row](../screenshots/pack-builds.jpg "mark:258,643,45,44")
+Send a [standalone APK](./build-apk) to someone without WebToApp. To let them edit the project, [export the source](./export-apk).

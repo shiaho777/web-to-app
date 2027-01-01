@@ -2,7 +2,7 @@
 
 在独立的设备端 Node 服务器中运行 Node.js 项目。WebView 指向本地端口。
 
-## 跟着做一次
+## 从项目目录启动服务
 
 1. 打开[高级功能](/zh/guide/more-features/about)，选 **创建应用 → Node.js**。展开「示例项目」试用内置项目，或选择包含 `package.json` 的目录。
 2. 例如启动命令是 `node server.js`，就检查所选目录下的 `server.js`。服务用 `Number(process.env.PORT)` 读取分配的端口。检查依赖列表中包含实际导入的模块。
@@ -12,54 +12,33 @@
 
 ## 运行时
 
-- **版本**　Node.js 18.20.x，Android 构建带完整 ICU。`\p{ID_Start}` 这类 Unicode 属性转义（当前 `path-to-regexp` / Express 5 会用到）可以编译。精简 ICU 的构建会在启动时直接拒绝。
-- **进程模型**　通过加载 `libnode.so` 的原生 `node_launcher` 包装器，在独立的 `:nodejs` 操作系统进程中运行，使 V8 生命周期与宿主隔离。设备上的 `npm` 会在 `libnode.so` 旁边放上 `libc++_shared.so` 再加载。
-- **插件**　支持自定义原生 `.node` 扩展。
-- **入口模块**　CommonJS 与 ESM 入口均可运行：`.mjs` 文件以及 `"type": "module"` 的 `package.json` 下的 `.js` 通过动态 `import()` 加载。入口执行前工作目录会设为项目根目录，相对路径的 `fs` 读取与 `dotenv` 默认路径都按项目解析。
-- **端口**　应用必须监听 `process.env.PORT`（通过 `HOST` 绑定 `127.0.0.1`）。硬编码端口会脱离端口管理器，就绪探测将超时。
-- **上游限制**　内嵌引擎为 nodejs-mobile：不支持 `child_process` 与 `cluster`，也没有 stdin。需要派生子进程或 fork worker 的应用请改用进程内逻辑或服务器运行时类型。
+- **版本** Node.js 18.20.x，Android 构建带完整 ICU。`\p{ID_Start}` 这类 Unicode 属性转义（当前 `path-to-regexp` / Express 5 会用到）可以编译。精简 ICU 的构建会在启动时直接拒绝。
+- **预览** 通过 JNI 加载 Node.js。请在实际安装的 APK 中再检查一次启动和依赖加载。
+- **插件** 支持自定义原生 `.node` 扩展。
+- **入口模块** CommonJS 与 ESM 入口均可运行：`.mjs` 文件以及 `"type": "module"` 的 `package.json` 下的 `.js` 通过动态 `import()` 加载。入口执行前工作目录会设为项目根目录，相对路径的 `fs` 读取与 `dotenv` 默认路径都按项目解析。
+- **端口** 应用必须监听 `process.env.PORT`（通过 `HOST` 绑定 `127.0.0.1`）。硬编码端口会脱离端口管理器，就绪探测将超时。
+- **上游限制** 内嵌引擎为 nodejs-mobile：不支持 `child_process` 与 `cluster`，也没有 stdin。需要派生子进程或 fork worker 的应用请改用进程内逻辑或服务器运行时类型。
 - 在 [本地构建环境](/zh/guide/more-features/linux-environment)和[运行时管理](/zh/guide/more-features/runtime-management)界面管理。
 
-## 导出要求
+## 在另一台设备安装
 
-导出的 APK 嵌入:
+构建器会把 `libnode_bridge.so`、`libnode.so` 和 `libc++_shared.so` 打进 APK。构建前检查目标设备的处理器架构。当前运行包提供 `arm64-v8a`、`armeabi-v7a` 和 `x86_64`，不含 32 位 `x86`。如果提示缺少 `libnode.so`，请在[运行时管理](../more-features/runtime-management)检查下载，再重新构建。
 
-- `libnode_bridge.so`
-- `libnode.so`(为 Android 15+ 做 16KB 对齐)
-- `libc++_shared.so`
+## 选择构建模式
 
-缺少任何一个都会在运行时导致 `loadNode` / `loadJniBridge` 失败。
+| 你的项目 | 选哪一项 | 怎么验证 |
+| --- | --- | --- |
+| 生成后只有 HTML、CSS 和 JS | **静态前端** | 打开构建输出目录里的首页。如果已有 `dist/`，也可直接用[前端](./frontend) |
+| Express 等 HTTP 服务 | **API 后端** | 对照启动脚本检查入口文件。用项目实际提供的路径请求一次数据 |
+| 同一个项目同时提供页面和接口 | **全栈应用** | 先打开页面，再执行一次会请求接口的操作 |
 
-桥接/启动器/C++ 库由 shell 模板为全部四种 ABI 内置;`libnode.so` 属于按需下载内容，会按所选 APK 架构逐 ABI 嵌入。上游 nodejs-mobile 包提供 `arm64-v8a`、`armeabi-v7a` 和 `x86_64`(不含 32 位 `x86`)。若所选 ABI 在本地运行时缓存中缺失，导出时会自动重新下载一次 Node.js 运行时并解压全部 ABI;若仍缺失，构建直接失败，避免产出在该架构上启动即报"libnode.so 未安装"的 APK(例如没有 ARM 转译的 x86_64 模拟器)。
+导入时会根据依赖推断模式。请按项目的实际启动方式核对，尤其是使用自定义启动脚本的项目。
 
-## 核心配置
+## 排查启动失败
 
-由 `NodeJsConfig` 支撑。
-
-### 项目
-
-- **项目**(`projectId`/`projectName`、`sourceProjectPath`)—— Node 源码。
-- **框架**(`framework`)—— 识别出的框架(若有)。
-- **Node 版本**(`nodeVersion`)。
-- **含 node_modules**(`hasNodeModules`)—— 依赖是否被打包。
-
-### 构建模式
-
-- **构建模式**(`buildMode`):
-  - `STATIC`　静态站点
-  - `SSR`　服务端渲染
-  - `API_BACKEND`　API 后端(默认)
-  - `FULLSTACK`　全栈
-
-### 服务器
-
-- **入口文件**(`entryFile`)—— 默认 `index.js`。
-- **端口**(`serverPort`)—— 通过[端口管理](/zh/guide/more-features/port-manager)分配。
-- **环境变量**(`envVars`)—— 传给进程的键值对。
-
-### 原生插件
-
-- **自定义 Node 扩展**(`customNodeExtensions`)—— 添加 `.node` 插件，各带加载顺序。
+- **服务没有响应**。检查入口文件、环境变量和[端口分配](../more-features/port-manager)。服务器需要监听分配的端口。
+- **依赖缺失**。先检查 `package.json`，再确认依赖已安装。若使用原生 `.node` 扩展，还需核对 Android 架构与 Node.js 版本。
+- **首页返回 404**。只提供 API 的服务可能没有根路由，先访问一个已经定义的接口。
 
 ## 本地媒体
 

@@ -137,7 +137,7 @@ WebToApp 按需下载并缓存组件，减小了构建器安装包的体积。�
 
 ### 本地服务的端口被占用了怎么办？
 
-打开[端口管理](/zh/guide/more-features/port-manager)查看哪个服务正在使用该端口。如果两个服务都要保留，选 `REASSIGN` 分配其他端口。选择 `AUTO_KILL` 会停止冲突的服务，选择 `ALERT` 会在冲突时提醒你。
+先在[端口管理](/zh/guide/more-features/port-manager)查看占用情况。要同时运行两个项目，在项目的端口设置中开启 **自动分配端口**，或给其中一个项目指定不同的空闲端口。需要固定端口时，**提示端口被占用** 会保留原服务，**自动终止占用进程** 会尝试停止占用该端口的服务。
 
 ### 为什么我的运行时应用需要 DNS 桥？
 
@@ -167,7 +167,7 @@ WebToApp 按需下载并缓存组件，减小了构建器安装包的体积。�
 
 ### 油猴脚本只能调用 `@grant` 声明的函数吗？
 
-WebToApp 会在 `GM_info` 中记录 `@grant` 声明，但不会据此限制脚本可调用的 `GM_*` 函数。要兼容 Tampermonkey 和 Greasemonkey，仍建议声明脚本需要的权限。见 [API 参考](/zh/extensions/api-reference)。
+在 Android 系统 WebView 中，读写存储、网络请求、剪贴板、打开标签页和菜单命令需要相应的 `@grant`。例如，声明 `GM_getValue` 后还要单独声明 `GM_setValue` 才能保存数据。`GM_addStyle` 和 `GM_log` 可直接使用。见[油猴脚本示例](/zh/extensions/userscript)。
 
 ### MV3 扩展和网页的 JavaScript 环境相互隔离吗？
 

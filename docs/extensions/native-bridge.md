@@ -115,13 +115,27 @@ NativeBridge.googleSignIn('sign-in-' + Date.now());
 
 Off until **Folder** is enabled. The page must call `pick()` from a user gesture. The grant stays on that installed app. An exported APK is a different package and asks again. GeckoView does not include this helper.
 
-```javascript
-const grant = await WtaDirectory.pick();
-if (!grant.granted) return;
-const entries = WtaDirectory.list('').entries;
-const font = await WtaDirectory.read('fonts/MyFont.ttf');
-await WtaDirectory.write('exports/image.png', pngBytes);
+```html
+<button id="pick">Choose a folder</button>
+<pre id="result"></pre>
+<script>
+const result = document.querySelector('#result')
+document.querySelector('#pick').addEventListener('click', async () => {
+  try {
+    const grant = await WtaDirectory.pick()
+    if (!grant.granted) {
+      result.textContent = grant.message || "No folder access"
+      return
+    }
+    result.textContent = JSON.stringify(WtaDirectory.list(''), null, 2)
+  } catch (error) {
+    result.textContent = error.message
+  }
+})
+</script>
 ```
+
+Click the button, select a folder and check `ok` and `entries` in the result. An empty folder returns an empty entries array. This example lists files without writing to them.
 
 | Method | Result |
 | --- | --- |

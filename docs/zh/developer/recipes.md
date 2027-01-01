@@ -41,10 +41,11 @@
 2. 默认不要添加 OEM 推送 SDK。
 3. FGS 渠道创建路径必须容忍 OEM/渠道失败。
 
-## 模块市场 / `modules/`
+## 插件市场与 APK 导出
 
-1. 遵循 `modules/README.md` 的目录布局(`registry.json` + 模块文件夹)。
-2. 若随生成 APK 一起发布,运行时消费仍走扩展/shell 路径。
+1. 参考[投稿规则](https://github.com/shiaho777/web-to-app/blob/main/modules/README.md)，在 `modules/` 下添加 `plugin.json` 和 `plugin.html`，更新 `registry.json`。在仓库根目录运行 `python3 scripts/modules/validate_modules.py`。
+2. 新建测试项目，开启插件并只选择目标插件。检查匹配和排除的网址各一个。再测试清空选择和关闭开关，两者范围不同，见[项目插件设置](/zh/guide/app-actions/edit-common-config/extension-modules)。
+3. 修改运行逻辑时，检查 `PluginStore.effectiveIds`、`PluginExport.kt` 和 `ShellModeManager.kt`。重建受影响的运行时后，安装新导出的独立 APK，对照预览验证。
 
 ## 本地服务运行时 / 下载路径
 

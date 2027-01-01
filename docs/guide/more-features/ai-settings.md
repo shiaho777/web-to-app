@@ -1,43 +1,17 @@
 # AI Settings
 
-Configures the AI backend used by [Agent](/guide/more-features/agent). Open it from [Toolbox → AI Settings](/guide/main-screen/more).
+Open **Toolbox → AI Settings**. Connect a service, then select a model.
 
 ![Connect an AI service before adding a model](../screenshots/ai-settings.jpg)
 
-## First steps
+## Connect a service
 
-Select a provider, give the key a recognizable alias and test the connection. Add a model your account can use and try a short message in Agent. If only the model call fails, verify the model ID, access and endpoint format. Keep keys out of diagnostic screenshots.
+1. Under **Services**, select Google/Gemini, OpenAI, DeepSeek, Anthropic/Claude or Ollama. Tap **Add service** for other providers, or choose **Custom** to enter a service URL.
+2. Supply a key if required. Ollama normally needs no key. If the service runs on a computer, use an address reachable from the phone. On the phone, `127.0.0.1` refers to the phone itself.
+3. For a custom gateway, check the API format, model list and chat endpoints under advanced options. Test and save. If you entered multiple keys, check which key the test covers.
 
-## Provider catalog
+## Verify a model
 
-The built-in catalog keeps well-known providers only, at most three per category:
+Add a model under **My models**. Check the service, model ID and intended use. **Catalog** helps you find models. Availability depends on your service.
 
-- **Recommended** — Google Gemini, OpenRouter.
-- **International** — OpenAI, Anthropic, Grok.
-- **Aggregator** — Together, Perplexity, Fireworks.
-- **Chinese** — DeepSeek, Qwen, GLM. Built-in GLM chat posts to Zhipu's `/api/paas/v4/chat/completions`. A custom key can still override the chat endpoint.
-- **Self-hosted** — Ollama, LM Studio, vLLM.
-
-Anything else fits **Custom**: any provider not in the catalog (or removed by a past update) is handled as a custom endpoint, and legacy configs referencing a removed provider migrate to Custom automatically with their base URL preserved.
-
-## API keys
-
-- **Add** provider API keys, each with an optional **alias**.
-- Custom endpoints choose an **API format** — Chat Completions (`/chat/completions`), Anthropic Messages (`/v1/messages`), OpenAI Responses (`/responses`), or Google Gemini — and the gateway routes the request by the declared format instead of assuming OpenAI-compat. The **chat endpoint** can be overridden per key.
-- **Connection test** — verify a key works (connection OK / fail).
-- Keys are stored securely on-device.
-- When a provider rate-limits a session, Agent rotates to the next saved key for that provider.
-
-## Saved models
-
-- **Add models** individually or **batch-select** from the available list.
-- Configure **model capabilities** and what each model is **available for**.
-- A pricing reference helps you pick models.
-
-## Advanced
-
-- **Context capacity** — the context window size used for Agent sessions.
-
-## Notes
-
-Agent won't work until at least one valid API key and model are configured here.
+The connection test only requests the model list. Send a short message in [Agent](./agent) to verify chat. If models load but chat fails, check the chat endpoint, model access and remaining quota. Hide keys in any screenshots you share.

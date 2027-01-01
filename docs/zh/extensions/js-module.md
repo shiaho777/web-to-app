@@ -51,15 +51,15 @@ my-plugin/
 | `matches` | Chrome 风格 glob；`/pattern/` 表示正则。默认 `["*"]`。 |
 | `excludeMatches` | 同语法；优先级高于 `matches`。 |
 | `runAt` | `document_start`、`document_end`（默认）、`document_idle`。 |
-| `permissions` | `hcj.*` 能力门禁：`STORAGE`（配置 KV）、`FETCH`（跨域）、`NOTIFY`、`BADGE`、`CLIPBOARD`、`DOWNLOAD`。页面 DOM 访问无需权限。 |
-| `toolbar` | 是否在插件宿主面显示入口，默认 `true`。 |
+| `permissions` | 按需声明权限。配置读写用 `STORAGE`，网络请求用 `FETCH`。其余见 [API 参考](/zh/extensions/api-reference)。 |
+| `toolbar` | 是否在插件列表显示入口，默认 `true`。 |
 | `preferredEntry` | 建议的入口形态（`toolbar`/`floating_handle`/`menu`）；用户的选择优先。 |
 
 ## URL 匹配
 
-- **Glob**（默认）—— Chrome 风格。`*` 匹配任意；`*://` 展开为 `(https?|ftp|file)://`；单独的 `*` 匹配所有。
-- **正则** —— 用斜杠包裹：`"/example\\.com\\/article\\/\\d+/"`，200ms 超时，超时按不匹配处理。
-- **`excludeMatches`** —— 把命中的 URL 从结果中排除。
+- **Glob**（默认） Chrome 风格。`*` 匹配任意；`*://` 展开为 `(https?|ftp|file)://`；单独的 `*` 匹配所有。
+- **正则** 用斜杠包裹：`"/example\\.com\\/article\\/\\d+/"`，200ms 超时，超时按不匹配处理。
+- **`excludeMatches`** 把命中的 URL 从结果中排除。
 
 ## 页面脚本合约
 
@@ -91,7 +91,7 @@ document.body.appendChild(banner)
 | `hcj.log(msg)` | 写宿主日志 |
 
 ::: warning 不要有顶层 `return`
-代码被包在 IIFE 里，顶层 `return` 是语法错误，市场校验器会直接拒绝。
+市场校验会拒绝顶层 `return`。需要提前结束时，将逻辑放进函数，在函数内部返回。
 :::
 
 ## 面板（`plugin.html` 的其余部分）
@@ -99,19 +99,21 @@ document.body.appendChild(banner)
 `hcj/page` 块之外的内容就是插件自己的页面，由用户选定的宿主承载（底部抽屉/悬浮窗/全屏）。面板脚本运行前，会先注入镜像版 `hcjPanel` 对象：
 
 ```html
+<button id="save">保存问候语</button>
 <script>
-  hcjPanel.onMessage((msg) => { /* 页面 → 面板 */ })
-  hcjPanel.send({ type: 'refresh' })        // 面板 → 页面
-  const theme = hcjPanel.config.get('theme', 'auto')
-  hcjPanel.config.set('theme', 'dark')
+document.querySelector('#save').addEventListener('click', () => {
+  hcjPanel.config.set('greeting', 'Welcome')
   hcjPanel.close()
+})
 </script>
 ```
+
+将这段内容放在上面的 `hcj/page` 脚本块之后。打开面板，点 **保存问候语** 并刷新网页。顶部横幅应从 `Hello` 变成 `Welcome`。保留清单中的 `STORAGE` 权限。
 
 **设置界面完全由你写。** 直接在 `plugin.html` 里用普通 HTML/CSS/JS 做表单，用 `hcjPanel.config` 持久化；页面侧可以重读配置，或监听 `hcj.panel.onMessage` 实时应用变更。
 
 ## 油猴互通
 
-`.user.js` 可直接导入：`==UserScript==` 块会被转换成 `plugin.json`（`@match`/`@include` → `matches`，`@grant` → `permissions`，`@run-at` → `runAt`），`GM_*` 调用继续走油猴运行时。`.hcj` 文件就是 zip 压缩的插件包，用于分享。
+`.user.js` 可直接导入：`==UserScript==` 块会被转换成 `plugin.json`（`@match`/`@include` → `matches`，`@grant` → `gmGrants`，`@run-at` → `runAt`），`GM_*` 调用继续走油猴运行时。`.hcj` 文件就是 zip 压缩的插件包，用于分享。
 
 完整示例见内置插件包 [`app/src/main/assets/plugins/`](https://github.com/shiaho777/web-to-app/tree/main/app/src/main/assets/plugins) 和市场包 [`modules/`](https://github.com/shiaho777/web-to-app/tree/main/modules)。

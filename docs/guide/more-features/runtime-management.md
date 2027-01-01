@@ -1,32 +1,14 @@
-# Runtime Manager
+# Runtime & Dependencies
 
-Downloads and manages the runtime binaries used by server-runtime apps. Open it from [Toolbox → Runtime Manager](/guide/main-screen/more). The menu item is listed only while **Advanced features** is on in [About](/guide/more-features/about).
+Enable **Advanced features** under **Toolbox → About**, then open **Toolbox → Runtime Manager**.
 
 ![Select runtime components to install](../screenshots/runtimes.jpg)
 
-## First steps
+## Install what the project needs
 
-Choose the component for your project, such as PHP for WordPress. Check version and architecture, finish the download online and preview again. If a module is still missing, check [project dependencies and startup logs](/guide/config/runtimes). Installing the runtime and installing packages are separate steps.
+1. Find the required entry under **Components** and tap **Install**. PHP, Node.js and Python have individual runtimes. Go projects need the Go toolchain.
+2. For WordPress, tap **WordPress kit** and check PHP Runtime, WordPress Core and SQLite Database Plugin. Use **Batch install** for multiple environments.
+3. For stalled downloads, try another **Download Mirror**. Refresh the screen after installation. Only the components you need have to be ready.
+4. Preview the project again. If it reports a missing package, check the dependency manifest and install tools in [Local Build Environment](./linux-environment) as needed.
 
-## Runtimes managed
-
-- **PHP runtime**
-- **WordPress core**
-- **Node.js runtime**
-- **Python runtime**
-- **Go runtime**
-
-## Features
-
-- **Per-runtime status** — ready / missing, with download progress.
-- **Download all** — fetch everything you need in one go.
-- **Pause / resume / cancel** — control individual downloads.
-- **Clear** — remove a runtime or clear all (with confirmation).
-- **Filters** — show all, only missing, or only ready.
-- **Mirror** — automatic mirror selection, with a CN mirror option.
-
-## Notes
-
-- Large downloads use an extended-timeout download client.
-- Runtimes are downloaded on first use and cached for reuse across apps.
-- For toolchains and build dependencies, see [Local Build Environment](/guide/more-features/linux-environment).
+Check disk usage under **Storage & projects**. Check which projects still need a shared component before removing it. See [runtime troubleshooting](../config/runtimes).

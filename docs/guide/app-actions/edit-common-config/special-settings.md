@@ -1,12 +1,10 @@
 # Special Settings
 
-Compatibility polyfills, bridges, and other specialized toggles. This card collects the specialized `WebViewConfig` options.
-
-**Where:** the **Special settings** card in the [Edit Common Config](/guide/app-actions/edit-common-config/) editor.
+Open the [project editor](./). Under **Extensions & Network → Special Settings**, choose the section for browsing, media, system integration, links, site compatibility or errors. For website notifications, open the separate **Smart notifications** section above Special Settings.
 
 ![Find browsing, playback, bridge and sharing controls](../../screenshots/special.jpg)
 
-## First steps
+## Choose capabilities for the project
 
 Choose one scenario. For messages, test the open page first and then delivery after leaving it. Test autofill with the selected engine. For device access, review trusted origins, enable only the needed capability and repeat the test in the installed build.
 
@@ -98,7 +96,6 @@ Use the same origin as the page and project entry, with no credentials, query or
 
 Use a Web Push library on the server to send encrypted JSON with `id`, `title`, `body` and an optional `openUrl`. Keep the encrypted message within 4096 bytes, including overhead. Keep subscription details confidential and remove expired endpoints. Manage subscriptions through the app’s notification preferences in Android settings or **Ctrl + Alt + N** on Linux.
 
-
 ### Connecting a live source
 
 An HTTPS site can advertise a dedicated public endpoint on the same host and port. Choose one of these declarations.
@@ -138,17 +135,14 @@ Enter one or both server addresses under **Advanced options**. With both configu
 
 Local HTML and websites you control can call `window.WebToAppNotifications?.show("Order shipped", { id: "order-123-ready", openUrl: "/orders/123" })`. The `history()` method returns up to 50 recent alerts submitted by this page. Use `clear()` to clear this list. Reloading or closing the page discards the list. OS delivery can vary.
 
-## Polyfills & bridges
+## System Bridge
 
-- **Clipboard polyfill** — `enableClipboardPolyfill`.
-- **Orientation polyfill** — `enableOrientationPolyfill`.
-- **Compat polyfills** — a bundle of compatibility shims (`enableCompatPolyfills`).
-- **Native bridge** — expose [`window.NativeBridge`](/extensions/native-bridge) with capability gates (`enableNativeBridge`, `nativeBridgeCapabilities`). The **Folder** capability stays off until enabled. The page then picks one directory and can list, read, and write it through `WtaDirectory` on the system WebView. The grant is kept on that device, so an exported app asks again.
+Expand **System Bridge → Device capabilities → NativeBridge Interface**. Check allowed origins, then enable the capabilities your page needs, such as clipboard, orientation or folder access. Some features can also handle the corresponding web APIs. Test your page in preview and again in the installed APK. See the [NativeBridge examples](/extensions/native-bridge).
+
 - **Print bridge** sends `window.print()` and PDFs to Android (`enablePrintBridge`). Web pages start in portrait. For a PDF, the first page determines the initial orientation. You can change orientation and paper size in the system print dialog.
 - **Media Session bridge** — bridge web media to the system media notification and lock-screen controls, including Bluetooth headsets and Android Auto (`enableMediaSession`).
 - **Keep playing in background** — audio that is already playing continues after you leave, and the notification can pause it. The picture stops until you come back (`backgroundMediaPlayback`, off by default; turning it on also turns on the media session).
 - **Share from the page** — the page hands text and files to the system share sheet, and the user picks the target app (`enableShareBridge`, on by default). A caption can go with the files. Documents use the same MIME types as the file chooser.
-- **Zoom polyfill** — `enableZoomPolyfill`.
 
 ![Review the device capabilities exposed to the page](../../screenshots/bridge.jpg)
 
@@ -159,12 +153,12 @@ Local HTML and websites you control can call `window.WebToAppNotifications?.show
 - **Image repair** — fix broken images (`enableImageRepair`).
 - Find **Reading position** under **Advanced Settings → Offline & Cache**. The default, **On back**, remembers scroll positions within a session and requires JavaScript and DOM storage. Web projects can also use **On launch** to reopen the last page at its saved position. Choose **Both** for both behaviors or **Off** if the site manages its own scrolling.
 - Clearing browsing data at startup disables launch recovery. Desktop apps also need persistent cookies, JavaScript and DOM storage for launch recovery. Opening a specific link takes precedence.
-- **Blob download interception** — with scope and size threshold (`enableBlobDownloadInterception`, `blobInterceptThresholdMb`). System WebView only; GeckoView apps save blob and `data:` downloads without this switch.
+- For files generated in the page, check Blob download scope and the size threshold under **Advanced Settings → Download** in System WebView.
 - **Receive shared content** — the generated app appears in the Android share sheet; incoming images/text arrive via the `wta:share` DOM event or prefill the page's file chooser (`receiveShareImages`, `receiveShareText`, `shareDeliveryMode`, `sharePromptBeforeUse`). See [Receive Shared Content](/guide/more-features/share-receive).
 
 ## JavaScript & windows
 
-- **JS can open windows** — with policy (`javaScriptCanOpenWindows`, `jsOpenWindowsPolicy`).
+- To allow, block or prompt for JavaScript windows, open [Advanced Settings](./advanced-settings) → **Navigation & Interaction**.
 - **Simulate input on first load** — Off by default. Choose when to simulate a tap or a press of the OK key. A tap may activate a button in the top left of the page. (`primeUserActivation`, `primeUserActivationMode`, `primeUserActivationTiming`)
 - **Base64 deep links** — decode base64 deep links, gesture-only or always (`decodeBase64DeepLinks`, `decodeBase64Mode`).
 
@@ -188,20 +182,20 @@ Declaring a provider's *launcher* scheme (`weixin`, `alipays`, `taobao`, …) do
 
 For platforms that return to an **https** callback on the wrapped site's own host (Alipay H5, WeChat web authorisation), the export already declares that host, so the callback can come back to the app — Android may ask which app to use when a browser also matches.
 
-## Security & misc
+## Site Compatibility
 
-- **Cross-origin isolation** — `enableCrossOriginIsolation`.
-- **Hide status bar in video fullscreen** — force-hide the status bar while a web video plays in HTML5 fullscreen, restoring it on exit (`hideStatusBarInVideoFullscreen`, on by default). Overrides the [Fullscreen Mode](/guide/app-actions/edit-common-config/fullscreen) "show status bar in fullscreen" option while the video holds the screen.
-- **File access from file URLs** — `allowFileAccessFromFileURLs`, `allowUniversalAccessFromFileURLs`.
+- Use **Failover (Backup URLs)** for a site with multiple entry points. Check sign-in and resources at the backup address first. Configure triggers and a timeout, then simulate an unavailable primary site in a test project.
+- If only part of a page loads, inspect the failed request. Check mixed content for HTTP resources on HTTPS pages, the private network bridge for local services and server response headers for cross-origin requests.
+
+## Error Notifications
+
+Choose when to show an error for network failures, HTTP 4xx and HTTP 5xx responses. To change the content or preview a style, open **Advanced Settings → Offline & Cache**.
+
 - **Error page** — choose the page shown when the main page cannot load. Offline failures use this page on both System WebView and GeckoView. You can also enable it separately for HTTP 4xx and 5xx responses. Cloudflare challenges remain interactive so visitors can complete them. For an HTTPS sign-in callback with nonempty `code` and `state` parameters, System WebView keeps the HTML returned by a GET request even on a 404 so the site can finish signing you in.
-- **Performance optimization** — `performanceOptimization`.
-- **PWA offline** — offline cache strategy (`pwaOfflineEnabled`, `pwaOfflineStrategy`).
-- **Fresh session on launch** — on the **Network & Offline** card, next to PWA offline (`clearBrowsingDataOnLaunch`). Off by default. The generated APK then clears cookies, site storage, and the on-disk WebView profile on each cold start, including the second launch. It cannot be on together with PWA offline. Leaving it off keeps the profile.
-- **Keyboard adjust mode** — `keyboardAdjustMode` (resize, …). On Android 11 and later, RESIZE keeps the top of the page still while the keyboard moves and clips at the keyboard. A page whose own scroll range cannot reveal the focused field gives up the keyboard height once, after the animation ends; a page that already avoids the keyboard keeps its full height, so the field is neither moved nor painted twice. On Android 10 and below, RESIZE uses the classic window-resize path (the window is not edge-to-edge).
-- **Fullscreen video orientation** — how fullscreen video orients (`fullscreenVideoOrientation`), e.g. auto sensor landscape.
-- **Hide URL preview** — `hideUrlPreview`.
 
-## Notes
+## Where to find related controls
 
-- These are power-user toggles; most apps leave them at defaults.
-- **Defaults:** the safe experience features default to **ON** for new apps — clipboard / orientation / compat polyfills, media session, share, zoom and print bridges, image repair, scroll memory, back-state preservation, blob interception, JS windows, user-activation priming, base64 deep links, app return, private-network bridge, and the native bridge. Deliberately **OFF**: smart notifications (it would prompt `POST_NOTIFICATIONS` on every export), geolocation, mixed content, third-party cookies, autoplay, and popup blocking.
+- **Advanced Settings → Offline & Cache** covers reading position, offline resources and fresh sessions. Clearing browsing data on launch removes sign-in state and cannot be combined with PWA offline mode.
+- Adjust keyboard behavior under **Advanced Settings → Developer**. Test an input near the bottom of a page with the keyboard visible.
+- Set fullscreen video orientation and status bar behavior in the media playback section. Use [Screen Orientation](./orientation) for the page.
+- For resource compression, see performance optimization in [APK export settings](./apk-export).

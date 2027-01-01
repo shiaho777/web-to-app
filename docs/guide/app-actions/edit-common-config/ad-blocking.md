@@ -1,22 +1,11 @@
 # Ad Blocking
 
-Blocks ads in the generated app using hosts rules and cosmetic filtering.
-
-**Where:** the **Ad blocking** card in the [Edit Common Config](/guide/app-actions/edit-common-config/) editor.
+In the [project editor](/guide/app-actions/edit-common-config/), open **Extensions & Network → Ad Blocking**.
 
 ![Add filter lists or write blocking rules](../../../../.github/assets/screenshots/10-editor-more.jpg)
 
-## Try it and check the result
+1. Download a filter list or import rules from a file or URL under [Hosts ad blocking](/guide/more-features/hosts-adblock).
+2. Enable blocking in the project and select a subscription or add custom rules. Start with one source.
+3. Save and preview the same page. Check images, sign-in and video playback. If anything breaks, disable the newest rules and reload to compare.
 
-Start with a page that loads correctly. Enable one rule source and reload it. If content, login or playback breaks, disable recent additions one at a time to isolate the rule.
-
-## Options
-
-- **Enable** — turn ad blocking on (`adBlockEnabled`).
-- **Rules** — custom blocking rules (`adBlockRules`).
-- **Subscriptions** — filter subscription URLs (`adBlockSubscriptions`), chosen from the built-in lists and your imported custom sources in [Hosts Blocking](/guide/more-features/hosts-adblock).
-
-## Notes
-
-- Manage filter lists and subscriptions globally in [Hosts Blocking](/guide/more-features/hosts-adblock) (23 built-in community lists).
-- Ad blocking is wired for both preview and export: the host blocker serves preview, and the rule text ships inside the exported APK for the app to parse at launch. A large list shows **Compiling ad-block rules...** while that step runs. At launch, a downloaded list is parsed off the main thread. The window stays responsive, and the first page waits until the rules are ready.
+Standalone APKs include the rules packaged at build time. Rebuild after changing project subscriptions. Large lists may delay the first page while the app processes them.

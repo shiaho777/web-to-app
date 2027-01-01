@@ -9,7 +9,7 @@
 <circle cx="30" cy="103" r="16" fill="#285fa9"/>
 <text x="30" y="109" text-anchor="middle" class="light">1</text>
 <text x="74" y="95" class="name">Plugin manager</text>
-<text x="74" y="119" class="note">Check installation and global switches.</text>
+<text x="74" y="119" class="note">Check installed and visible plugins.</text>
 <path d="M30 119V167m-6 -6 6 6 6 -6" fill="none" stroke="#516674" stroke-width="2" stroke-linejoin="round"/>
 <rect x="60" y="152" width="330" height="69" rx="12" fill="white"/>
 <circle cx="30" cy="186" r="16" fill="#285fa9"/>

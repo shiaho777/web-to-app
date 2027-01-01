@@ -4,29 +4,18 @@ A hosts-rule ad blocker with cosmetic filtering. Open it from [Toolbox → Hosts
 
 ![Choose filter lists or import a source](../screenshots/hosts.jpg)
 
-## First steps
+## Add and test a list
 
-Choose one source and update its rules. Enable [ad blocking](/guide/app-actions/edit-common-config/ad-blocking) on a test project. Reload the same page and check the article, sign-in and video. Disable the new source to diagnose false matches. Rebuild after updating the rules before sharing.
-
-## Features
-
-- **Active rules count** — see how many blocking rules are loaded.
-- **Sources** — manage filter subscriptions: download, import from a file or URL, or delete a source. Custom imports get a display name and render as their own cards with enable/disable/delete.
-- **Built-in lists** — 23 community filter lists (EasyList, uBlock Origin, AdGuard, AdAway, plus 8 language-specific lists).
-- **Search** — find specific rules.
-- **Clear** — remove all loaded rules (with confirmation).
+1. Tap the download button beside a filter list, or import your own source from a file or URL. Check the downloaded lists.
+2. In the project, open **Extensions & Network → [Ad Blocking](../app-actions/edit-common-config/ad-blocking)**. Select the subscription, save and reload the site in System WebView.
+3. Check images, login and video playback. If anything breaks, disable the new source and reload the same page. Rebuild standalone APKs after adjusting the rules.
 
 ## uBlock filter sources
 
-Search for **uBlock** to find the Ads, Privacy, Quick Fixes, Badware Risks, and Unbreak feeds. Download the lists you want, then select the downloaded subscriptions in the app editor under **Privacy → Ad Blocking**. Existing Ads and Privacy selections receive the expanded official feeds on refresh.
+Search for **uBlock** to find the Ads, Privacy, Quick Fixes, Badware Risks and Unbreak lists.
 
 WebToApp applies the supported network, cosmetic, and scriptlet rules from these feeds in System WebView. It evaluates the feeds' mobile and Chromium branches and skips conditions for unavailable capabilities. Explicit `$doc`, `$document`, and `$all` rules can block a top-level page and show a message in its place.
 
-## Cosmetic filtering
+## Blocking requests and hiding elements
 
-Beyond host blocking, a MutationObserver-based cosmetic filter hides elements matched by cosmetic rules.
-
-## Notes
-
-- Ad blocking is wired for both preview and export: the host blocker serves preview, and the compiled rule set ships inside the generated APK.
-- Configure ad blocking per app under [Privacy](/guide/config/privacy) — the per-app subscription selector offers the built-in lists **and your imported custom sources**.
+A domain rule can stop a request. A cosmetic rule hides an element on a loaded page. If an image disappears but leaves a gap, inspect the layout and cosmetic rules.

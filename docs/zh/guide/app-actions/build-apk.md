@@ -54,17 +54,17 @@
 
 ![在构建选项中选择内核，检查电视兼容性](../screenshots/pack-options.jpg "mark:89,268,75,37|21,367,319,72")
 
-- **浏览器引擎**　在包含 GeckoView 的构建器版本中，网页、多站点、HTML 和前端项目都可以选择系统 WebView 或 GeckoView。首次使用 GeckoView 时会下载运行时。F-Droid 版构建网页类 APK 时使用系统 WebView。
-- **APK 运行引擎**　导入文件包含匹配的 Android 项目包时，前端项目还可以选择 [Godot 原生](/zh/developer/recipes#导出-godot-原生-android-apk)。
-- **资源加密**　对打包的配置/HTML/媒体/BGM 使用 PBKDF2 + AES-256-GCM,可选自定义密码。启用它会激活运行时加固(反调试、反 Frida、DEX 篡改),并总是强制全量重建。加密的 HTML 站点以密文留在 APK 里，每次请求在内存中解密，不保留明文站点目录。
-- **隔离**　按应用隔离存储、WebRTC、Canvas、Audio、WebGL、字体、头部和 IP。生成的指纹以手机身份出现(Android Chrome、Edge、Firefox、三星浏览器或 iPhone Safari),请求的 User-Agent 与客户端提示一致。已保存的桌面指纹会在下次启动时换掉。自定义 User-Agent、桌面模式和桌面内核风味保持你的设置。
-- **后台运行**　让应用的服务在后台保持存活。
+- **浏览器引擎** 在包含 GeckoView 的构建器版本中，网页、多站点、HTML 和前端项目都可以选择系统 WebView 或 GeckoView。首次使用 GeckoView 时会下载运行时。F-Droid 版构建网页类 APK 时使用系统 WebView。
+- **APK 运行引擎** 导入文件包含匹配的 Android 项目包时，前端项目还可以选择 [Godot 原生](/zh/developer/recipes#导出-godot-原生-android-apk)。
+- **资源加密** 对打包的配置/HTML/媒体/BGM 使用 PBKDF2 + AES-256-GCM，可选自定义密码。启用它会激活运行时加固（反调试、反 Frida、DEX 篡改），并总是强制全量重建。加密的 HTML 站点以密文留在 APK 里，每次请求在内存中解密，不保留明文站点目录。
+- **隔离** 按应用隔离存储、WebRTC、Canvas、Audio、WebGL、字体、头部和 IP。生成的指纹以手机身份出现（Android Chrome、Edge、Firefox、三星浏览器或 iPhone Safari），请求的 User-Agent 与客户端提示一致。已保存的桌面指纹会在下次启动时换掉。自定义 User-Agent、桌面模式和桌面内核风味保持你的设置。
+- **后台运行** 让应用的服务在后台保持存活。
 - **智能通知**。与编辑器共用设置，按需启用网页通知、提醒和后台接收。详见[智能通知](/zh/guide/app-actions/edit-common-config/special-settings#智能通知)。
 - 在 **应用功能** 下开启[文件提供器](/zh/guide/app-actions/edit-common-config/apk-export#文件提供器)，即可授权 MT 管理器等文件管理器访问选定的应用目录，无需 ROOT。可选只读或读写，也可撤销授权。
-- **强制全量重建**　跳过增量缓存。
-- **版本号**　当包名已安装且 versionCode 更高时，自动提升到可安装的版本号。在编辑器 APK 导出配置中关闭**自动提升版本号**可固定所填版本。
+- **强制完整构建** 跳过增量缓存。
+- **版本号** 在 **APK 导出配置** 里检查 **自动提升版本号**。准备覆盖安装时，请在构建摘要中确认版本码高于旧包，并沿用原包名和签名密钥。
 
-**预检** 会先运行，报告阻塞性错误。构建成功后，摘要里可以[导出源码](/zh/guide/app-actions/export-apk),也可以跳到 [AAB 导出](/zh/guide/more-features/google-play)。
+**预检** 会先运行，报告阻塞性错误。构建成功后，摘要里可以[导出源码](/zh/guide/app-actions/export-apk)，也可以跳到 [AAB 导出](/zh/guide/more-features/google-play)。
 
 这个包已经安装时，**启动** 会出现在 AAB 和主构建/安装按钮之间，页头卡片也会打开同一个包。从系统安装器返回后，这个操作会重新出现。没有桌面图标的包会弹出提示，而不是没有任何反应。
 
@@ -103,8 +103,8 @@ Node.js、PHP、Python 和 Go 服务可从环境变量 `WTA_DATA_DIR` 读取应�
 
 ## 签名
 
-- **密钥库**　创建/导入/管理密钥(PKCS12/PFX/JKS/BKS)。
-- **方案**　V1/V2/V3 独立控制，旧证书自动回退，可自定义 V1 签名者文件名。
+- **密钥库** 创建/导入/管理密钥(PKCS12/PFX/JKS/BKS)。
+- **方案** V1/V2/V3 独立控制，旧证书自动回退，可自定义 V1 签名者文件名。
 
 产物落在[文件管理](/zh/guide/more-features/file-manager)中。
 

@@ -55,8 +55,9 @@ Supported actions: `block`, `allow`, `redirect`, `modifyHeaders`, `upgradeScheme
 
 `nativeMessaging`, `debugger`, `proxy`, `webRequestBlocking`, `management`, `devtools`, `bookmarks`, `identity`, `tabCapture`, and similar produce a warning and are not functional.
 
-## Installing
+## Install and test an extension
 
-- **Import** a `.crx` (CRX2/CRX3 parsed directly) or `.zip`.
-- **Chrome Web Store** — the Browser Extensions tab searches the store live by keyword (or paste a store URL / extension ID) and installs on demand through the CRX pipeline. Live search requires a network that can reach Google.
-- **Exported APKs** — each enabled extension's files are embedded under `assets/extensions/<EXT_ID>/`, so popups, options pages, background contexts, and content scripts work after export. Resource encryption encrypts them with the rest of the app. Every install is named by its real Chrome extension id (the store id for store installs, or the id derived from the manifest `key`), so store and zip installs resolve the same files.
+1. Open **Toolbox → Manage Plugins**. Tap **Import plugin** for a `.crx` or `.zip` file. Alternatively, open **Plugin Market → Browser extensions** and search by name, store URL or extension ID.
+2. Review the source, permissions and target sites. [Enable plugins](/guide/app-actions/edit-common-config/extension-modules) in a System WebView project and select just this extension.
+3. Save and preview a matching URL. Check the content script and popup separately. If the popup opens but the page is unchanged, check `content_scripts.matches`, exclusions and host permissions.
+4. Build and install a standalone APK and repeat the checks. Rebuild after updating the extension.

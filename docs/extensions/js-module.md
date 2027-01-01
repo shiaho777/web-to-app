@@ -51,7 +51,7 @@ Older packages may still carry `main.js` + `panel.html` + `style.css`. They keep
 | `matches` | Chrome-style globs; `/pattern/` denotes a regex. Default `["*"]`. |
 | `excludeMatches` | Same syntax; wins over `matches`. |
 | `runAt` | `document_start`, `document_end` (default), `document_idle`. |
-| `permissions` | Capability gates for `hcj.*`: `STORAGE` (config KV), `FETCH` (cross-origin), `NOTIFY`, `BADGE`, `CLIPBOARD`, `DOWNLOAD`. Page DOM access needs no permission. |
+| `permissions` | Request only the permissions you need. Use `STORAGE` for settings and `FETCH` for requests. See the [API reference](/extensions/api-reference). |
 | `toolbar` | Show an entry for this plugin. Default `true`. |
 | `preferredEntry` | Suggested entry style (`toolbar` / `floating_handle` / `menu`); the user's app-level choice wins. |
 
@@ -91,7 +91,7 @@ document.body.appendChild(banner)
 | `hcj.log(msg)` | Host-side log |
 
 ::: warning No top-level `return`
-Because your code is wrapped in an IIFE, a top-level `return` is invalid and is rejected by the market validator.
+Market validation rejects a top-level `return`. Put the logic in a function when you need to return early.
 :::
 
 ## The panel (the rest of `plugin.html`)
@@ -99,19 +99,21 @@ Because your code is wrapped in an IIFE, a top-level `return` is invalid and is 
 Everything outside the `hcj/page` block is the plugin's own page, hosted in the user's chosen container (bottom sheet / floating window / fullscreen). Inside it, a mirrored `hcjPanel` object is available before your scripts run:
 
 ```html
+<button id="save">Save greeting</button>
 <script>
-  hcjPanel.onMessage((msg) => { /* page → panel */ })
-  hcjPanel.send({ type: 'refresh' })        // panel → page
-  const theme = hcjPanel.config.get('theme', 'auto')
-  hcjPanel.config.set('theme', 'dark')
+document.querySelector('#save').addEventListener('click', () => {
+  hcjPanel.config.set('greeting', 'Welcome')
   hcjPanel.close()
+})
 </script>
 ```
+
+Append this after the `hcj/page` block above. Open the panel, tap **Save greeting** and reload the page. The banner should change from `Hello` to `Welcome`. Keep `STORAGE` in the manifest.
 
 **Settings UI is yours.** Build it directly in `plugin.html` with ordinary HTML/CSS/JS and persist via `hcjPanel.config`. The page side can re-read values or listen for a `hcj.panel.onMessage` ping to apply changes live.
 
 ## Userscript interop
 
-`.user.js` files import directly: the `==UserScript==` block is converted into `plugin.json` (`@match`/`@include` → `matches`, `@grant` → `permissions`, `@run-at` → `runAt`), and `GM_*` calls keep working through the userscript runtime. An `.hcj` file is just a zipped package for sharing.
+`.user.js` files import directly: the `==UserScript==` block is converted into `plugin.json` (`@match`/`@include` → `matches`, `@grant` → `gmGrants`, `@run-at` → `runAt`), and `GM_*` calls keep working through the userscript runtime. An `.hcj` file is just a zipped package for sharing.
 
 See the built-in plugins under [`app/src/main/assets/plugins/`](https://github.com/shiaho777/web-to-app/tree/main/app/src/main/assets/plugins) and the market packages under [`modules/`](https://github.com/shiaho777/web-to-app/tree/main/modules) for complete working examples.

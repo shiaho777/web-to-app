@@ -137,7 +137,7 @@ The exported APK must embed `libnode_bridge.so`, `libnode.so` (16KB-aligned), an
 
 ### How are ports managed? What if there's a conflict?
 
-Check which service owns the port in [Port Manager](/guide/more-features/port-manager). To keep both services running, choose `REASSIGN` to allocate another port. `AUTO_KILL` stops the conflicting service and `ALERT` notifies you of conflicts.
+Check the existing service in [Port Manager](/guide/more-features/port-manager). To keep both projects running, enable **Auto Assign Port** in the project or choose a different free port. For a fixed port, **Alert Port In Use** leaves the existing service running. **Auto Kill Occupying Process** attempts to stop it.
 
 ### Why does my runtime app need a DNS bridge?
 
@@ -167,7 +167,7 @@ See [Custom DNS](/guide/app-actions/edit-common-config/custom-dns) — choose a 
 
 ### Are userscript `GM_*` functions gated by `@grant`?
 
-No. `@grant` declarations are parsed and listed in `GM_info`, but all `GM_*` functions are exposed unconditionally. Declare grants anyway for portability with real Tampermonkey/Greasemonkey. See the [API Reference](/extensions/api-reference).
+In Android System WebView, declare grants for storage, network requests, clipboard access, opening tabs and menu commands. Reading with `GM_getValue` and writing with `GM_setValue` need separate grants. Helpers such as `GM_addStyle` and `GM_log` are available directly. See the [userscript example](/extensions/userscript).
 
 ### Do MV3 extensions run in a truly isolated world?
 

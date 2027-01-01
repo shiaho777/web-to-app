@@ -2,14 +2,14 @@
 
 Place keys, sticks and a touchpad over an embedded page. Use them for keyboard shortcuts, presentations or browser games. This feature is off by default and needs no system overlay permission.
 
-1. Find **Virtual controller** in the editor and turn it on. Open **Controller layout** and tap the layout name in the toolbar.
-2. Choose Classic gamepad, WASD with a touchpad, RPG, Platformer, Racing, Twin sticks or Custom. Choose **Copy layout** to keep the original.
+1. Open **Browsing → Virtual controller** in the project editor and enable it.
+2. Choose Classic gamepad, WASD + Touchpad, RPG, Platformer, Racing, Twin sticks or Custom. Tap **Edit controls** to open the layout editor. Use **Copy layout** to preserve the original.
 3. Tap **+** to add a control. Drag it to move it, or tap it to change bindings, label, size, color, shape and opacity. Portrait and landscape store separate positions. Tap the vertical arrows to move the toolbar out of your way.
 4. Tap the checkmark and save the project. In preview or in the exported app, use the sliders button at the top right to switch layouts, open the keyboard, hide controls or edit directly over the page.
 
 ![Choose a gamepad layout and edit its controls](../../screenshots/controller.jpg)
 
-## Try it and check the result
+## Test the controls
 
 Start with one direction button mapped to a key your page handles. Save, focus the page and tap the virtual control. Confirm the response before placing the remaining keys.
 

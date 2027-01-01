@@ -4,7 +4,7 @@ Enable **Splash screen** in [Edit Common Config](/guide/app-actions/edit-common-
 
 ![Preview the splash screen and set its duration](../../../../.github/assets/screenshots/09-editor-toggles.jpg "mark:20,384,319,95")
 
-## Try it and check the result
+## Check the skip button and countdown
 
 Choose a local picture, set a three-second duration and allow skipping. Check cropping and the countdown in preview. Cold-start the rebuilt APK and tap Skip to check that the home page opens.
 

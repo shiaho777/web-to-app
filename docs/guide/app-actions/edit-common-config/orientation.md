@@ -1,28 +1,13 @@
 # Screen Orientation
 
-Locks or constrains the app's screen orientation.
-
-**Where:** the **Screen orientation** card in the [Edit Common Config](/guide/app-actions/edit-common-config/) editor.
+In the [project editor](/guide/app-actions/edit-common-config/), open **Browsing → Screen Orientation**.
 
 ![Choose a fixed orientation or follow the sensor](../../screenshots/orientation.jpg "mark:12,356,334,198")
 
-## Try it and check the result
+Turn the switch on and choose how the page should rotate.
 
-Select Landscape, save and preview. Turn the phone upright and check whether the page stays horizontal. If controls are clipped, check the responsive layout before switching to Auto-rotate.
+- For a video or game, choose **Landscape**. Choose **Reverse Landscape** to put the other edge on top.
+- Choose **Auto-rotate** to follow rotation. **Sensor Portrait** and **Sensor Landscape** allow rotation only between the two positions of the selected orientation.
+- Use **Reverse Portrait** for an upside-down phone. Turn the switch off to remove the override.
 
-## Options
-
-- **Landscape mode** — quick toggle to force landscape (`landscapeMode`).
-- **Orientation mode** — fine-grained control (`orientationMode`):
-  - `PORTRAIT`
-  - `LANDSCAPE`
-  - `REVERSE_PORTRAIT`
-  - `REVERSE_LANDSCAPE`
-  - `SENSOR_PORTRAIT`
-  - `SENSOR_LANDSCAPE`
-  - `AUTO` — follow the system rotation setting.
-
-## Notes
-
-- Selecting a landscape mode sets `landscapeMode` accordingly; sensor modes follow the device within a constraint.
-- Splash and media have their own orientation settings (see [Splash Animation](/guide/app-actions/edit-common-config/splash)).
+Tap **Save & preview**, rotate 90°, then another 180°. If only the opening screen differs, check the landscape option under [Splash Screen](./splash).

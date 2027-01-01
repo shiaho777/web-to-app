@@ -4,7 +4,7 @@ Open a website in an embedded WebView or through an installed browser.
 
 ![Enter a name and the full website URL](../../../.github/assets/screenshots/23-web-form.jpg "mark:71,154,263,58|23,214,311,55|241,723,102,42")
 
-## Try it step by step
+## Create a website project
 
 1. In **Create App → Web**, enter `Example Site` and `https://example.com`. Keep **Embedded** and tap **Save**.
 2. Open the card. Check for `Example Domain`, follow a link and go back. Before substituting your URL, test the full address in the phone browser.
@@ -30,36 +30,18 @@ See the [Chrome TWA guide](https://developer.chrome.com/docs/android/trusted-web
 
 ## Embedded settings
 
-### Target & engine
-
-- **Target URL** — the site to load.
-- **Browser engine** — System WebView by default; optional GeckoView (download it in Browser Kernel before building; required for ECH). See [Browser Kernel](/guide/more-features/browser-kernel).
-- **Resume Last Page on Launch** — enable this under **Special settings → Browsing** to reopen the last loaded page and restore its scroll position.
-- **Open Tapped Links in Browser** — enable this under **Advanced settings → Navigation & Interaction** to keep a dashboard in the app while its clicked links open in the system browser.
-- **Public native launch content** — import a bundled first screen in [APK Export Config](/guide/app-actions/edit-common-config/apk-export#public-native-launch-content).
-
-### User agent & display
-
-- **User agent mode** — system default or a custom UA string (`userAgentMode`, `customUserAgent`).
-- **Desktop mode** — request the desktop version of the site (`desktopMode`).
-- **Zoom & viewport** — enable zoom, initial scale, and viewport mode.
-
-### Injection
-
-- **JS/CSS injection** — inject scripts/styles at document-start, document-end, or idle (`injectScripts`). **View Code** opens the built-in editor, including a userscript stored as a file. Saving the editor updates the draft. Leaving the script dialog without saving keeps the stored script.
-
-### Popups & windows
-
-- **New-window behavior** — how popups/new windows open (`newWindowBehavior`: same window, external browser, popup window).
-- **Popup blocker** — block popups (`popupBlockerEnabled`).
-- **JS can open windows** — with policy (`javaScriptCanOpenWindows`, `jsOpenWindowsPolicy`).
+Website projects keep the URL and common settings in one editor. Tap **⋯ → Edit**. Under **Basic**, check the name, address and icon, then open **Extensions & Network → Advanced Settings**.
 
 ![Choose a site icon and check the name and URL](../../../.github/assets/screenshots/05-editor-basic.jpg "mark:72,344,152,76")
 
-## Notes
+| Goal | Where to look under Advanced Settings |
+| --- | --- |
+| Change engines | Choose System WebView or an installed GeckoView under **Engine & Display**. Both support ECH. See [engine differences](../more-features/browser-kernel) |
+| Resume reading | Under **Offline & Cache → Reading position**, choose **On launch**. Keep JavaScript and DOM storage enabled and check whether startup clears browsing data |
+| Send external links to the browser | Choose link handling under **Navigation & Interaction**. Test one same-site link and one external link |
+| Adjust desktop layout or text size | Check desktop mode under **Browser Identity**, then set the viewport, zoom or text size under **Engine & Display → Page layout** |
+| Test a script | Add a user script under **Developer**, set its timing, save both the script and project, then reload a matching page |
 
-- The Web editor exposes the **full** set of capability cards (fullscreen, splash, ad blocking, DNS, disguise, and more) in a single screen — Web apps have one combined editor rather than separate core/common config.
-- For multiple sites in one app, use [Multi-Web](/guide/app-types/multi-web).
-- To archive a site for offline use, use [Offline Pack](/guide/app-types/offline-pack).
-- System WebView keeps a `<video>` inside a length the page specified in px, rem, em, vw, or vh, on the video or an ancestor. A player that already fits, a full-width percentage player, and a live camera stream stay as they are. Gecko follows the page's CSS on its own.
-- A Godot web export starts on System WebView. The `Version/4.0` token is removed only when the user agent also contains Chrome, so the engine is not treated as Safari 4. A real Safari version string is left as it is.
+For popup sign-in, check popup blocking and the JavaScript window policy under **Navigation & Interaction**. Complete authorization and verify that the original page gets the result.
+
+You can also [import public launch content](../app-actions/edit-common-config/apk-export#public-native-launch-content), [combine multiple sites](./multi-web) or [save an offline copy](./offline-pack).

@@ -1,58 +1,36 @@
-# CSS Plugins
+# Change a page with CSS
 
-A CSS plugin is a pure style override — theming, restyling, or a dark mode for a site. It uses the same `plugin.json` manifest as an [HCJ plugin](/extensions/js-module), but the substance is the stylesheet.
+Give the example site's main heading a green outline. Create an [HCJ plugin](/extensions/js-module) with the two files below in the same directory. Older packages can keep `main.js` and `style.css`. Use `plugin.html` for new work.
 
-::: tip Preferred: `hcj.addStyle(css)`
-Page styles are normally authored inside `main.js` via `hcj.addStyle(css)` — no separate file needed, and the editor only exposes `main.js` / `panel.html`. A bare `style.css` file still loads for compatibility (older or migrated packages), as described below.
-:::
+## plugin.json
 
-## File layout
-
-```
-my-theme/
-├── plugin.json    # required
-├── main.js        # required — can be a near-empty stub
-├── style.css      # legacy optional — prefer hcj.addStyle in main.js
-└── icon.png       # optional
-```
-
-::: info A `main.js` is still required
-Even a pure CSS plugin needs a `main.js` (it can be a minimal stub). Set `runAt` to `document_start` so your styles apply as early as possible and avoid a flash of unstyled content.
-:::
-
-## `plugin.json`
+This example runs automatically on one site with no toolbar button.
 
 ```json
 {
-  "id": "dark-reader-lite",
-  "name": "Dark Reader Lite",
-  "description": "A simple dark theme",
-  "icon": "dark_mode",
-  "runAt": "document_start",
-  "matches": ["*://news.ycombinator.com/*"],
-  "permissions": []
+  "id": "heading-outline",
+  "name": "Heading Outline",
+  "version": "1.0.0",
+  "description": "Outline headings on example.com",
+  "matches": ["https://example.com/*"],
+  "runAt": "document_end",
+  "permissions": [],
+  "toolbar": false
 }
 ```
 
-CSS injection needs no permission — it's part of the package.
+## plugin.html
 
-## How CSS is injected
-
-`style.css` is injected as a `<style id="hcj-css-<id>">` element at document-start, before the page paints and before `main.js` runs. It is idempotent per plugin per document — re-navigations won't stack duplicates.
-
-## Example `style.css`
-
-```css
-:root {
-  color-scheme: dark;
-}
-body {
-  background: #111 !important;
-  color: #ddd !important;
-}
-a {
-  color: #60a5fa !important;
-}
+```html
+<script type="hcj/page">
+hcj.addStyle('h1 { outline: 3px solid #126b56 }')
+</script>
 ```
 
-See the built-in `builtin-dark-mode` package under [`app/src/main/assets/plugins/`](https://github.com/shiaho777/web-to-app/tree/main/app/src/main/assets/plugins) for a working dark-mode plugin (it injects its styles from `main.js`).
+## Check the result
+
+1. Save the plugin in [Manage Plugins](/guide/more-features/extension-modules), or put both files at the root of a ZIP archive, rename it with the `.hcj` extension and import it.
+2. Enable **Plugins** in a website project, tap **Add plugins** and select **Heading Outline**. Save and preview `https://example.com/`.
+3. Look for a green outline around the heading. Change the color to `#b45309`, save the plugin and reload. The outline should turn brown.
+
+Calling `hcj.addStyle` again in the same plugin and document replaces its previous CSS. Combine rules in one call to keep them all. A regular `<style>` element styles the plugin panel only.

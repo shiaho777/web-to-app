@@ -1,6 +1,6 @@
 # NativeBridge
 
-`window.NativeBridge` 是网页调用 Android 能力的桥，不是未公开的私有接口。按应用打开后，在系统 WebView 里直接调用下面的方法。预览和导出的 APK 用的是同一套。
+网页可以通过 `window.NativeBridge` 调用 Android 功能。使用系统 WebView 时，可在预览和独立 APK 中分别测试下面的示例。
 
 在编辑器中打开 **扩展网络 → 特殊设置 → 系统桥接 → 设备能力**。新项目默认打开 **NativeBridge 接口**（`enableNativeBridge`）。各项能力由 `nativeBridgeCapabilities` 单独控制。关闭某项能力后，对应方法会直接返回。
 
@@ -115,13 +115,27 @@ NativeBridge.googleSignIn('sign-in-' + Date.now());
 
 先打开 **文件夹**。`pick()` 必须由用户点击触发。授权留在当前安装的应用里。导出的 APK 是另一个包名，要再选一次。GeckoView 没有这组方法。
 
-```javascript
-const grant = await WtaDirectory.pick();
-if (!grant.granted) return;
-const entries = WtaDirectory.list('').entries;
-const font = await WtaDirectory.read('fonts/MyFont.ttf');
-await WtaDirectory.write('exports/image.png', pngBytes);
+```html
+<button id="pick">选择文件夹</button>
+<pre id="result"></pre>
+<script>
+const result = document.querySelector('#result')
+document.querySelector('#pick').addEventListener('click', async () => {
+  try {
+    const grant = await WtaDirectory.pick()
+    if (!grant.granted) {
+      result.textContent = grant.message || "未授权"
+      return
+    }
+    result.textContent = JSON.stringify(WtaDirectory.list(''), null, 2)
+  } catch (error) {
+    result.textContent = error.message
+  }
+})
+</script>
 ```
+
+点击按钮并选中目录后，检查输出中的 `ok` 和 `entries`。空文件夹的 `entries` 是空数组。这个示例只列出目录内容，不会写入文件。
 
 | 方法 | 结果 |
 | --- | --- |

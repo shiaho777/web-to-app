@@ -17,7 +17,7 @@
 
 卡头只放图标、标题和对应的操作控件。把说明放到需要解释的子项旁。条件内容使用 `AnimatedVisibility`，配合 `CardExpandTransition` 和 `CardCollapseTransition`。
 
-下面节选了全屏卡片的第一项。`wtaSettingChildrenVisible` 允许搜索临时显示子项，只有开关回调会修改设置。
+下面简化了 `FullscreenModeCard` 的布局。`wtaSettingChildrenVisible` 允许搜索临时显示子项。`WtaOptionGrid` 中的状态栏和导航栏选项分别绑定自己的值和回调，父开关关闭时仍保持禁用。
 
 ```kotlin
 WtaSettingCard {
@@ -28,22 +28,18 @@ WtaSettingCard {
         onCheckedChange = onEnabledChange
     )
     AnimatedVisibility(
-        visible = wtaSettingChildrenVisible(
-            Strings.fullscreenMode,
-            enabled
-        ),
+        visible = wtaSettingChildrenVisible(Strings.fullscreenMode, enabled),
         enter = CardExpandTransition,
         exit = CardCollapseTransition
     ) {
-        Column {
-            WtaToggleRow(
-                title = Strings.showStatusBar,
-                subtitle = Strings.showStatusBarHint
-                    .ifDescriptionsShown(),
-                checked = showStatusBar,
-                onCheckedChange = onShowStatusBarChange
-            )
-        }
+        WtaOptionGrid(
+            listOf(
+                WtaOption(Strings.showStatusBar, showStatusBar, Icons.Outlined.SignalCellularAlt,
+                    Strings.editorStatusBar, enabled, onShowStatusBarChange),
+                WtaOption(Strings.showNavigationBar, showNavigationBar, Icons.Outlined.HorizontalRule,
+                    Strings.editorNavBar, enabled, onShowNavigationBarChange)
+            ), 2
+        )
     }
 }
 ```

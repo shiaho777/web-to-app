@@ -14,6 +14,6 @@ Open **Toolbox → Appearance** at the top right of **My Apps**. These settings 
 
 ## Adjust text and motion
 
-Choose a typeface and size under **Interface font**. Use **Corner style** to adjust rounded corners and **Animations** for speed and haptic feedback. To hide helper text, go to [About → Show descriptions](/guide/more-features/about).
+Choose a typeface and text size under **Interface font**. Use **Corner style** for rounded corners and **Animations** for speed and haptic feedback. To hide helper text, turn off **Show descriptions** in [About](../more-features/about).
 
 To change text inside a website, search for [Webpage Text Size](/guide/config/) in the project editor. To change the status bar color in an exported app, see [Fullscreen Mode](/guide/app-actions/edit-common-config/fullscreen).

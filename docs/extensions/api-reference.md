@@ -38,7 +38,7 @@ A consolidated reference for the plugin APIs. Status legend:
 | API | Status | Notes |
 | --- | --- | --- |
 | `GM_getValue` / `GM_setValue` / `GM_deleteValue` / `GM_listValues` | ✅ | SharedPreferences-backed, per-script namespace |
-| `GM_xmlhttpRequest` | ✅ | Via OkHttp; full callback set |
+| `GM_xmlhttpRequest` | 🟡 | Requires a grant. Use `onload` and `onerror` to handle the result. |
 | `GM_addStyle` | ✅ | |
 | `GM_setClipboard` | ✅ | |
 | `GM_openInTab` | ✅ | |
@@ -49,8 +49,8 @@ A consolidated reference for the plugin APIs. Status legend:
 | `GM_info` | ✅ | |
 | `unsafeWindow` | ✅ | Equals `window` (no sandbox) |
 | `GM_notification` | 🟡 | Logs only; no system notification |
-| `@grant` gating | ⬜ | All APIs exposed regardless of declared grants |
-| `GM.*` (Promise) | ✅ | Mirrors all of the above |
+| `@grant` | ✅ | In Android System WebView, declare grants for storage, network requests, clipboard access, opening tabs and menu commands. Reading with `GM_getValue` and writing with `GM_setValue` need separate grants. Helpers such as `GM_addStyle` and `GM_log` are available directly. |
+| `GM.*` | 🟡 | Storage methods return promises. `GM.xmlHttpRequest` uses callbacks. |
 
 ## Chrome `chrome.*`
 

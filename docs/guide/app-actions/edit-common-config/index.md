@@ -17,15 +17,15 @@ Undo or redo edits, or restore just one group of settings in the change list. **
 
 ## Browsing
 
-[Browser Toolbar](./browser-toolbar) · [Fullscreen Mode](./fullscreen) · [Screen Orientation](./orientation) · [Keep Screen On](./keep-screen-on) · [System control accent](/guide/config/appearance#control-accent) · [Virtual controller](./virtual-controller) · [Floating Window](./floating-window) · [Long-press Menu](./long-press-menu)
+[Browser Toolbar](./browser-toolbar) · [Fullscreen Mode](./fullscreen) · [Screen Orientation](./orientation) · [Screen Always On](./keep-screen-on) · [System control accent](/guide/config/appearance#control-accent) · [Virtual controller](./virtual-controller) · [Floating Window](./floating-window) · [Long Press Menu](./long-press-menu)
 
 ## Startup & Content
 
-[Splash Animation](./splash) · [Background Music](./bgm) · [Announcement](./announcement) · [Translation](./translate)
+[Splash Screen](./splash) · [Background Music](./bgm) · [Popup Announcement](./announcement) · [Auto Translate](./translate)
 
 ## Extensions & Network
 
-[Plugins](./extension-modules) · [Ad Blocking](./ad-blocking) · [Activation Code](./activation) · [Custom DNS](./custom-dns) · [Device Disguise](./device-disguise) · [Auto-start](./auto-start) · [Advanced Settings](./advanced-settings) · [Special Settings](./special-settings)
+[Plugins](./extension-modules) · [Ad Blocking](./ad-blocking) · [Activation Code](./activation) · [Custom DNS](./custom-dns) · [Device Disguise](./device-disguise) · [Auto Start Settings](./auto-start) · [Advanced Settings](./advanced-settings) · [Special Settings](./special-settings)
 
 ## Export
 

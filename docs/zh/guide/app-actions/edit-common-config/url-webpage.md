@@ -8,5 +8,5 @@
 
 点「分析网站」查看网站提供的应用名称、图标、起始地址等信息。点「一键应用」前先核对起始地址，网站声明的入口可能与填写的网址不同。
 
-- 要在主站无法访问时切换到备用地址，请在[高级设置](/zh/guide/app-actions/edit-common-config/advanced-settings)中配置故障转移。
+- 主站不可用时要切换到备用地址，请打开[特殊设置](./special-settings) → **站点兼容 → 故障转移（备用网址）**。
 - 要更换本地文件、媒体或服务器项目，请打开[编辑核心配置](/zh/guide/app-actions/edit-core-config)。

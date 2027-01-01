@@ -4,20 +4,18 @@ Manage the browser engines available to your apps. Open it from [Toolbox → Bro
 
 ![Compare the system WebView and GeckoView](../screenshots/kernel.jpg)
 
-## First steps
+## Compare engines on one site
 
 Start with System WebView and record sign-in, file upload and back navigation. If your edition offers GeckoView, download it, select it for the same project and repeat those steps on the same URL. Check [build options](/guide/app-actions/build-apk) and package size before sharing.
 
-## Features
+## Inspect or download an engine
 
-- **Current WebView info** — inspect the system WebView version on this device.
-- **Embedded engine** — download, manage, and delete the optional GeckoView (Firefox) runtime. Shows download size and progress; the heavy native artifacts are fetched on first use.
-- **Change WebView provider** — switch the system WebView provider (with developer-options steps guidance).
-- **Engine descriptions** — reference info for Chrome, Edge, Brave, Firefox, and Via.
+- The System WebView card shows the current provider and version. Follow the switching guide to change providers on this device.
+- If GeckoView is available, check the architecture, download size and free space before downloading the engine. Then return to the project to select it.
 
 ## Notes
 
-- Per-app engine selection happens in the [Build APK](/guide/app-actions/build-apk) dialog; this screen manages the engines themselves.
+- Select the project engine under **Advanced Settings → Engine & Display**. Save and reopen the preview. Rebuild and reinstall existing standalone APKs.
 - [ECH](/guide/config/network) works on both engines; GeckoView is one option, not a requirement.
 
 ## GeckoView (Firefox engine) feature support

@@ -75,4 +75,4 @@ The community market carries **only HCJ plugin packages**. MV3 browser extension
 
 ## Mirrors
 
-Catalog files and plugin icons route through a global mirror first, with `raw.githubusercontent.com` and jsDelivr as automatic fallbacks, so the store loads fast everywhere (including mainland China). The default client cache is one hour, so merged plugins propagate without an app update.
+The app can download the catalog and icons from mirrors. If a merged plugin is missing, wait for the contribution metadata and catalog cache to update, then reopen the market.

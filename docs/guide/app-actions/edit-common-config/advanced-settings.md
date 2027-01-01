@@ -1,19 +1,27 @@
 # Advanced Settings
 
-A broad set of browser behavior toggles. This card collects the advanced `WebViewConfig` options.
-
-**Where:** the **Advanced settings** card in the [Edit Common Config](/guide/app-actions/edit-common-config/) editor.
+Open the [project editor](./). Under **Extensions & Network → Advanced Settings**, choose the group for your task.
 
 ![Advanced settings grouped by browser feature](../../../../.github/assets/screenshots/11-editor-advanced.jpg)
 
-## First steps
+| What to change | Group |
+| --- | --- |
+| User-Agent, desktop mode, kernel disguise | Browser Identity |
+| Browser engine, JavaScript, DOM storage, layout and text size | Engine & Display |
+| Refresh, links, popups and back navigation | Navigation & Interaction |
+| File destination, APK installation prompts and Blob downloads | Download |
+| Sessions, cookie persistence, reading position, offline resources and error pages | Offline & Cache |
+| Proxy, Hosts mappings and TLS | Network Access |
+| Keyboard adjustment and user scripts | Developer |
+
+## Find a setting by name
 
 Search for Webpage Text Size and follow the [font exercise](/guide/config/). For navigation problems, change one setting under Navigation and Interaction, then try an internal and external link. Record the original value before saving.
 
 ## User agent & rendering
 
-- **User agent** — the first block of this card. System default, a desktop flavor, or a custom string (`userAgentMode`, `customUserAgent`). Export writes this choice. The HTTP `User-Agent` and `Sec-CH-UA*` stay a pair, including architecture and model. Choosing Custom clears a leftover kernel flavor and turns kernel disguise off, so the typed string is the identity. A desktop flavor also turns desktop mode on.
-- **Desktop mode** — request the desktop site (`desktopMode`). The switch sits on the same block.
+- **User-Agent** In **Browser Identity**, choose the system default, desktop or a custom value. Check the request header on a test page before opening the target site.
+- **Desktop mode** requests the desktop site. If it does not fit the screen, check the page layout below.
 
 ### Page layout
 
@@ -57,7 +65,7 @@ With JavaScript off, Run JavaScript uses Go back in history. **Back Navigation S
 - **Swipe refresh** can start at the top edge or anywhere on the page while scrolled to the top.
 - **Edge overscroll** — on by default (`overscrollEffectEnabled`). Off stops the Android 12+ stretch on the system WebView and GeckoView's own edge effect. Pull-to-refresh still works. A page's own scripted bounce is unchanged.
 - **Auto refresh** — reloads the page every 5 to 600 seconds while the app is in the foreground. If the interval expires in the background, the page reloads once when you return. The countdown is optional (`autoRefreshEnabled`, `autoRefreshIntervalSec`, `autoRefreshShowCountdown`).
-- **New-window behavior** — how popups/new windows open (`newWindowBehavior`: same window, external, popup, …). A script-opened window, and an OAuth host, stays a real child window so popup sign-in can reach `window.opener`. Block still blocks.
+- **Popups** Check whether JavaScript can open windows under **Navigation & Interaction**, then select the destination. For third-party sign-in, verify that authorization returns to the original page.
 - **Popup blocker** — block popups (`popupBlockerEnabled`).
 - **Open links** groups three choices under **Advanced settings → Navigation & Interaction**. Existing projects keep their previous behavior.
   - **Open in the app** is the default.
@@ -66,34 +74,21 @@ With JavaScript off, Run JavaScript uses Go back in history. **Back Navigation S
 
 ## Downloads
 
-- **Downloads** — enable downloads and choose a location (`downloadEnabled`, `downloadLocationMode`: system Downloads, app-private, a custom SAF folder, or **Choose each time**). Choose each time opens the system save dialog for every download, including blob, data, and media files. Cancelling the dialog writes nothing. The default stays system Downloads.
+- Under **Download**, allow website downloads and choose system downloads, app-private storage, a custom folder or a prompt for every file.
   - **Custom folder** access is granted separately to each installed app. If prompted on the first download or after losing access, pick a folder and allow access. The app remembers it after a successful save. **Save as** and **Save to Downloads just this once** (Android 10 and later) apply only to the current file. Cancelling leaves no private copy.
-- **Open the installer after downloading an APK** — turn this on under **Navigation & Interaction** and rebuild the app. When an APK download finishes in the foreground, Android asks you to confirm installation. If you leave the app, tap **Install** in the completion notification. Android may ask you to allow installs from this source the first time.
+- **Open the installer after downloading an APK** — turn this on under **Download** and rebuild the app. When an APK download finishes in the foreground, Android asks you to confirm installation. If you leave the app, tap **Install** in the completion notification. Android may ask you to allow installs from this source the first time.
 
 ![Choose where to save website downloads](../../screenshots/downloads.jpg)
 
-## Networking & privacy
+## Network Access
 
-- **Proxy** — static HTTP/HTTPS/SOCKS5 or PAC, with auth and bypass rules (`proxyMode`, `proxyHost`, `pacUrl`, …).
-- **TLS fingerprint** — impersonate a browser JA3 profile (`tlsFingerprintEnabled`, `tlsFingerprintTemplate` e.g. `CHROME_131`).
-- **CORS bypass** — bypass CORS for cross-origin SPAs (`enableCorsBypass`).
-- **Mixed content** — allow/compatibility mode (`allowMixedContent`, `mixedContentMode`).
-- **Private network bridge** — bridge private-network requests (`enablePrivateNetworkBridge`, `privateNetworkScope`).
-- **Hosts mappings** — host → IP overrides (`hostsMappingEnabled`, `hostsMappings`).
-- **Cookies** — third-party cookies and persistence (`acceptThirdPartyCookies`, `thirdPartyCookieMode`).
-- **Geolocation** — enable with accuracy and policy (`geolocationEnabled`, `geolocationAccuracy`, `geolocationPolicy`).
+Use **Hosts** to override a single domain. For a proxy, select a fixed server or PAC script and enter the details from your provider. After saving, check page text, images and sign-in separately. See [network troubleshooting](../../config/network).
 
 ![Choose a fixed proxy or a PAC script](../../screenshots/proxy.jpg)
 
-## Kernel & status bar
+## Related settings
 
-- **Kernel disguise** — present a different browser kernel flavor (`enableKernelDisguise`, `kernelFlavor`, `kernelDisguiseLevel`).
-- **Cloudflare compatibility** — compatibility mode for Cloudflare challenges (`enableCloudflareCompat`, `cloudflareCompatMode`). On the default WebView path the User-Agent and `Sec-CH-UA` describe the same Chrome identity. Challenge frames skip the other document-start scripts. Captcha hosts use the WebView's own connection instead of the local DNS proxy or the TLS bridge.
-- **Failover** — mirror URLs with triggers and timeout (`failoverEnabled`, `failoverUrls`, `failoverTimeoutSeconds`).
-
-The status bar color/appearance configuration (color mode `THEME`/`PAGE_TOP`/`TRANSPARENT`/`CUSTOM`, custom color, dark icons, background color/image, light and dark separately) lives in the expandable section of the [Fullscreen Mode](/guide/app-actions/edit-common-config/fullscreen) card.
-
-## Notes
-
-- DNS is configured under [Custom DNS](/guide/app-actions/edit-common-config/custom-dns).
-- The most exotic toggles (polyfills, native bridge, print bridge, etc.) live under [Special Settings](/guide/app-actions/edit-common-config/special-settings).
+- [Custom DNS](./custom-dns) is a separate section under **Extensions & Network**.
+- Find third-party cookies under **Special Settings → Browsing**. Camera, microphone and location controls are under **Special Settings → System Bridge**.
+- Backup URLs, mixed content and cross-origin settings are under **Special Settings → Site Compatibility**. See [Special Settings](./special-settings).
+- To adjust the status or navigation bar, open [Fullscreen Mode](./fullscreen).

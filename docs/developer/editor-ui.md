@@ -17,7 +17,7 @@ Lead expanded groups with the current value and essential actions. Group infrequ
 
 Use a title and icon in the header. Put explanations beside the controls that need them. Use `AnimatedVisibility` with `CardExpandTransition` and `CardCollapseTransition` for dependent controls.
 
-For example, this excerpt lets search reveal **Always show status bar** while fullscreen is off. Only the switch callbacks write values.
+This simplified `FullscreenModeCard` uses `wtaSettingChildrenVisible` to reveal search results temporarily. Each system bar option in `WtaOptionGrid` has its own value and callback. Both remain disabled while the parent switch is off.
 
 ```kotlin
 WtaSettingCard {
@@ -28,22 +28,18 @@ WtaSettingCard {
         onCheckedChange = onEnabledChange
     )
     AnimatedVisibility(
-        visible = wtaSettingChildrenVisible(
-            Strings.fullscreenMode,
-            enabled
-        ),
+        visible = wtaSettingChildrenVisible(Strings.fullscreenMode, enabled),
         enter = CardExpandTransition,
         exit = CardCollapseTransition
     ) {
-        Column {
-            WtaToggleRow(
-                title = Strings.showStatusBar,
-                subtitle = Strings.showStatusBarHint
-                    .ifDescriptionsShown(),
-                checked = showStatusBar,
-                onCheckedChange = onShowStatusBarChange
-            )
-        }
+        WtaOptionGrid(
+            listOf(
+                WtaOption(Strings.showStatusBar, showStatusBar, Icons.Outlined.SignalCellularAlt,
+                    Strings.editorStatusBar, enabled, onShowStatusBarChange),
+                WtaOption(Strings.showNavigationBar, showNavigationBar, Icons.Outlined.HorizontalRule,
+                    Strings.editorNavBar, enabled, onShowNavigationBarChange)
+            ), 2
+        )
     }
 }
 ```

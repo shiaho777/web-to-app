@@ -1,8 +1,6 @@
 # Receive Shared Content
 
-Lets a generated app appear in the Android share sheet, so content can be shared **into** it — a screenshot from the gallery, a photo from a chat, a link from a browser.
-
-This is the mirror image of the outbound direction: `navigator.share` pushes the page's content out to the system. This feature pulls the system's content in.
+Use Android’s share sheet to send images, text or URLs from a gallery, chat app or browser into your app. To send content from the page to another app, use `navigator.share`.
 
 In [Edit Common Config](/guide/app-actions/edit-common-config/), open **Extensions & Network → Special Settings → Links & Downloads → Sharing**. Under **Receive shared content**, select **Image**, **Text & links** or **Both**. Save, rebuild and install the APK to register it in the Android share sheet.
 
@@ -12,7 +10,7 @@ In [Edit Common Config](/guide/app-actions/edit-common-config/), open **Extensio
 
 1. Take a screenshot and tap **Share**.
 2. The generated app is listed as a share target alongside the gallery, chat apps, and so on.
-3. Tap it. The app opens (or comes to the front) and the content is waiting for the page.
+3. Select your app and confirm if prompted. The page receives the item through an event or a file picker according to your settings.
 
 ## Two delivery channels
 

@@ -1,16 +1,16 @@
 # File Manager
 
-Open **My Apps → Toolbox → File Manager**. The list shows build outputs, logs, project folders, and the top level of My Files, with the most recently modified items first.
+Open **My Apps → Toolbox → File Manager**. File categories appear above your recent files.
 
 ![Find APKs, logs and exported projects](../screenshots/files.jpg)
 
-## First steps
+## Find a recent build
 
-Sort by modification time and search for the project name. Compare the version with the build summary before opening an APK. Desktop exports should keep their `.zip` or `.tar.gz` extension. Use Save as or Share to transfer the file. An internal path only works on this device.
+For an installable package, open the APK category. For a store upload, check the AAB category. For failures, open the build logs. Search by project name and check the version before saving or sharing. Keep desktop exports as complete `.zip` or `.tar.gz` archives during transfer.
 
 ## Find and open files
 
-- Tap **All** to choose a category. Search filters names in the current location. Use the sort menu to order by date, name, or size.
+- Tap **All** beside recent files for the full list. Within a category or folder, search by name and sort by date, name or size.
 - Tap an APK to launch the system installer. Tap a log or text file to read, copy, or share it. Long files open as a preview. Sharing or saving a copy includes the entire file.
 - Open a project folder to browse its contents. Back goes up one level. The location menu also lists ancestor folders. **Details** shows the path, modification time, and size. Folder sizes are calculated when you open Details.
 

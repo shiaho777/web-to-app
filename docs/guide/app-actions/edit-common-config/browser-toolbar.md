@@ -4,7 +4,7 @@ Open **Toolbar** in [Edit Common Config](/guide/app-actions/edit-common-config/)
 
 ![Preview the toolbar and choose its buttons](../../screenshots/toolbar.jpg "mark:14,277,332,134")
 
-## Try it and check the result
+## Move the back button onto the page
 
 Set the back button position to Toolbar and keep Title and Refresh. Save, follow a link and use the toolbar to go back. Switch to Floating and verify that the back button moves onto the page.
 
@@ -24,12 +24,12 @@ The toolbar starts off. Turn it on to choose its items. Turning it off preserves
 
 ## Runtime toolbar panels
 
-These panels open **from the toolbar at runtime** (inside the generated APK or the host preview). Their toolbar buttons are gated by the build-time items above — hide the item and the button disappears:
+Enable the console or find button in the toolbar settings and open the preview.
 
 - **Console** — a toolbar button opens a console panel showing `console.log` / error output. Useful for debugging the loaded page at runtime.
 - **Find in page** — a toolbar button opens a native bottom search bar with live match counting and previous/next navigation, powered by the WebView engine (`findAllAsync`). The keyboard is raised automatically when the bar opens.
 
-Page zoom is no longer a toolbar action — it is a build-time setting under [Advanced Settings](/guide/app-actions/edit-common-config/advanced-settings).
+For page zoom, open [Advanced Settings](./advanced-settings) → **Engine & Display → Page layout**.
 
 ## Notes
 

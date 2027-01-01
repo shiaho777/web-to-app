@@ -2,7 +2,7 @@
 
 Runs a PHP project on an on-device PHP server; the WebView points at the local port.
 
-## Try it step by step
+## Import and check the document root
 
 1. Enable [Advanced features](/guide/more-features/about), then choose **Create App → PHP**. Expand the sample list or choose a project folder.
 2. For `public/index.php`, serve the `public` folder. For a top-level `index.php`, serve the project root. Check that Composer dependencies are available.
@@ -18,29 +18,11 @@ Runs a PHP project on an on-device PHP server; the WebView points at the local p
 - **Extensions** — custom native extensions (`zend_extension`, `.so`) supported.
 - Managed in the [Local Build Environment](/guide/more-features/linux-environment) and [Runtime Manager](/guide/more-features/runtime-management) screens.
 
-## Core config
+## Choose the directory and dependencies
 
-Backed by `PhpAppConfig`.
+Select the project folder or import a ZIP. For a framework project, keep the parent directory containing `composer.json`, configuration and source files, then set the document root to the public directory. Importing only `public/` can leave out the autoloader.
 
-### Project
-
-- **Project** (`projectId`/`projectName`) — the PHP source to serve.
-- **Framework** (`framework`) — detected framework, if any.
-- **Document root** (`documentRoot`) — the web root directory.
-- **Entry file** (`entryFile`) — defaults to `index.php`.
-
-### Server
-
-- **Port** (`phpPort`) — allocated through the [Port Manager](/guide/more-features/port-manager).
-- **Environment variables** (`envVars`) — key/value pairs passed to the process.
-
-### Dependencies & extensions
-
-- **Composer** (`hasComposerJson`) — whether a `composer.json` is present (install via Composer 2.10.x).
-- **PHP extensions** (`phpExtensions`) — toggle built-in extensions.
-- **Custom native extensions** (`customPhpExtensions`) — add `.so` extensions, each `EXTENSION` or `ZEND_EXTENSION`, with load order.
-
-## Notes
-
-- WordPress runs on this same PHP runtime — see [WordPress](/guide/app-types/wordpress).
-- DNS and outbound HTTP for the packed PHP binary go through the local DNS bridge.
+- For a missing `vendor/autoload.php`, check Composer installation and the path used by the entry file.
+- With SQLite, verify the initial database and its path. Write a test record and read it again after restarting.
+- For custom libraries, match the PHP version and device architecture and distinguish PHP extensions from Zend extensions.
+- If the service refuses connections, check [Port Manager](../more-features/port-manager). For WordPress, use the [dedicated importer](./wordpress).

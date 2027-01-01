@@ -41,7 +41,7 @@
 | 修改网页项目的网址或图标 | 卡片 ⋯ → **编辑** |
 | 替换本地文件、调整服务启动方式 | 卡片 ⋯ → [编辑核心配置](/zh/guide/app-actions/edit-core-config) |
 | 调整其他类型项目的图标、工具栏或权限 | 卡片 ⋯ → [编辑通用配置](/zh/guide/app-actions/edit-common-config/) |
-| 安装或分享应用 | 项目菜单 → [构建 APK](/zh/guide/app-actions/build-apk) |
+| 安装或分享应用 | 卡片 ⋯ → [构建应用](./app-actions/build-apk)。只提供 APK 时显示 **构建 APK** |
 | 把项目迁移到另一部手机 | [导出源码](/zh/guide/app-actions/export-apk)或[备份工作区](/zh/guide/more-features/data-backup) |
 
 主界面的[语言选择](/zh/guide/main-screen/language)控制 WebToApp 的界面语言。生成的应用可以分别设置语言。

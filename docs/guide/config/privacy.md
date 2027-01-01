@@ -1,6 +1,6 @@
 # Privacy & Hardening
 
-A thematic index of the privacy, disguise, and hardening capabilities. Each is configured by a card in [Edit Common Config](/guide/app-actions/edit-common-config/) — follow the links for full detail.
+Review the site, project settings and installed build before distribution.
 
 ## Before sharing
 
@@ -8,23 +8,15 @@ A thematic index of the privacy, disguise, and hardening capabilities. Each is c
 2. Review permissions in [export settings](/guide/app-actions/edit-common-config/apk-export). Keep only what you need and store sources and backups separately.
 3. Install the build and check initial permissions and activation prompts. For Play, check [encryption compatibility with AAB export](/guide/more-features/google-play).
 
-## Access gating
+## Choose a setting by task
 
-- [Activation Code Verification](/guide/app-actions/edit-common-config/activation) — local or remote activation codes.
+| Goal | Action |
+| --- | --- |
+| Control access | Open **Extensions & Network → [Activation Code](../app-actions/edit-common-config/activation)**. Local verification works offline. Device limits need online verification |
+| Block specific requests | Download a list in [Hosts Blocking](../more-features/hosts-adblock), then enable [Ad Blocking](../app-actions/edit-common-config/ad-blocking) and select the subscription |
+| Check device-specific layouts | Choose a profile in [Device Disguise](../app-actions/edit-common-config/device-disguise) and check width, menus and inputs |
+| Clear login state on startup | Review fresh sessions under **Advanced Settings → Offline & Cache**. Check whether you need to keep site data first |
+| Encrypt bundled resources | Open **Standalone APK → App features → Resource encryption** on the [build screen](../app-actions/build-apk). Check the key source before store distribution |
 
 ![Local activation codes and verification options](../../../.github/assets/screenshots/06-editor-activation.jpg)
-
-## Ad blocking
-
-- [Ad Blocking](/guide/app-actions/edit-common-config/ad-blocking) — hosts rules and subscriptions (manage lists in [Hosts Blocking](/guide/more-features/hosts-adblock)).
-
-## Disguise
-
-- [Device Disguise](/guide/app-actions/edit-common-config/device-disguise) — device-level property spoofing.
-- **Browser fingerprint disguise** (50+ vectors) and **kernel disguise** — under [Advanced Settings](/guide/app-actions/edit-common-config/advanced-settings).
-
 ![Select a device profile for the project](../screenshots/device.jpg)
-
-## Encryption & hardening
-
-- **Resource encryption** and **runtime hardening** (anti-debug, anti-Frida, DEX-tamper) — chosen at build time; see [APK Export Config](/guide/app-actions/edit-common-config/apk-export) and [Build APK](/guide/app-actions/build-apk).

@@ -11,7 +11,7 @@ To prepare a Google Play upload, open **[Toolbox → Google Play](/guide/main-sc
 | Resource encryption off | Leave the key source as it is |
 | Resource encryption on | Select **Embedded key (store-safe)** under **Key Source**. Signature-bound encryption blocks export |
 
-**Why does signature-bound encryption block export?** This mode depends on the certificate used at build time to decrypt resources. If the store signs the app with a different certificate, the installed app may be unable to read those resources. Open **Build APK → App features → Resource Encryption → Key Source**, choose the embedded key or turn off resource encryption, then return to Google Play to review the checks.
+**Why does signature-bound encryption block export?** This mode depends on the certificate used at build time to decrypt resources. If the store signs the app with a different certificate, the installed app may be unable to read those resources. Open **Standalone APK → App features → Resource Encryption → Key Source**, choose the embedded key or turn off resource encryption, then return to Google Play to review the checks.
 
 Multi-Site apps do not bundle server runtimes from other projects. If a site references a server project, export uses its URL. Check that another device can reach that address directly.
 
@@ -19,7 +19,7 @@ Multi-Site apps do not bundle server runtimes from other projects. If a site ref
 
 ## Export an AAB
 
-1. Check the selected app's package name, version and signing details. Tap **Change app** to switch projects. You can also start from a project's Build APK screen.
+1. Check the project, package name, version and signing details. With several projects, tap the project name or arrows on the top card to open **Change app**. With one project, the card shows an AAB badge. You can also tap **AAB** at the bottom left of the project build screen.
 2. Resolve any blocking issues and review the warnings. For an update, confirm that you have the app's upload key.
 3. Tap **Export AAB**. WebToApp builds the APK if needed, then assembles and signs the bundle on your device. You can cancel during export.
 4. Save or share the `.aab` file. Find it again in recent exports on this page or in [File Manager](/guide/more-features/file-manager).

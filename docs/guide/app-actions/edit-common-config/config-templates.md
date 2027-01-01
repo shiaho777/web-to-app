@@ -2,11 +2,11 @@
 
 Save the whole common config as a named template once, then apply it to any app in one tap — so a heavily customized browser setup never has to be re-configured app by app.
 
-**Where:** the **Config Templates** button (library icon) in the top bar of the [Edit Common Config](/guide/app-actions/edit-common-config/) editor.
+In the [project editor](./), tap **Config Templates** next to the search icon at the top right.
 
 ![Save a template or transfer settings](../../screenshots/templates.jpg "mark:209,91,144,41")
 
-## Try it and check the result
+## Reuse settings in another project
 
 Set the toolbar and page font on one project. Use the top-right template menu to save a template named Reading. Apply it to a second test project and inspect the changes, URL and export settings before saving.
 

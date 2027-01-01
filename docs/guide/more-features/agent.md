@@ -1,34 +1,28 @@
 # Agent
 
-A tool-calling assistant inside the app that can operate the entire WebToApp surface. Open it from [Toolbox → Agent](/guide/main-screen/more).
+Open **Toolbox → Agent** to inspect projects, edit files or run build tools. Available actions depend on the model, mode and permissions.
 
 ![Start a task or reopen a recent Agent session](../../../.github/assets/screenshots/12-agent.jpg)
 ![ListApps finds the saved project. Replies use a local demo script.](../../../.github/assets/screenshots/13-agent-chat.jpg)
 
-## First steps
+## List projects without editing them
 
 Test the connection in [AI Settings](/guide/more-features/ai-settings). Start a task with “List the names and types of my apps without changing them.” Compare the response with My Apps. Before trying an edit, duplicate a project and specify the copy and the one setting to change.
 
-## What it can do
+## Start with a small task
 
-Beyond generating web apps, plugins, userscripts, MV3 Chrome extensions, and local runtime projects, the Agent can directly perform actions across the app:
+| Goal | Example prompt | Verify |
+| --- | --- | --- |
+| Find projects | Which projects use example.com? List their names and types. | Compare with search on My Apps |
+| Edit a copy | Set web text size to 120% in Reading Copy only. Keep the URL. | Check line wrapping in the copy |
+| Diagnose startup | Check this project’s entry file, dependencies and listening port. List problems first. | Compare with the first error in the launch log |
+| Prepare for distribution | Review the package name, version and build settings. | Check the build summary and install before sharing |
 
-- **App lifecycle** — create, edit, duplicate, delete, build APK/AAB, export, share, create shortcuts, move to categories.
-- **Ports & engines** — scan/kill ports, check/select/delete browser engines (WebView, GeckoView).
-- **Runtimes** — check status, install, and clear caches for Node.js, PHP, Python, Go, WordPress, and the Linux environment.
-- **Ad-block** — view rule counts and sources, import/remove/enable/disable hosts subscriptions.
-- **Stats & health** — usage statistics, URL health checks.
-- **App modifier** — list installed apps, clone/rebrand apps, batch import from text, export templates.
-- **Build environment & compliance** — initialize the Linux build environment, install components, run Google Play policy checks.
-- **Modules** — list, create, and update plugins.
-- **Files** — read, write, edit, delete, list, glob, and grep project files.
+Agent can also work with files, generate plugins, manage runtime components and inspect site health. Review the tools actually called in the session.
 
-## Features
+## Review changes before running them
 
-- **Sessions** — each conversation has its own title and history.
-- **Up to 60 built-in tools** — grouped by domain (files, apps, config templates, lifecycle, ports/engine, hosts/runtime, stats/modifier/import, build env/Play, modules, imagery, plan mode). That is 55 base tools, 2 plan-mode tools, and 3 imagery tools. The imagery tools only load with an image-capable model. Read-only tools run without confirmation; write tools ask for permission first. `ExportConfigTemplate` is read-only; `ImportConfigTemplate` asks first.
-- **Plan mode** — proposes a plan and waits for your approval before applying changes (shown with a plan-mode badge).
-- **Resilience** — automatic retry with backoff on 429/5xx responses.
+Use plan mode to outline a multi-file change. When prompted, check the project, paths and operation before approving. Preview the project afterwards to verify the result. Image tools also require a compatible image model.
 
 ## Background previews and checklists
 
@@ -46,10 +40,6 @@ Enable **Local MCP** in [About](/guide/more-features/about). The server runs onl
 
 For a USB connection, authorize debugging on the phone. On the computer, run `adb forward tcp:<port> tcp:<port>`, replacing both instances of `<port>` with the port shown on the phone. Configure the client with the displayed address and token. Keep the token private. When finished, turn off the server and run `adb forward --remove tcp:<port>`.
 
-## Configuration
+## Install a generated plugin
 
-Agent uses the model and keys configured in [AI Settings](/guide/more-features/ai-settings).
-
-## Notes
-
-Agent produces *source* and performs *actions*. To install a generated extension, save it through the [Manage Plugins](/guide/more-features/extension-modules) flow.
+Review the source, permissions and URL rules. Import the file in [Manage Plugins](./extension-modules). Enable plugins in a test project, select the new plugin and visit a matching page.

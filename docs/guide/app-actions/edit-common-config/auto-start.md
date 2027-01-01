@@ -1,22 +1,12 @@
-# Auto-start
+# Auto Start Settings
 
-Lets the generated app start automatically (for example on device boot) or on a schedule.
-
-**Where:** the **Auto-start** card in the [Edit Common Config](/guide/app-actions/edit-common-config/) editor (backed by `AutoStartConfig`).
+In the [project editor](/guide/app-actions/edit-common-config/), open **Extensions & Network → Auto Start Settings**.
 
 ![Choose startup on boot or a schedule](../../screenshots/autostart.jpg)
 
-## Try it and check the result
+## Choose when to launch
 
-Install on the target phone and open it manually once. For scheduled starts, choose a time you can observe. If it fails to open, check system restrictions on background activity and automatic launch.
+- Check **Boot Auto Start** to open the app after a restart. Increase **Boot Delay** to give the network time to connect.
+- Check **Scheduled Auto Start** and pick a time. Choose a few minutes from now for a quick test.
 
-## Options
-
-- **Boot auto-start** — launch the app when the device boots.
-- **Scheduled launch** — start the app on a schedule.
-- **Background-run service** — keep a service running (related to the background-run option in [APK Export Config](/guide/app-actions/edit-common-config/apk-export)).
-
-## Notes
-
-- Auto-start relies on the system allowing the app to start; some OEMs restrict background starts.
-- Notification channels used by background services are created fail-soft so channel failures don't crash startup.
+Save, build and install the APK. Open it once manually. Restart the device to check boot behavior. If the app stays closed, check its system permissions for automatic launch and background activity, then review **Battery optimization**. Device restrictions vary.

@@ -41,10 +41,11 @@ Run `python3 scripts/desktop/verify-pages.py build/page-runtimes` on the target 
 2. Do not add OEM push SDKs by default.
 3. FGS channel-create paths must tolerate OEM/channel failures.
 
-## Module Market / `modules/`
+## Plugin Market and APK export
 
-1. Follow `modules/README.md` catalog layout (`registry.json` + module folders).
-2. Runtime consumption still goes through the extension/shell paths if it ships inside generated APKs.
+1. Follow the [submission rules](https://github.com/shiaho777/web-to-app/blob/main/modules/README.md). Add `plugin.json` and `plugin.html` under `modules/` and update `registry.json`. Run `python3 scripts/modules/validate_modules.py` from the repository root.
+2. Enable plugins in a test project and select just this plugin. Test a matching URL and an excluded URL. Check an empty selection separately from switching plugins off. See [project plugin settings](/guide/app-actions/edit-common-config/extension-modules).
+3. For runtime changes, trace `PluginStore.effectiveIds`, `PluginExport.kt` and `ShellModeManager.kt`. Rebuild the affected runtime and install a fresh standalone APK to compare it with preview.
 
 ## Local server runtime / download path
 

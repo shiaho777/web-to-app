@@ -7,9 +7,9 @@ Change these settings for each project in [Edit Common Config](/guide/app-action
 - [Browser Toolbar](/guide/app-actions/edit-common-config/browser-toolbar) — in-app toolbar visibility and items.
 - [Fullscreen Mode](/guide/app-actions/edit-common-config/fullscreen) — immersive mode, status bar colors and navigation bar visibility.
 - [Screen Orientation](/guide/app-actions/edit-common-config/orientation) — portrait/landscape/sensor modes.
-- [Keep Screen On](/guide/app-actions/edit-common-config/keep-screen-on) — awake mode, timeout, brightness.
+- [Screen Always On](/guide/app-actions/edit-common-config/keep-screen-on) — awake mode, timeout, brightness.
 - [Floating Window](/guide/app-actions/edit-common-config/floating-window) — resizable floating window.
-- [Long-press Menu](/guide/app-actions/edit-common-config/long-press-menu) — context menu style.
+- [Long Press Menu](/guide/app-actions/edit-common-config/long-press-menu) — context menu style.
 - [Webpage Text Size and page zoom](/guide/app-actions/edit-common-config/advanced-settings) adjust the text or the whole page.
 
 ![Fullscreen Mode with status and navigation bars hidden](../../../.github/assets/screenshots/07-editor-fullscreen.jpg)
@@ -27,7 +27,7 @@ Both switches start off. **Restore Default** resets both. Rebuild previously exp
 
 ## Media & content
 
-- [Splash Animation](/guide/app-actions/edit-common-config/splash) — image/video splash, skip, trim.
+- [Splash Screen](../app-actions/edit-common-config/splash) supports images, video and Lottie animations with skip and countdown controls.
 - [Background Music](/guide/app-actions/edit-common-config/bgm) — playlists, lyrics, styling.
 - [Popup Announcement](/guide/app-actions/edit-common-config/announcement) — announcement templates and timing.
 - [Webpage Auto Translation](/guide/app-actions/edit-common-config/translate) — in-page translation overlay.

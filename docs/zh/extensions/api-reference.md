@@ -2,9 +2,9 @@
 
 扩展 API 的汇总参考。状态图例:
 
-- ✅ **可用** —— 按预期工作。
-- 🟡 **部分** —— 可用但有注意事项(见说明)。
-- ⬜ **桩** —— 存在但返回默认值 / no-op。
+- ✅ **可用** 按预期工作。
+- 🟡 **部分** 可用但有注意事项（见说明）。
+- ⬜ **桩** 存在但返回默认值 / no-op。
 
 ## HCJ `hcj.*`（页面侧）
 
@@ -37,8 +37,8 @@
 
 | API | 状态 | 说明 |
 | --- | --- | --- |
-| `GM_getValue` / `GM_setValue` / `GM_deleteValue` / `GM_listValues` | ✅ | SharedPreferences 支撑,按脚本命名空间 |
-| `GM_xmlhttpRequest` | ✅ | 经 OkHttp;完整回调集 |
+| `GM_getValue` / `GM_setValue` / `GM_deleteValue` / `GM_listValues` | ✅ | SharedPreferences 支撑，按脚本命名空间 |
+| `GM_xmlhttpRequest` | 🟡 | 需声明权限，使用 `onload` 和 `onerror` 处理结果。 |
 | `GM_addStyle` | ✅ | |
 | `GM_setClipboard` | ✅ | |
 | `GM_openInTab` | ✅ | |
@@ -47,10 +47,10 @@
 | `GM_registerMenuCommand` / `GM_unregisterMenuCommand` | ✅ | 浮窗菜单 |
 | `GM_openScriptWindow` / `GM_updateScriptWindow` / `GM_closeScriptWindow` | ✅ | WebToApp 专属 |
 | `GM_info` | ✅ | |
-| `unsafeWindow` | ✅ | 等于 `window`(无沙箱) |
-| `GM_notification` | 🟡 | 仅记录日志;无系统通知 |
-| `@grant` 门控 | ⬜ | 无论声明的 grant,所有 API 都暴露 |
-| `GM.*`(Promise) | ✅ | 镜像上述全部 |
+| `unsafeWindow` | ✅ | 等于 `window`（无沙箱） |
+| `GM_notification` | 🟡 | 仅记录日志，无系统通知 |
+| `@grant` | ✅ | 在 Android 系统 WebView 中，存储、网络请求、剪贴板、打开标签页和菜单命令需要相应的 `@grant`。例如，只声明 `GM_getValue` 无法写入数据，还要单独声明 `GM_setValue`。`GM_addStyle` 和 `GM_log` 可直接使用。 |
+| `GM.*` | 🟡 | 存储方法返回 Promise，`GM.xmlHttpRequest` 使用回调。 |
 
 ## Chrome `chrome.*`
 
@@ -75,5 +75,5 @@
 | `browserAction` / `pageAction`(MV2) | 🟡 | 兼容别名 |
 
 ::: tip 本表是活文档
-可用/桩状态正在逐项核实。有疑问时,请以当前构建实测为准。
+可用/桩状态正在逐项核实。有疑问时，请以当前构建实测为准。
 :::

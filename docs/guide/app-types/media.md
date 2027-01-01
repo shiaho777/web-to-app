@@ -8,37 +8,9 @@ Open **Create App → Media Gallery**. With one file and no folders, choose [Sin
 
 Add one local video, leave the folder list empty and choose Single file. Save, start playback, seek and rotate the device. If you see an album, check for a second media item or a folder.
 
-## When to use
+## Adjust playback
 
-Single-image viewers, course media, or looping signage-style video.
+- **Image**. Check all four corners in portrait and landscape. Filling the screen can crop edges. For a poster or instructions, keep the whole image visible and choose a background for the margins.
+- **Video**. Set autoplay, looping and sound. Play a short clip to the end to check whether it restarts. For unattended displays, consider keeping the screen awake.
 
-## Variants
-
-- **Image** — displays a picture full-screen.
-- **Video** — plays a video with configurable playback.
-
-## Core config
-
-Backed by `MediaConfig`.
-
-### Source
-
-- **Media path** (`mediaPath`) — a local media file packaged into the app (optionally encrypted).
-
-### Playback
-
-- **Auto-play** (`autoPlay`) — start playback on launch.
-- **Loop** (`loop`) — repeat playback.
-- **Enable audio** (`enableAudio`) — sound on/off.
-
-### Display
-
-- **Fill screen** (`fillScreen`) — crop to fill vs fit.
-- **Orientation** (`orientation`) — portrait/landscape.
-- **Background color** (`backgroundColor`).
-- **Keep screen on** (`keepScreenOn`).
-
-## Notes
-
-- Preview launches the media player activity directly (not a WebView).
-- For a *collection* of media, use [Gallery](/guide/app-types/gallery).
+The standalone APK includes the selected file. For multiple files or a device video folder, use [Gallery](./gallery).

@@ -1,23 +1,11 @@
 # Custom DNS
 
-Overrides DNS resolution for the app, including DNS-over-HTTPS.
-
-**Where:** the **Custom DNS** card in the [Edit Common Config](/guide/app-actions/edit-common-config/) editor.
+In the [project editor](/guide/app-actions/edit-common-config/), open **Extensions & Network → Custom DNS**.
 
 ![Select a DNS provider and DoH mode](../../screenshots/dns.jpg)
 
-## Try it and check the result
+1. Check the original URL with Custom DNS off. Turn it on and tap the provider row to choose a resolver or enter a DNS over HTTPS (DoH) endpoint.
+2. Under **DoH Mode**, choose **Automatic** to allow fallback or **Strict** to require encrypted resolution. A failed lookup in strict mode can prevent loading.
+3. Save and revisit the same URL. Check the endpoint and network before changing **Bypass System DNS** or **Encrypted Client Hello (ECH)** individually. ECH also requires site support.
 
-Load the site with defaults first. Change only DNS, save and reopen the same address. If the change introduces failures, check resolver reachability and compare with the default restored.
-
-## Options
-
-- **DNS mode** (`dnsMode`) — `SYSTEM` (default) or a DoH provider / custom endpoint.
-- **DoH providers** — Cloudflare, Google, AdGuard, NextDNS, CleanBrowsing, Quad9, Mullvad, or a custom endpoint.
-- **DNS config** — provider-specific settings (`dnsConfig`).
-- **Engine type** — the browser engine can also be chosen here (`engineType`; System WebView or GeckoView).
-
-## Notes
-
-- DoH in strict mode routes all DNS over HTTPS; automatic mode falls back as needed.
-- Hosts mappings (host → IP overrides) are configured under [Advanced Settings](/guide/app-actions/edit-common-config/advanced-settings).
+To point a particular domain to an IP address, use Hosts in [Advanced Settings](./advanced-settings). To change engines, see [Browser Kernel](/guide/more-features/browser-kernel).

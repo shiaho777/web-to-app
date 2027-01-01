@@ -2,18 +2,13 @@
 
 Per-app analytics and URL health monitoring. Open it from [Toolbox → Usage Stats](/guide/main-screen/more).
 
-## First steps
+## Compare usage and site health
 
 Open Example Site, return and check the launch count. Refresh its URL separately under site health. Counts measure usage. A health result describes one request. If it fails, test the full URL in a browser on the same network and check for login prompts or redirects.
 
-## Usage statistics
+## Compare launches and time spent
 
-- **Launches** — total and per-app launch counts.
-- **Active apps** — how many apps have been used.
-- **Average session** and **last session** — session duration metrics.
-- **Rankings** — apps ranked by launches or recent use.
-- **Sort** — by launches or recent.
-- **Clear all** — reset statistics (with confirmation).
+Under **App usage**, select **All time**, **Last 7 days** or **Today**. Use the metric above the chart to change the trend. Sort **App rankings** by **Launches**, **Time** or **Recent** to see which projects you open often and which you spend time in.
 
 ![Usage time and launches for Example Site](../screenshots/usage.jpg)
 

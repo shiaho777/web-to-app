@@ -1,12 +1,10 @@
 # 特殊设置
 
-兼容性 polyfill、桥接和其他专门开关。这张卡片汇集了专门的 `WebViewConfig` 选项。
-
-**位置**　[编辑通用配置](/zh/guide/app-actions/edit-common-config/)编辑器中的 **特殊设置** 卡片。
+进入[项目编辑器](./)。在 **扩展网络 → 特殊设置** 中，按用途展开 **浏览体验**、**媒体播放**、**系统桥接**、**链接与下载**、**站点兼容** 或 **错误提示**。要接收网站通知，打开与特殊设置并列的 **智能通知**。
 
 ![查找浏览、媒体播放、系统桥接和分享设置](../../screenshots/special.jpg)
 
-## 从哪里开始
+## 先确定需要的功能
 
 先选具体场景。接收消息时先测试前台网页，再测试退出页面后的提醒。登录填充要按实际浏览器内核检查。网页要读取设备能力时，先核对受信任来源，只开启当前页面需要的能力，再在安装包里重新测试。
 
@@ -98,7 +96,6 @@ Android 和 Linux 支持通过 UnifiedPush 接收由网站发送的加密 Web Pu
 
 在网站后端使用 Web Push 库向订阅发送加密的 JSON 消息，正文包含 `id`、`title`、`body` 和可选的 `openUrl`。分发器交付的消息上限为 4096 字节，包含加密开销。订阅地址和认证信息需保密。发送服务收到失效响应时应移除订阅。Android 可通过系统通知设置中的应用内通知设置管理订阅，Linux 使用 **Ctrl + Alt + N**。更改设置后如需恢复，请重新打开应用。
 
-
 ### 接入实时消息
 
 使用 HTTPS 的网站可在页面头部声明一个同源、无需登录的专用地址。下列两种声明任选一个。
@@ -138,70 +135,67 @@ data: {"type":"notification","title":"订单已发货","openUrl":"/orders/42"}
 
 本地 HTML 和自有网页也可以直接调用 `window.WebToAppNotifications?.show("订单已发货", { id: "order-123-ready", openUrl: "/orders/123" })`。`history()` 返回当前网页最近提交的最多 50 条提醒，`clear()` 清空当前网页记录。刷新或关闭页面会丢弃记录。系统通知是否送达以操作系统为准。
 
-## Polyfill 与桥接
+## 系统桥接
 
-- **剪贴板 polyfill**　`enableClipboardPolyfill`。
-- **方向 polyfill**　`enableOrientationPolyfill`。
-- **兼容 polyfill**　一组兼容 shim(`enableCompatPolyfills`)。
-- **原生桥**　暴露带能力门控的 [`window.NativeBridge`](/zh/extensions/native-bridge)（`enableNativeBridge`、`nativeBridgeCapabilities`）。**文件夹**能力默认关闭。打开后，页面可选择一个目录，并在系统 WebView 上通过 `WtaDirectory` 列出、读取和写入。授权留在那台设备上，导出的应用需要再选一次。
+展开 **系统桥接 → 设备能力 → NativeBridge 接口**。先检查允许调用的网页来源，再按网页需要开启剪贴板、屏幕方向或文件夹等能力。有些功能还可以接管对应的网页 API。请先用自己的页面测试，再在独立 APK 中复查。见 [NativeBridge 示例](/zh/extensions/native-bridge)。
+
 - **打印桥**将 `window.print()` 和 PDF 交给 Android 打印框架（`enablePrintBridge`）。网页默认纵向打印，PDF 按第一页选择横向或纵向。可在系统打印对话框中更改方向和纸张大小。
-- **媒体会话桥**　把网页媒体接入系统媒体通知和锁屏控制，支持蓝牙耳机和 Android Auto(`enableMediaSession`)。
-- **后台继续播放**　离开应用后，正在播放的声音继续，通知栏可以暂停。画面会停，回到应用后接着播(`backgroundMediaPlayback`，默认关闭；打开时会同时打开媒体会话)。
-- **网页分享**　网页把文字和文件交给系统分享面板，由用户选择目标应用（`enableShareBridge`，默认开启）。说明文字可以和文件一起送出。文档使用和文件选择器相同的 MIME 类型。
-- **缩放 polyfill**　`enableZoomPolyfill`。
+- **媒体会话桥** 把网页媒体接入系统媒体通知和锁屏控制，支持蓝牙耳机和 Android Auto(`enableMediaSession`)。
+- **后台继续播放** 离开应用后，正在播放的声音继续，通知栏可以暂停。画面会停，回到应用后接着播(`backgroundMediaPlayback`，默认关闭；打开时会同时打开媒体会话)。
+- **网页分享** 网页把文字和文件交给系统分享面板，由用户选择目标应用（`enableShareBridge`，默认开启）。说明文字可以和文件一起送出。文档使用和文件选择器相同的 MIME 类型。
 
 ![检查网页可用的设备能力](../../screenshots/bridge.jpg)
 
 ## 媒体与内容
 
-- **与其他应用同时播放**　让预览和导出使用 GeckoView，网页声音可以与其他应用同时播放。确认后会切换内核，未安装 GeckoView 时可前往「浏览器内核」下载。关闭选项会切回系统 WebView。GeckoView 会增加导出 APK 的体积，使用 ECH 时需要保留 GeckoView。音量由网页播放器和设备控制。
-- **媒体自动播放**　带范围(`mediaAutoplayEnabled`、`mediaAutoplayScope`:仅视频……)。
-- **图片修复**　修复损坏的图片(`enableImageRepair`)。
+- **与其他应用同时播放** 让预览和导出使用 GeckoView，网页声音可以与其他应用同时播放。确认后会切换内核，未安装 GeckoView 时可前往「浏览器内核」下载。关闭选项会切回系统 WebView。GeckoView 会增加导出 APK 的体积，使用 ECH 时需要保留 GeckoView。音量由网页播放器和设备控制。
+- **媒体自动播放** 带范围(`mediaAutoplayEnabled`、`mediaAutoplayScope`:仅视频……)。
+- **图片修复** 修复损坏的图片(`enableImageRepair`)。
 - **阅读位置** 在 **高级设置 → 离线与缓存** 中。默认选项 **返回时** 会在当前会话中记住滚动位置，需要 JavaScript 和 DOM 存储。网页项目还可选 **重开时**，下次启动时恢复上次的网页和位置。需要两种行为时选 **两者都用**，由网页自己管理位置时选 **关闭**。
 - 开启启动时清除浏览数据后，应用不再跨次启动恢复页面。桌面端的跨次恢复还需要保留 Cookie、启用 JavaScript 和 DOM 存储。通过指定链接打开应用时优先进入该链接。
-- **Blob 下载拦截**　带范围和大小阈值(`enableBlobDownloadInterception`、`blobInterceptThresholdMb`)。仅系统 WebView;GeckoView 应用不需要这个开关也能保存 blob 和 `data:` 下载。
-- **接收分享内容**　生成的 App 出现在 Android 系统分享面板中。收到的图片/文本经 `wta:share` DOM 事件送达页面，或预填页面的文件选择器(`receiveShareImages`、`receiveShareText`、`shareDeliveryMode`、`sharePromptBeforeUse`)。见[接收分享内容](/zh/guide/more-features/share-receive)。
+- 网页即时生成的文件不能保存时，到 **高级设置 → 下载** 检查 Blob 下载拦截范围和大小阈值。这个选项用于系统 WebView。
+- **接收分享内容** 生成的 App 出现在 Android 系统分享面板中。收到的图片/文本经 `wta:share` DOM 事件送达页面，或预填页面的文件选择器(`receiveShareImages`、`receiveShareText`、`shareDeliveryMode`、`sharePromptBeforeUse`)。见[接收分享内容](/zh/guide/more-features/share-receive)。
 
 ## JavaScript 与窗口
 
-- **JS 可打开窗口**　带策略(`javaScriptCanOpenWindows`、`jsOpenWindowsPolicy`)。
-- **首次加载时模拟交互**　默认关闭。可选择模拟点击或按确认键，并设置触发时机。模拟点击可能误触网页左上角的按钮。（`primeUserActivation`, `primeUserActivationMode`, `primeUserActivationTiming`）
-- **Base64 深度链接**　解码 base64 深度链接，仅手势或总是(`decodeBase64DeepLinks`、`decodeBase64Mode`)。
+- **JavaScript 打开窗口** 在 [高级设置](./advanced-settings) 的 **导航与交互** 中选择允许、阻止或询问。
+- **首次加载时模拟交互** 默认关闭。可选择模拟点击或按确认键，并设置触发时机。模拟点击可能误触网页左上角的按钮。（`primeUserActivation`, `primeUserActivationMode`, `primeUserActivationTiming`）
+- **Base64 深度链接** 解码 base64 深度链接，仅手势或总是(`decodeBase64DeepLinks`、`decodeBase64Mode`)。
 
 ## 应用回跳
 
-- **应用回跳**　声明其他应用把控制权**交回**本应用的通道，这样在对方应用内完成授权后，QQ、微博等第三方登录才能回到本应用(`enableAppReturn`,默认开启)。关闭后页面仍能*打开*对方应用(任何非 http scheme 都会交给系统),但回调无处可返，系统会提示没有可用于打开的应用。
-  - 只声明**回跳**通道，绝不声明 `weixin`、`alipays` 这类唤起通道:声明它们会让本应用成为对方自家链接的候选，点"微信支付"可能弹出本应用而不是微信。
-  - **自定义回跳 scheme**(`customAppReturnSchemes`)—— 部分平台把回调 scheme 绑定到你在它那里注册的应用 ID(例如微信的 `wx<appid>`),无法作为默认值提供。每行或用逗号分隔一个。
+- **应用回跳** 声明其他应用把控制权**交回**本应用的通道，这样在对方应用内完成授权后，QQ、微博等第三方登录才能回到本应用(`enableAppReturn`，默认开启)。关闭后页面仍能*打开*对方应用（任何非 http scheme 都会交给系统），但回调无处可返，系统会提示没有可用于打开的应用。
+  - 只声明**回跳**通道，绝不声明 `weixin`、`alipays` 这类唤起通道，声明它们会让本应用成为对方自家链接的候选，点"微信支付"可能弹出本应用而不是微信。
+  - **自定义回跳 scheme**(`customAppReturnSchemes`) 部分平台把回调 scheme 绑定到你在它那里注册的应用 ID(例如微信的 `wx<appid>`)，无法作为默认值提供。每行或用逗号分隔一个。
 
 ### 各平台的回跳方式
 
-声明平台的**唤起** scheme(`weixin`、`alipays`、`taobao` 等)没有帮助，反而有害:这些 scheme 是用来**打开**该平台的，一旦你也声明，本应用就成了对方自家链接的候选，用户在支付中途会看到应用选择框。应用回跳只声明**回跳**通道。
+声明平台的**唤起** scheme(`weixin`、`alipays`、`taobao` 等)没有帮助，反而有害，这些 scheme 是用来**打开**该平台的，一旦你也声明，本应用就成了对方自家链接的候选，用户在支付中途会看到应用选择框。应用回跳只声明**回跳**通道。
 
 | 平台 | 如何交回控制权 | 由谁覆盖 |
 | --- | --- | --- |
-| QQ(网页登录) | `mqqopensdkapi://browser?url=<回调地址>`　与调用方无关 | 内置，默认开启 |
-| 微信(SSO / H5 支付) | 回到你在微信开放平台注册的 scheme(`wx<AppID>`);H5 支付还需要商户后台把它加入白名单 | **自定义回跳 scheme**　先注册应用，再填 `wx<AppID>` |
-| 支付宝(H5 支付 / 授权) | 回到**调用方指定**的 scheme;浏览器和应用各传各的，页面里的那个值必须被改写才能回到本应用 | 需要手动设置，见下文 |
+| QQ（网页登录） | `mqqopensdkapi://browser?url=<回调地址>` 与调用方无关 | 内置，默认开启 |
+| 微信（SSO / H5 支付） | 回到你在微信开放平台注册的 scheme(`wx<AppID>`);H5 支付还需要商户后台把它加入白名单 | **自定义回跳 scheme** 先注册应用，再填 `wx<AppID>` |
+| 支付宝（H5 支付 / 授权） | 回到**调用方指定**的 scheme，浏览器和应用各传各的，页面里的那个值必须被改写才能回到本应用 | 需要手动设置，见下文 |
 | 微博(SSO) | 回到与你的 AppKey 匹配的 scheme(`wb<AppKey>`) | **自定义回跳 scheme** |
 | 淘宝 / 天猫 / 京东 / 抖音 / 哔哩哔哩 | 没有与调用方无关的回跳通道。页面原地继续，或走自己域名下的 http(s) 回调 | 站点自身的 https 回调，导出时已声明 |
 
-对于回跳到**被封装站点自己域名下的 https 回调**的平台(支付宝 H5、微信网页授权),导出时已声明该 host,所以回调能够回到本应用。当浏览器也匹配时，Android 可能询问用哪个应用打开。
+对于回跳到**被封装站点自己域名下的 https 回调**的平台（支付宝 H5、微信网页授权），导出时已声明该 host，所以回调能够回到本应用。当浏览器也匹配时，Android 可能询问用哪个应用打开。
 
-## 安全与其他
+## 站点兼容
 
-- **跨源隔离**　`enableCrossOriginIsolation`。
-- **视频全屏时隐藏状态栏**　网页视频进入 HTML5 全屏播放时强制隐藏状态栏，退出全屏后恢复(`hideStatusBarInVideoFullscreen`,默认开启)。视频全屏期间优先于[全屏模式](/zh/guide/app-actions/edit-common-config/fullscreen)中的"全屏显示状态栏"选项。
-- **文件 URL 的文件访问**　`allowFileAccessFromFileURLs`、`allowUniversalAccessFromFileURLs`。
-- **错误页**　可自定义主页面加载失败时显示的内容。系统 WebView 和 GeckoView 在离线时都会使用此页，也可分别为 HTTP 4xx 和 5xx 响应启用它。遇到 Cloudflare 验证时会保留原页面，方便用户完成验证。如果登录后返回的 HTTPS 网页带有非空的 `code` 和 `state`，即使服务器以 404 返回 HTML，系统 WebView 也会保留该页面，让网站完成登录。
-- **性能优化**　`performanceOptimization`。
-- **PWA 离线**　离线缓存策略(`pwaOfflineEnabled`、`pwaOfflineStrategy`)。
-- **每次打开都是新会话**　在 **网络与离线** 卡片上，与 PWA 离线相邻(`clearBrowsingDataOnLaunch`)。默认关闭。生成的 APK 会在每次冷启动(包括第二次打开)清除 Cookie、站点存储和磁盘上的 WebView 资料。它不能和 PWA 离线同时开启。保持关闭则资料目录保留。
-- **键盘调整模式**　`keyboardAdjustMode`(resize……)。在 Android 11 及更高版本上，RESIZE 在键盘移动时保持页面顶部不动，并裁到键盘上沿。页面自身没有足够的滚动范围露出焦点输入框时，会在动画结束后一次性让出键盘高度。已经避开了键盘的页面保留完整高度，输入框既不会被移动也不会被画两次。在 Android 10 及以下，RESIZE 走经典窗口缩放路径(窗口非 edge-to-edge)。
-- **全屏视频方向**　全屏视频如何转向(`fullscreenVideoOrientation`),如自动传感器横屏。
-- **隐藏 URL 预览**　`hideUrlPreview`。
+- **故障转移（备用网址）** 适合有多个入口的站点。先单独打开备用网址，检查登录和资源是否正常，再配置触发条件和超时。用测试项目模拟主站不可用，确认能打开备用站。
+- 首页正常但部分内容缺失时，先核对具体请求。HTTPS 页面引用 HTTP 资源时查混合内容，调用局域网服务时查私有网络桥，跨域接口还要检查服务端返回的响应头。
 
-## 说明
+## 错误提示
 
-- 这些是高级用户开关。大多数应用保持默认即可。
-- **默认值:**以下安全体验特性对新应用默认**开启**——剪贴板/方向/兼容 polyfill、媒体会话、分享、缩放与打印桥、图片修复、滚动记忆、返回状态保留、Blob 拦截、JS 窗口、用户激活预置、Base64 深链、应用回跳、私网桥和原生桥。刻意保持**关闭**:智能通知(否则每个导出包都会弹通知权限)、定位、混合内容、第三方 Cookie、自动播放和弹窗拦截。
+在 **错误提示** 中分别设置网络错误、HTTP 4xx、HTTP 5xx 等情况是否显示错误界面。想改变错误页内容或预览样式，请到 **高级设置 → 离线与缓存**。
+
+- **错误页** 可自定义主页面加载失败时显示的内容。系统 WebView 和 GeckoView 在离线时都会使用此页，也可分别为 HTTP 4xx 和 5xx 响应启用它。遇到 Cloudflare 验证时会保留原页面，方便用户完成验证。如果登录后返回的 HTTPS 网页带有非空的 `code` 和 `state`，即使服务器以 404 返回 HTML，系统 WebView 也会保留该页面，让网站完成登录。
+
+## 容易找错位置的设置
+
+- **高级设置 → 离线与缓存** 管理阅读位置、离线资源和启动时清理浏览数据。启用新会话会清除登录状态，无法同时启用 PWA 离线。
+- **高级设置 → 开发者工具** 可调整键盘弹出后的页面布局。用页面底端的输入框测试，确认键盘没有遮挡输入内容。
+- **媒体播放** 可以设置视频进入全屏时的方向和状态栏。页面本身的方向在[屏幕方向](./orientation)调整。
+- 资源压缩等选项在 [APK 导出配置](./apk-export)的 **性能优化** 中。

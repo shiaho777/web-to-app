@@ -1,6 +1,6 @@
 # 隐私与加固
 
-隐私、伪装和加固能力的主题索引。每一项都在[编辑通用配置](/zh/guide/app-actions/edit-common-config/)的某张卡片中配置 —— 点链接看详解。
+发布前分别检查网站内容、项目设置和最终安装包。
 
 ## 发给别人之前
 
@@ -8,23 +8,15 @@
 2. 在[导出配置](/zh/guide/app-actions/edit-common-config/apk-export)中核对权限，按实际用途保留。导出源码和备份另行保管。
 3. 安装新包，检查首次打开时的权限请求和激活提示。需要商店分发时，再检查[资源加密与 AAB 兼容性](/zh/guide/more-features/google-play)。
 
-## 访问门控
+## 按用途选择设置
 
-- [激活码验证](/zh/guide/app-actions/edit-common-config/activation) —— 本地或远程激活码。
+| 需要解决的问题 | 操作 |
+| --- | --- |
+| 限制谁能进入应用 | **扩展网络 → [激活码](../app-actions/edit-common-config/activation)**。本地验证适合离线使用，设备数量限制需要在线验证 |
+| 拦截指定请求 | 在[Hosts 拦截](../more-features/hosts-adblock)下载列表，再在项目里开启[广告拦截](../app-actions/edit-common-config/ad-blocking)并选择订阅 |
+| 检查不同设备上的页面布局 | 选择[设备伪装](../app-actions/edit-common-config/device-disguise)中的设备类型，核对页面宽度、菜单和输入框 |
+| 每次启动都清理登录状态 | 在 **高级设置 → 离线与缓存** 检查新会话选项。启用前先确认无需保留网页数据 |
+| 给导出的资源加密 | 在[构建页面](../app-actions/build-apk)打开 **独立 APK → 应用功能 → 资源加密**。计划提交商店时检查密钥来源 |
 
 ![本地激活码和验证方式](../../../../.github/assets/screenshots/zh/06-editor-activation.jpg)
-
-## 去广告
-
-- [广告拦截](/zh/guide/app-actions/edit-common-config/ad-blocking) —— hosts 规则和订阅(在 [Hosts 拦截](/zh/guide/more-features/hosts-adblock)中管理列表)。
-
-## 伪装
-
-- [设备伪装](/zh/guide/app-actions/edit-common-config/device-disguise) —— 设备级属性伪造。
-- **浏览器指纹伪装**(50+ 维)和 **内核伪装** —— 在[高级设置](/zh/guide/app-actions/edit-common-config/advanced-settings)中。
-
 ![为项目选择设备类型](../screenshots/device.jpg)
-
-## 加密与加固
-
-- **资源加密** 与 **运行时加固**(反调试、反 Frida、DEX 篡改)—— 构建时选择;见 [APK导出配置](/zh/guide/app-actions/edit-common-config/apk-export)和[构建 APK](/zh/guide/app-actions/build-apk)。
