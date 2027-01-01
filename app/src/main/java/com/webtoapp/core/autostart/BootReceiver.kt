@@ -6,6 +6,9 @@ import android.content.Intent
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.util.WakeLockCompat
 import com.webtoapp.WebToAppApplication
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class BootReceiver : BroadcastReceiver() {
 
@@ -35,64 +38,59 @@ class BootReceiver : BroadcastReceiver() {
     private fun handleBootCompleted(context: Context) {
         AppLogger.d(TAG, "收到开机完成广播")
 
+        val app = context.applicationContext
+        val wakeLock = WakeLockCompat.acquire(app, WAKELOCK_TAG, WAKELOCK_TIMEOUT_MS)
         val pendingResult = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                restoreBootState(app)
+            } catch (e: Exception) {
+                AppLogger.e(TAG, "开机自启动处理异常", e)
+            } finally {
+                WakeLockCompat.release(wakeLock)
+                pendingResult?.finish()
+            }
+        }
+    }
 
+    private fun restoreBootState(context: Context) {
         val autoStartManager = AutoStartManager(context)
         val bootDelay = autoStartManager.getBootDelay()
-
-        // Null when WAKE_LOCK is missing/revoked — work proceeds unlocked (#1034).
-        val wakeLock = WakeLockCompat.acquire(context, WAKELOCK_TAG, WAKELOCK_TIMEOUT_MS)
-
-        try {
-
-            val isShellMode = try {
-                WebToAppApplication.shellMode.isShellMode()
-            } catch (e: Exception) {
-                false
-            }
-
-            if (isShellMode) {
-                val config = try {
-                    WebToAppApplication.shellMode.getConfig()
-                } catch (e: Exception) {
-                    null
-                }
-                if (config?.autoStartConfig?.bootStartEnabled == true) {
-                    AppLogger.d(TAG, "Shell 模式：延迟 ${bootDelay}ms 后启动开机自启动应用")
-                    AutoStartLauncher.launch(
-                        context = context,
-                        source = "BootReceiver/Shell",
-                        delayMs = bootDelay
-                    )
-                }
-            } else {
-                val bootStartAppId = autoStartManager.getBootStartAppId()
-                if (bootStartAppId > 0) {
-                    AppLogger.d(TAG, "主应用模式：延迟 ${bootDelay}ms 后启动应用 $bootStartAppId")
-                    AutoStartLauncher.launch(
-                        context = context,
-                        source = "BootReceiver/Main",
-                        appId = bootStartAppId,
-                        delayMs = bootDelay
-                    )
-                }
-            }
-
-            autoStartManager.rescheduleAlarmIfNeeded()
-
-            try {
-                restoreNotificationChannels(context)
-            } catch (e: Exception) {
-                AppLogger.w(TAG, "恢复通知通道失败", e)
-            }
+        val isShellMode = try {
+            WebToAppApplication.shellMode.isShellMode()
         } catch (e: Exception) {
-            AppLogger.e(TAG, "开机自启动处理异常", e)
-        } finally {
-            WakeLockCompat.release(wakeLock)
-            try {
-                pendingResult.finish()
-            } catch (_: Exception) {}
+            false
         }
+
+        if (isShellMode) {
+            val config = try {
+                WebToAppApplication.shellMode.getConfig()
+            } catch (e: Exception) {
+                null
+            }
+            if (config?.autoStartConfig?.bootStartEnabled == true) {
+                AppLogger.d(TAG, "Shell 模式：延迟 ${bootDelay}ms 后启动开机自启动应用")
+                AutoStartLauncher.launch(
+                    context = context,
+                    source = "BootReceiver/Shell",
+                    delayMs = bootDelay
+                )
+            }
+        } else {
+            val bootStartAppId = autoStartManager.getBootStartAppId()
+            if (bootStartAppId > 0) {
+                AppLogger.d(TAG, "主应用模式：延迟 ${bootDelay}ms 后启动应用 $bootStartAppId")
+                AutoStartLauncher.launch(
+                    context = context,
+                    source = "BootReceiver/Main",
+                    appId = bootStartAppId,
+                    delayMs = bootDelay
+                )
+            }
+        }
+
+        autoStartManager.rescheduleAlarmIfNeeded()
+        restoreNotificationChannels(context)
     }
 
     private fun handlePackageReplaced(context: Context) {
