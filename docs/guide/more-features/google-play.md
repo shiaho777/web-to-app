@@ -15,7 +15,7 @@ To prepare a Google Play upload, open **[Toolbox → Google Play](/guide/main-sc
 
 Multi-Site apps do not bundle server runtimes from other projects. If a site references a server project, export uses its URL. Check that another device can reach that address directly.
 
-![Check the selected project before exporting an AAB](../screenshots/play.jpg)
+![Check the selected project before exporting an AAB](../screenshots/play.jpg "mark:19,356,320,50")
 
 ## Export an AAB
 
@@ -25,6 +25,14 @@ Multi-Site apps do not bundle server runtimes from other projects. If a site ref
 4. Save or share the `.aab` file. Find it again in recent exports on this page or in [File Manager](/guide/more-features/file-manager).
 
 A successful export means the file is ready. Upload it to Play Console to continue the store submission and review process.
+
+## First submission and updates
+
+1. For a new app, settle on a package name and back up the signing key and password. For updates, compare the previous upload, keep the package name, use the valid upload key and increase the version code.
+2. In Play Console, choose the matching app and track. Upload the `.aab`, check the detected version and device coverage, and write release notes. Use a testing track for sign-in, purchases or links that depend on the signing identity.
+3. Check pending changes and rollout scope in Publishing overview before submitting. **Changes in review** confirms submission. After approval, check the release status against the app's publishing settings.
+
+For TWA, distinguish the upload key from the app signing certificate used on installed builds. See [website association](/guide/app-types/web).
 
 ## APK and AAB targets
 

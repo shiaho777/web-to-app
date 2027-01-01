@@ -2,7 +2,7 @@
 
 Starting with WebToApp 3.2.0, you can turn a saved project into a Windows, macOS or Linux app on your Android phone. The desktop user opens the extracted app without installing WebToApp.
 
-![Choose Windows, macOS or Linux and a browser engine](../../../.github/assets/screenshots/21-desktop.jpg)
+![Choose Windows, macOS or Linux and a browser engine](../../../.github/assets/screenshots/21-desktop.jpg "mark:232,102,117,39|11,217,336,63")
 
 ## Export your first archive
 
@@ -13,7 +13,34 @@ Starting with WebToApp 3.2.0, you can turn a saved project into a Windows, macOS
 5. Save or share the result from the build screen. You can also find it in [File Manager](/guide/more-features/file-manager). Transfer the complete archive to the destination computer.
 
 ![Review settings shared by all platforms](../screenshots/desktop-project.jpg)
-![Check the target and engine before export](../screenshots/desktop-details.jpg)
+![Check the target and engine before export](../screenshots/desktop-details.jpg "mark:181,149,91,37")
+
+## Export the checklist for three platforms
+
+Try the [updated checklist](/guide/update-app). Keep the system engine and expand your target below. The first template download needs a connection. The suffix in the filename can vary. Check the platform, architecture and extension.
+
+::: details Windows x64 · ZIP
+Choose **Windows → WebView2 → Export Windows**. Once **Saved to My files** appears, use **Save** to choose a destination or **Share** to transfer the ZIP.
+
+![Select Windows in Platform](../screenshots/pack-windows.jpg "mark:11,216,116,65|12,727,335,44")
+![Check Windows-x64 and the ZIP extension](../screenshots/pack-winresult.jpg "mark:21,157,317,48")
+:::
+
+::: details macOS ARM64 · ZIP
+On an ARM64 Android device, tap **Build again** and switch to **macOS**. Keep WKWebView, tap **Export macOS** and look for `macOS-ARM64` in the filename.
+
+![Choose macOS and the system engine](../screenshots/pack-mac.jpg "mark:123,216,113,65")
+![Save or share the Mac archive](../screenshots/pack-macresult.jpg "mark:14,727,334,45")
+:::
+
+::: details Linux x64 · TAR.GZ
+Select **Linux**, keep WebKitGTK and tap **Export Linux**. Transfer the intact `.tar.gz` to preserve executable permissions.
+
+![Select Linux x64](../screenshots/pack-linux.jpg "mark:234,216,114,65")
+![Check for the .tar.gz extension](../screenshots/pack-linuxresult.jpg "mark:21,157,317,48")
+:::
+
+On the target computer, look for `02`, the umbrella and the reset button. If you still see three items, check that you exported the updated project and opened the new extraction directory.
 
 ## Open the app
 

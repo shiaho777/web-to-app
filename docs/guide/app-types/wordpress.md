@@ -2,11 +2,13 @@
 
 Runs a WordPress site on-device over local PHP + SQLite — a portable CMS in an APK.
 
-## When to use
+## Try it step by step
 
-Portable sites, theme/plugin demos, and content packages you want to ship as an app.
+1. Enable [Advanced features](/guide/more-features/about) and choose **Create App → WordPress**. Start with a fresh site. Wait for PHP to be ready before adding a custom theme.
+2. Set a site name and a dedicated administrator account. Publish a test post, open it from the home page and verify it survives a restart.
+3. Enable one plugin at a time and recheck the site and dashboard. Before sharing, review bundled posts, users and uploads. Keep the demo free of private data.
 
-![Create a site or import a WordPress ZIP](../screenshots/wordpress.jpg)
+![Create a site or import a WordPress ZIP](../screenshots/wordpress.jpg "mark:19,214,322,48")
 
 ## Runtime
 

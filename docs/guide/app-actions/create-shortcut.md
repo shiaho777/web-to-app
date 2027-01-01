@@ -1,6 +1,10 @@
 # Create Shortcut
 
-Adds a launcher shortcut to the generated app on your home screen. Tap ⋯ on an app card, then **Create Shortcut**.
+Open a saved WebToApp project from your Android home screen without building an APK.
+
+## Try a shortcut
+
+On Example Site, choose **⋯ → Create Shortcut** and confirm in Android. Tap the new home screen icon to open the example page. Change the URL in the same project, save and open the shortcut again. To give someone an installable app, [build a standalone APK](./build-apk).
 
 ## How it works
 

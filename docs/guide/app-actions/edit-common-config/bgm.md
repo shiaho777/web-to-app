@@ -6,6 +6,10 @@ Plays background music in the generated app, with synced lyrics.
 
 ![Choose music, playback order and player controls](../../screenshots/bgm.jpg)
 
+## Try it and check the result
+
+Choose a short audio file you created and lower its volume. Save, launch, leave the app and return. Check when playback starts or pauses and listen for overlap with audio on the page.
+
 ## Options
 
 - **Enable** — turn background music on (`bgmEnabled`).

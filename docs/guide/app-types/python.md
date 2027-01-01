@@ -2,11 +2,13 @@
 
 Runs a Python project on an on-device Python server; the WebView points at the local port.
 
-## When to use
+## Try it step by step
 
-Flask, Django, FastAPI, Tornado apps, or the built-in HTTP server.
+1. Enable [Advanced features](/guide/more-features/about), open **Create App → Python** and select the project directory. For FastAPI, `app = FastAPI()` in `main.py` corresponds to `main:app`.
+2. Verify the detected framework and entry. List third-party packages in `requirements.txt` and stay online for the first dependency install.
+3. Preview a defined route. If the root returns 404, check for a `/` handler. For import errors, check the module path and dependencies.
 
-![Choose the Python project directory](../screenshots/python.jpg)
+![Choose the Python project directory](../screenshots/python.jpg "mark:20,176,320,51")
 
 ## Runtime
 

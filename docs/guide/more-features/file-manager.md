@@ -4,6 +4,10 @@ Open **My Apps → Toolbox → File Manager**. The list shows build outputs, log
 
 ![Find APKs, logs and exported projects](../screenshots/files.jpg)
 
+## First steps
+
+Sort by modification time and search for the project name. Compare the version with the build summary before opening an APK. Desktop exports should keep their `.zip` or `.tar.gz` extension. Use Save as or Share to transfer the file. An internal path only works on this device.
+
 ## Find and open files
 
 - Tap **All** to choose a category. Search filters names in the current location. Use the sort menu to order by date, name, or size.

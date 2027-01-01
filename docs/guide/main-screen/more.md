@@ -13,4 +13,8 @@ Tap the **Toolbox** briefcase in the top bar of [My Apps](/guide/main-screen/my-
 
 Enable **About → Advanced features** to show [Local Build Environment](/guide/more-features/linux-environment), [Runtime Manager](/guide/more-features/runtime-management) and [Port Manager](/guide/more-features/port-manager).
 
+![Open Data Backup from the standard toolbox](../screenshots/pack-tools.jpg "mark:184,681,159,40")
+
+After enabling advanced features, reopen Toolbox and check the extra entries below.
+
 ![Toolbox with advanced features enabled](../../../.github/assets/screenshots/04-toolbox.jpg)

@@ -4,8 +4,8 @@ On **My Apps**, tap **⋯** on a project. Choose **Edit** for a Web project or *
 
 Use **Search settings** at the top to find a control such as **Webpage Text Size**, **Proxy Password** or the **Camera** permission. Tap a result to reveal it without changing the parent switches. [Config Templates](/guide/app-actions/edit-common-config/config-templates) in the top bar lets you reuse browser settings.
 
-![Find Webpage Text Size in the editor](../../screenshots/editor-search.jpg)
-![Adjust Webpage Text Size under Page layout](../../screenshots/text-size.jpg)
+![Find Webpage Text Size in the editor](../../screenshots/editor-search.jpg "mark:10,103,340,74")
+![Adjust Webpage Text Size under Page layout](../../screenshots/text-size.jpg "mark:16,496,328,49")
 
 ## Review changes and preview
 

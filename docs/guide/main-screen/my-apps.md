@@ -2,8 +2,8 @@
 
 **My Apps** is your project library. Tap a project to preview it. Use the **⋯ on the project** to edit, build or share it. The **Toolbox button in the top bar** opens [tools and builder settings](/guide/main-screen/more).
 
-![My Apps with saved web projects](../../../.github/assets/screenshots/01-home.jpg)
-![Project actions on the OpenAI card](../../../.github/assets/screenshots/03-app-actions.jpg)
+![Toolbox in the header and the menu on a project card](../../../.github/assets/screenshots/01-home.jpg "mark:316,51,40,40|302,161,43,42")
+![Project actions on the OpenAI card](../../../.github/assets/screenshots/03-app-actions.jpg "mark:181,496,168,45")
 
 ## Find a project
 

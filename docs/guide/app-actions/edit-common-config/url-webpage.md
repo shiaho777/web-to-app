@@ -2,7 +2,7 @@
 
 On **My Apps**, open **⋯ → Edit** on a Web project. Enter a **Website URL** such as `https://example.com` in the **Basic** section. Save and tap the project card to check that the page loads.
 
-![Choose a site icon and check the name and URL](../../../../.github/assets/screenshots/05-editor-basic.jpg)
+![Choose a site icon and check the name and URL](../../../../.github/assets/screenshots/05-editor-basic.jpg "mark:72,344,152,76")
 
 ## Read settings from the website
 

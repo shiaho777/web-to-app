@@ -13,7 +13,7 @@
 
 网页和多站点项目有 HTTP 或 HTTPS 地址时，还可以选择「在浏览器打开」。
 
-![我的应用中的网页项目](../../../../.github/assets/screenshots/zh/01-home.jpg)
+![我的应用中的网页项目](../../../../.github/assets/screenshots/zh/01-home.jpg "mark:316,51,40,40|302,161,43,42")
 ![网格视图中的项目](../screenshots/grid.jpg)
 
 ## 排序

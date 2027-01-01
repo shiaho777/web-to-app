@@ -1,8 +1,12 @@
 # Hosts 拦截
 
-带 cosmetic 过滤的 hosts 规则去广告器。从 [工具箱 → Hosts 拦截](/zh/guide/main-screen/more) 打开。
+按域名拦截请求，也能用页面规则隐藏元素。从 [工具箱 → Hosts 拦截](/zh/guide/main-screen/more) 打开。
 
 ![选择过滤规则源或自行导入](../screenshots/hosts.jpg)
+
+## 从哪里开始
+
+先选择一个来源并更新规则。在测试项目中启用[广告拦截](/zh/guide/app-actions/edit-common-config/ad-blocking)，重新打开同一页，检查正文、登录按钮和视频。若有误拦，先停用新来源作对照。要把修改交给别人，更新规则后重新构建。
 
 ## 功能
 

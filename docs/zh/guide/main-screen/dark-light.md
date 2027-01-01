@@ -13,4 +13,8 @@
 
 要调整**网页里的文字大小**，请打开项目编辑器，搜索[网页字体大小](/zh/guide/app-actions/edit-common-config/advanced-settings)。状态栏颜色在[全屏模式](/zh/guide/app-actions/edit-common-config/fullscreen)中设置。
 
-![设置构建器的主题、颜色和字体](../screenshots/appearance.jpg)
+![设置构建器的主题、颜色和字体](../screenshots/appearance.jpg "mark:132,154,96,61|107,262,73,64")
+
+## 调成教程里的米白色
+
+先在「应用主题」选 **浅色**，再在「主题色」选 **米白**，卡片色调保持 **标准**。返回首页，检查选中分类和创建按钮是否变成深橄榄色。

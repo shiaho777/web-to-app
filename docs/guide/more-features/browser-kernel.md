@@ -4,6 +4,10 @@ Manage the browser engines available to your apps. Open it from [Toolbox → Bro
 
 ![Compare the system WebView and GeckoView](../screenshots/kernel.jpg)
 
+## First steps
+
+Start with System WebView and record sign-in, file upload and back navigation. If your edition offers GeckoView, download it, select it for the same project and repeat those steps on the same URL. Check [build options](/guide/app-actions/build-apk) and package size before sharing.
+
 ## Features
 
 - **Current WebView info** — inspect the system WebView version on this device.

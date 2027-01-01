@@ -2,8 +2,8 @@
 
 「我的应用」是项目首页。点项目卡片可以预览。**卡片上的 ⋯** 用来编辑、构建或分享这个项目，**顶栏的工具箱** 打开[全局工具和构建器设置](/zh/guide/main-screen/more)。
 
-![我的应用中的网页项目](../../../../.github/assets/screenshots/zh/01-home.jpg)
-![OpenAI 项目卡片的操作菜单](../../../../.github/assets/screenshots/zh/03-app-actions.jpg)
+![右上角为工具箱，卡片右侧为项目菜单](../../../../.github/assets/screenshots/zh/01-home.jpg "mark:316,51,40,40|302,161,43,42")
+![OpenAI 项目卡片的操作菜单](../../../../.github/assets/screenshots/zh/03-app-actions.jpg "mark:181,496,168,45")
 
 ## 找到项目
 

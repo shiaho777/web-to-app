@@ -20,6 +20,16 @@ Choose a starting point by the behavior you want to change. Kotlin package paths
   `core/webview/` and the root project’s `shell/build.gradle.kts`<br>
   [Shell sync and template](/developer/shell-sync) · [F-Droid](/developer/fdroid)
 
+## Trace a display issue to the code
+
+![Settings paths for the host, standalone Android and desktop](../guide/diagrams/config.svg)
+
+Suppose a page ignores a text size change. Compare the same paragraph at two visibly different sizes in one project.
+
+1. Close and reopen the editor. If the value reverted, inspect the editor binding and the write through `WebAppRepository`.
+2. If preview works, rebuild and confirm you opened the new package. For a standalone-only failure, [trace the field](/developer/config-drift) through export, Shell defaults and the engine reader.
+3. For a desktop-only failure, compare the system engine and Gecko on the same OS and project. Check the [desktop mapping](/developer/desktop-export). Record archive creation and target OS execution separately.
+
 ## Repository layout
 
 [Builder source map](https://github.com/shiaho777/web-to-app/tree/main/app) · [Developer tools](https://github.com/shiaho777/web-to-app/tree/main/scripts)

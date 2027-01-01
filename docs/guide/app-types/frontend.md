@@ -24,7 +24,7 @@ Choose **Create App → Frontend** for React, Vue, Vite and similar projects. A 
 
 Expand **Sample Projects** and choose **JSON tools**. Check that the framework is Vite and the output directory is `dist`, then tap **Import Project**. Open **JSON tools** in **My Apps** and tap **Minify** or **Format** to see the sample text change.
 
-![Check the Vite project and its dist output folder](../screenshots/sample-json.jpg)
+![Check the Vite project and its dist output folder](../screenshots/sample-json.jpg "mark:13,566,335,44")
 ![Preview the imported JSON tools project](../screenshots/sample-preview.jpg)
 
 ## Start with source files

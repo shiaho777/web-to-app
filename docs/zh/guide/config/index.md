@@ -1,22 +1,27 @@
 # 应用配置
 
-各应用选项在[编辑通用配置](/zh/guide/app-actions/edit-common-config/)中配置 —— 一长卷能力卡片。本页是导航图;**卡片页**有详解。
+先判断你想改的是 WebToApp 本身、某个项目的内容，还是导出的应用。改完后，回到实际使用的入口检查结果。
 
-## 按编辑器卡片
+| 我想修改 | 在哪里改 | 怎么确认 |
+| --- | --- | --- |
+| 构建器的主题色或字号 | [工具箱 → 外观](/zh/guide/main-screen/dark-light) | 回到「我的应用」看按钮颜色 |
+| 网站地址 | 网页卡片 → [编辑](/zh/guide/app-actions/edit-common-config/url-webpage) | 重开项目，核对首页地址 |
+| HTML 文件、画廊素材或服务入口 | [编辑核心配置](/zh/guide/app-actions/edit-core-config) | 重新预览内容 |
+| 图标、网页字号、工具栏或权限 | [编辑通用配置](/zh/guide/app-actions/edit-common-config/) | 保存并预览，再重建独立应用 |
+| 包名、版本和签名 | [APK 导出配置](/zh/guide/app-actions/edit-common-config/apk-export) | 对照构建摘要和系统安装提示 |
 
-完整的逐卡片列表见[编辑通用配置](/zh/guide/app-actions/edit-common-config/)。
+## 练习一次，调整网页字号
 
-![按浏览器功能分组的高级设置](../../../../.github/assets/screenshots/zh/11-editor-advanced.jpg)
-![展开 APK 导出配置](../screenshots/apk.jpg)
+打开[示例网站](/zh/guide/getting-started)的「编辑」，点顶部搜索，输入「网页字体大小」。点结果跳到「网页布局」。记下原值，选择更大的字号，保存并预览。对照同一段正文的换行位置。测试结束后，可重新搜索并恢复原值。
 
-## 按主题
+![搜索具体设置名](../screenshots/editor-search.jpg "mark:12,104,334,59")
+![点网页字体大小所在行](../screenshots/text-size.jpg "mark:14,498,331,50")
 
-- [网络与反审查](/zh/guide/config/network) —— DNS、代理、TLS 指纹、CORS、故障转移。
-- [隐私与加固](/zh/guide/config/privacy) —— 激活、去广告、伪装、加密。
-- [外观](/zh/guide/config/appearance) —— 工具栏、全屏、方向、启动画面、BGM。
-- [本地服务运行时](/zh/guide/config/runtimes) —— Node/PHP/Python/Go/WordPress 基础设施。
+只改了构建器字号时，网页正文不会跟着变。预览已变化、桌面图标打开后仍是旧字号，按[覆盖更新](/zh/guide/update-app)重新构建并安装。
 
-## 核心 vs 通用
+## 按问题继续
 
-- **通用配置**(本节)—— 每个应用都有的共享卡片。
-- **核心配置** —— 类型专属的来源/运行时设置;见[编辑核心配置](/zh/guide/app-actions/edit-core-config)和各[应用类型](/zh/guide/app-types/)。
+- 界面被状态栏遮住或想隐藏工具栏，查看[外观](/zh/guide/config/appearance)。
+- 网站打不开或需要备用地址，查看[网络](/zh/guide/config/network)。
+- 需要激活验证、隔离或资源加密，查看[隐私与加固](/zh/guide/config/privacy)。
+- 本地服务没有启动，查看[运行时和端口排查](/zh/guide/config/runtimes)。

@@ -6,6 +6,10 @@ Blocks ads in the generated app using hosts rules and cosmetic filtering.
 
 ![Add filter lists or write blocking rules](../../../../.github/assets/screenshots/10-editor-more.jpg)
 
+## Try it and check the result
+
+Start with a page that loads correctly. Enable one rule source and reload it. If content, login or playback breaks, disable recent additions one at a time to isolate the rule.
+
 ## Options
 
 - **Enable** — turn ad blocking on (`adBlockEnabled`).

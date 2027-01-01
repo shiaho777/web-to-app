@@ -6,8 +6,21 @@ Start with a URL, local files or a server project. Preview it on Android, then b
 Follow [Getting started](/guide/getting-started) with a website you can open on your phone. You need Android 7.0 or later to run the builder.
 :::
 
-![My Apps with saved web projects](../../.github/assets/screenshots/01-home.jpg)
-![Choose what to build from a URL or local files](../../.github/assets/screenshots/02-app-types.jpg)
+## Pick a walkthrough
+
+| Starting point | Follow along | Check the result |
+| --- | --- | --- |
+| A working URL | [Turn a site into an APK](/guide/getting-started) | Open the same site from the launcher |
+| No website yet | [Download and build a checklist](/guide/offline-checklist) | Check items offline |
+| First version installed | [Update the original app](/guide/update-app) | One extra item, still one launcher icon |
+| Ready to share | [Choose an export](/guide/app-actions/build-apk) | Pick an APK, AAB, desktop archive or editable project |
+
+## Find the two menus
+
+Use **⋯** on a card for that project. The briefcase at the top right opens the global toolbox, including backup and file management.
+
+![My Apps with saved web projects](../../.github/assets/screenshots/01-home.jpg "mark:316,51,40,40|302,161,43,42")
+![File Manager and Data Backup in Toolbox](screenshots/pack-tools.jpg "mark:17,678,325,45")
 
 ## Start with what you have
 

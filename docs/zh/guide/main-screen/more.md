@@ -13,4 +13,8 @@
 
 打开「关于 → 高级功能」后，菜单还会显示[本地构建环境](/zh/guide/more-features/linux-environment)、[运行时管理](/zh/guide/more-features/runtime-management)和[端口管理](/zh/guide/more-features/port-manager)。
 
+![普通工具箱里可以打开数据备份](../screenshots/pack-tools.jpg "mark:184,681,159,40")
+
+开启高级功能后，再次打开工具箱，对照下图查看新增入口。
+
 ![开启高级功能后的工具箱](../../../../.github/assets/screenshots/zh/04-toolbox.jpg)

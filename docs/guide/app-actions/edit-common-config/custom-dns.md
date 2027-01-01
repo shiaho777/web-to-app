@@ -6,6 +6,10 @@ Overrides DNS resolution for the app, including DNS-over-HTTPS.
 
 ![Select a DNS provider and DoH mode](../../screenshots/dns.jpg)
 
+## Try it and check the result
+
+Load the site with defaults first. Change only DNS, save and reopen the same address. If the change introduces failures, check resolver reachability and compare with the default restored.
+
 ## Options
 
 - **DNS mode** (`dnsMode`) — `SYSTEM` (default) or a DoH provider / custom endpoint.

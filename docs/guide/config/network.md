@@ -2,6 +2,12 @@
 
 A thematic index of the networking capabilities. Each is configured by a card in [Edit Common Config](/guide/app-actions/edit-common-config/) — follow the links for full detail.
 
+## Diagnose an unreachable site
+
+1. Open the full URL in the phone browser on the same network. Note whether the first page or a redirect fails.
+2. If the browser works, try a [Web project](/guide/app-types/web) with default settings. If it loads, compare DNS, proxy and filters one at a time.
+3. For a page missing its data, check the API host and login. For certificate errors, check device time, host and expiry while keeping certificate validation on.
+
 ## DNS
 
 - [Custom DNS](/guide/app-actions/edit-common-config/custom-dns) — DNS mode, DoH providers, custom endpoints.

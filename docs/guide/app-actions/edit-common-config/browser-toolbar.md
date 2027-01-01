@@ -2,7 +2,11 @@
 
 Open **Toolbar** in [Edit Common Config](/guide/app-actions/edit-common-config/). The APK and desktop build screens also let you edit these project settings under **Navigation & Interaction**.
 
-![Preview the toolbar and choose its buttons](../../screenshots/toolbar.jpg)
+![Preview the toolbar and choose its buttons](../../screenshots/toolbar.jpg "mark:14,277,332,134")
+
+## Try it and check the result
+
+Set the back button position to Toolbar and keep Title and Refresh. Save, follow a link and use the toolbar to go back. Switch to Floating and verify that the back button moves onto the page.
 
 ## Choose a back button position
 

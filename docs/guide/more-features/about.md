@@ -24,7 +24,7 @@ These switches live only in the builder. Generated APKs do not read them.
 - **Advanced features** is off by default. Enable it to add five server project types to [Create App](/guide/main-screen/create-app), plus Local Build Environment, Runtime Manager and Port Manager to the [Toolbox](/guide/main-screen/more). Existing advanced projects remain editable when disabled. Enable the switch again to preview or export them.
 - **Local MCP** is off by default. Enable it to give external clients access to the builder’s base tools. Long-press the address or token to copy it. **Copy config** copies `mcp.json` and **Rotate token** invalidates the old token. See [Agent](/guide/more-features/agent#local-mcp) for connection steps.
 
-![Turn on Advanced features in About](../screenshots/advanced.jpg)
+![Turn on Advanced features in About](../screenshots/advanced.jpg "mark:10,485,338,82")
 
 ## Notes
 

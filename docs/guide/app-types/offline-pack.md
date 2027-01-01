@@ -2,11 +2,13 @@
 
 Scrapes a live website into a self-contained offline package, then wraps it like an [HTML](/guide/app-types/html) app.
 
-## When to use
+## Try it step by step
 
-Archiving a site for offline use — reading material, documentation, or any site you want available without a network.
+1. Open **Create App → Offline Pack**, enter a manual’s home URL and name the app. Disable **Follow page links** for one page or start with a shallow crawl for linked chapters.
+2. Tap **Start Scraping**. In offline preview, open the home page, an illustrated page and a linked chapter. Check **Download CDN resources** if the missing list shows a separate image or font host.
+3. Save and repeat the route offline. Keep a [live Web project](/guide/app-types/web) for search, sign-in and forms that depend on server responses.
 
-![Set crawl depth and CDN downloads](../screenshots/offline.jpg)
+![Set crawl depth and CDN downloads](../screenshots/offline.jpg "mark:16,300,328,167")
 
 ## Preview before saving
 

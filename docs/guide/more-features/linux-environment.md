@@ -4,6 +4,10 @@ Manages the on-device toolchains and dependencies used by the server-runtime app
 
 ![Install frontend tools in Local Build Environment](../../../.github/assets/screenshots/14-build-environment.jpg)
 
+## First steps
+
+Inspect the project folder. With a ready `dist/index.html`, [import the built frontend](/guide/app-types/frontend). For a source build on the phone, install the required tools first, then return to the project. Use the log to distinguish download, dependency and compiler failures.
+
 ## Features
 
 - **Toolchains** — install and update the build tools each runtime needs (shown as ready / not installed / installing / downloading / failed).

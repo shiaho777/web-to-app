@@ -6,6 +6,10 @@ A broad set of browser behavior toggles. This card collects the advanced `WebVie
 
 ![Advanced settings grouped by browser feature](../../../../.github/assets/screenshots/11-editor-advanced.jpg)
 
+## First steps
+
+Search for Webpage Text Size and follow the [font exercise](/guide/config/). For navigation problems, change one setting under Navigation and Interaction, then try an internal and external link. Record the original value before saving.
+
 ## User agent & rendering
 
 - **User agent** — the first block of this card. System default, a desktop flavor, or a custom string (`userAgentMode`, `customUserAgent`). Export writes this choice. The HTTP `User-Agent` and `Sec-CH-UA*` stay a pair, including architecture and model. Choosing Custom clears a leftover kernel flavor and turns kernel disguise off, so the typed string is the identity. A desktop flavor also turns desktop mode on.
@@ -27,7 +31,7 @@ Choosing a viewport clears fixed zoom. Choosing zoom clears the fixed width. Res
 
 **Allow manual zoom** controls zoom gestures or shortcuts after launch. **Webpage Text Size** adjusts text independently from 50% to 200% in 5% steps. Neither setting changes the layout choice.
 
-![Adjust Webpage Text Size under Page layout](../../screenshots/text-size.jpg)
+![Adjust Webpage Text Size under Page layout](../../screenshots/text-size.jpg "mark:16,496,328,49")
 
 Windows, macOS and Linux recalculate fixed-width zoom when the window changes width. The scale stays between 25% and 500%, so very narrow or very wide windows may miss the target width. Canvas fitting and desktop text sizing require JavaScript. Android also uses JavaScript for custom viewport widths and GeckoView initial zoom.
 

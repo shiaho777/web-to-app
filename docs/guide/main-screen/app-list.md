@@ -15,7 +15,7 @@ A green dot means all checked sites are online. Yellow means a slow response or 
 
 Web and Multi-Site projects with an HTTP or HTTPS address also offer **Open in browser**.
 
-![My Apps with saved web projects](../../../.github/assets/screenshots/01-home.jpg)
+![My Apps with saved web projects](../../../.github/assets/screenshots/01-home.jpg "mark:316,51,40,40|302,161,43,42")
 ![Saved projects in grid view](../screenshots/grid.jpg)
 
 ## Sort projects

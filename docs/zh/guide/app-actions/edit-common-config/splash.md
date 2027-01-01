@@ -2,7 +2,11 @@
 
 在[编辑通用配置](/zh/guide/app-actions/edit-common-config/)中打开 **启动画面**。选择图片、视频或 Lottie 动画后，可以在卡片内预览。素材会随应用打包，导出为 APK 时也可以加密。
 
-![预览启动画面并设置显示时长](../../../../../.github/assets/screenshots/zh/09-editor-toggles.jpg)
+![预览启动画面并设置显示时长](../../../../../.github/assets/screenshots/zh/09-editor-toggles.jpg "mark:20,384,319,95")
+
+## 试用与检查
+
+选一张本地图片，将时长设为 3 秒并允许跳过。在预览里检查裁切和倒计时，再从桌面冷启动新构建的 APK，点跳过确认能进入首页。
 
 ## 使用 Lottie 动画
 

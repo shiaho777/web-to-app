@@ -1,5 +1,24 @@
 # Data Backup
 
+When changing devices, take your editable projects and the keys needed for updates. To give a friend an installable app, [share the APK](/guide/app-actions/share-apk) and keep your backup private.
+
+## On the old phone
+
+1. Open **My Apps → Toolbox → Data Backup** and check the full backup count. This example has one [checklist project](/guide/offline-checklist).
+2. Tap **Export Data**. If prompted to back up signing keys, enter a password of at least 12 characters twice and tap **Back up with keys**. Keep the password separately.
+3. Choose a destination. Check the counts on **Export complete** and keep a copy of the ZIP in a secure location you control. The password protects only the signing keys. Other files may contain private data.
+
+![Check the count and export data](../screenshots/pack-data.jpg "mark:22,251,316,44")
+![Enter and confirm the password to include keys](../screenshots/pack-keys.jpg "mark:68,372,224,110|159,491,135,47")
+
+### Two messages worth checking
+
+![Skip keys leaves signing keys out of the backup](../screenshots/pack-skip.jpg "mark:23,224,238,39")
+![The project already exists on the original phone](../screenshots/pack-restore.jpg "mark:20,178,241,30|14,248,331,66")
+
+- **Signing keys were not backed up**. The first image shows the result of choosing **Skip keys**. Unless you have the original key stored separately, repeat the export on the old phone with keys included.
+- **0 new · 1 duplicates**. The second image shows the same ZIP on the original phone. Tap **Cancel**. On the new phone, check the list again before importing.
+
 ## Back up selected projects
 
 On [My Apps](/guide/main-screen/my-apps), tap **Select apps**, choose projects, tap the selected count to review the list and choose **Back up**. The archive includes the selected projects’ settings, files, linked assets and categories. If you plan to sign updates on another device, you can include signing keys. Keep archives containing keys private.
@@ -14,7 +33,7 @@ To keep publishing updates, include the signing keys and keep the backup passwor
 
 ## Restore projects
 
-1. In **Data Backup → Import Data**, select the ZIP file. **Review import** lists new and duplicate projects. WebToApp skips duplicates and their source files.
+1. In **Data Backup → Restore from backup → Select ZIP File**, select the ZIP file. **Review import** lists new and duplicate projects. WebToApp skips duplicates and their source files.
 2. Choose which projects to restore. Check the scope before confirming a full restore, which can replace local settings and plugin data.
 3. Confirm the import. If a new project needs a folder that already exists, WebToApp creates a separate folder. After restoring local settings, the app asks whether to restart.
 
@@ -22,13 +41,13 @@ Multi-Site projects reconnect to imported or matching local projects. If a sourc
 
 ## Source export archives
 
-**Export source** on a single app produces an Android Studio project, and that zip is also a valid WebToApp backup for that one app. It carries `apps.json` (the full project configuration), `resources/` (icons and media), and `local/files/` (HTML, frontend, and Node.js / PHP / Python / Go / WordPress project sources). After reinstalling WebToApp, pick that zip from **Import Data** to restore the app.
+**Export source** on a single app produces an Android Studio project, and that zip is also a valid WebToApp backup for that one app. It carries `apps.json` (the full project configuration), `resources/` (icons and media), and `local/files/` (HTML, frontend, and Node.js / PHP / Python / Go / WordPress project sources). After reinstalling WebToApp, pick that zip under **Restore from backup** to restore the app.
 
 A source bundle holds one app only. It does not include global settings, extension modules, ad-block rules, or signing keystores — use **Export Data** for a full snapshot.
 
 ## Older source exports
 
-Source bundles exported before 2.8.8 have no `apps.json`, but Import Data can still restore them: the project is rebuilt from the runtime configuration (`app_config.json`), the local web content (`assets/www/`) and the media files the archive carries. URLs, feature settings, multi-site lists, HTML/frontend projects, icons, splash and BGM come back. Two limits are inherent to what old exports packaged: Node.js / PHP / Python / Go / WordPress project files and image/video app media were never included, so for those app types only the configuration is restored; and a few editor-only values (per-site feature overrides, parsed lyrics) fall back to defaults.
+Source bundles exported before 2.8.8 have no `apps.json`, but Restore from backup can still restore them: the project is rebuilt from the runtime configuration (`app_config.json`), the local web content (`assets/www/`) and the media files the archive carries. URLs, feature settings, multi-site lists, HTML/frontend projects, icons, splash and BGM come back. Two limits are inherent to what old exports packaged: Node.js / PHP / Python / Go / WordPress project files and image/video app media were never included, so for those app types only the configuration is restored; and a few editor-only values (per-site feature overrides, parsed lyrics) fall back to defaults.
 
 ## Before uninstalling
 

@@ -14,7 +14,11 @@ The icon shown for your app in the app list and, after export, on the device lau
 
 Tap a thumbnail to choose a different result. An icon you pick yourself or already saved stays in place until you choose another. Switch detection off to remove an automatic suggestion. If no usable icon is found, you can still choose one from the library or keep the default.
 
-![Choose a site icon and check the name and URL](../../../../.github/assets/screenshots/05-editor-basic.jpg)
+![Choose a site icon and check the name and URL](../../../../.github/assets/screenshots/05-editor-basic.jpg "mark:72,344,152,76")
+
+## Try it and check the result
+
+Wait for the suggested icons, choose one and save. Check the card on My Apps. Rebuild and install, then check the edges under the launcher’s round or rounded-square mask.
 
 ## Options
 

@@ -13,7 +13,7 @@ Change these settings for each project in [Edit Common Config](/guide/app-action
 - [Webpage Text Size and page zoom](/guide/app-actions/edit-common-config/advanced-settings) adjust the text or the whole page.
 
 ![Fullscreen Mode with status and navigation bars hidden](../../../.github/assets/screenshots/07-editor-fullscreen.jpg)
-![Preview the toolbar and choose its buttons](../screenshots/toolbar.jpg)
+![Preview the toolbar and choose its buttons](../screenshots/toolbar.jpg "mark:14,277,332,134")
 
 ## System control accent {#control-accent}
 

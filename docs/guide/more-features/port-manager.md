@@ -4,6 +4,10 @@ Coordinates the local-server ports used by runtime apps across all your generate
 
 ![Check a port and review runtime ranges](../screenshots/ports.jpg)
 
+## First steps
+
+Start a local project. Find its port and project in the list and tap **Open**. If a page loads but shows the wrong content, check routes and entry files. For no response, check the startup log. If another project owns the port, give the new project a free port to avoid interrupting it.
+
 ## Features
 
 - **Service list** — see which ports are in use, the owning process, and latency.

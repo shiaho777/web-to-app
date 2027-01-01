@@ -2,14 +2,18 @@
 
 配置长按页面内容时显示的上下文菜单。
 
-**位置:**[编辑通用配置](/zh/guide/app-actions/edit-common-config/)编辑器中的 **长按菜单** 卡片。
+**位置**　[编辑通用配置](/zh/guide/app-actions/edit-common-config/)编辑器中的 **长按菜单** 卡片。
 
 ![选择长按菜单样式并预览操作](../../screenshots/long.jpg)
+
+## 试用与检查
+
+用同时有图片、普通文字和链接的页面测试。分别长按三处，核对出现的操作。某个站点自己接管了长按时，再换一个简单页面对照。
 
 ## 选项
 
 - **样式**(`longPressMenuStyle`):
-  - `DISABLED` —— 无长按菜单(同时禁用)
+  - `DISABLED`　无长按菜单(同时禁用)
   - `SIMPLE`
   - `FULL`
   - `IOS`

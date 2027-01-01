@@ -2,11 +2,13 @@
 
 Open a website in an embedded WebView or through an installed browser.
 
-![Enter a name and the full website URL](../../../.github/assets/screenshots/23-web-form.jpg)
+![Enter a name and the full website URL](../../../.github/assets/screenshots/23-web-form.jpg "mark:71,154,263,58|23,214,311,55|241,723,102,42")
 
-## When to use
+## Try it step by step
 
-Landing pages, tools, dashboards, documentation, and internal systems that already live at a URL.
+1. In **Create App → Web**, enter `Example Site` and `https://example.com`. Keep **Embedded** and tap **Save**.
+2. Open the card. Check for `Example Domain`, follow a link and go back. Before substituting your URL, test the full address in the phone browser.
+3. Keep Embedded for styles and plugins. Try Custom Tabs to reuse a browser login. If you control the HTTPS domain and want to hide the browser toolbar, follow the TWA steps below.
 
 ## Web launch mode
 
@@ -52,7 +54,7 @@ See the [Chrome TWA guide](https://developer.chrome.com/docs/android/trusted-web
 - **Popup blocker** — block popups (`popupBlockerEnabled`).
 - **JS can open windows** — with policy (`javaScriptCanOpenWindows`, `jsOpenWindowsPolicy`).
 
-![Choose a site icon and check the name and URL](../../../.github/assets/screenshots/05-editor-basic.jpg)
+![Choose a site icon and check the name and URL](../../../.github/assets/screenshots/05-editor-basic.jpg "mark:72,344,152,76")
 
 ## Notes
 

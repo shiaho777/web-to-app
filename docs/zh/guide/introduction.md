@@ -6,8 +6,21 @@
 打开[快速开始](/zh/guide/getting-started)，用一个能在手机上访问的网址，跟着步骤做出第一个应用。安装 WebToApp 需要 Android 7.0 或更高版本。
 :::
 
-![我的应用中的网页项目](../../../.github/assets/screenshots/zh/01-home.jpg)
-![按网址或本地文件选择创建方式](../../../.github/assets/screenshots/zh/02-app-types.jpg)
+## 选一条路线跟着做
+
+| 你的起点 | 跟着操作 | 完成时应该看到 |
+| --- | --- | --- |
+| 有能打开的网址 | [把网址做成 APK](/zh/guide/getting-started) | 从手机桌面打开同一网页 |
+| 没有网站，想试试打包 | [下载清单，离线运行](/zh/guide/offline-checklist) | 断网也能勾选物品 |
+| 已经装好了第一版 | [更新原应用](/zh/guide/update-app) | 清单多一项，桌面仍是一个图标 |
+| 想把项目交给别人 | [选择导出方式](/zh/guide/app-actions/build-apk) | 确定要交付 APK、AAB、桌面归档还是项目文件 |
+
+## 先认清首页的两个入口
+
+点卡片右侧 **⋯** 处理这个项目。右上角公文包打开全局工具箱，备份和文件管理都在这里。
+
+![我的应用中的网页项目](../../../.github/assets/screenshots/zh/01-home.jpg "mark:316,51,40,40|302,161,43,42")
+![工具箱里的文件管理和数据备份](screenshots/pack-tools.jpg "mark:17,678,325,45")
 
 ## 手头的项目适合哪种类型？
 

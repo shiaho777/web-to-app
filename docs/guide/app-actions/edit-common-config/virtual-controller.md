@@ -9,6 +9,10 @@ Place keys, sticks and a touchpad over an embedded page. Use them for keyboard s
 
 ![Choose a gamepad layout and edit its controls](../../screenshots/controller.jpg)
 
+## Try it and check the result
+
+Start with one direction button mapped to a key your page handles. Save, focus the page and tap the virtual control. Confirm the response before placing the remaining keys.
+
 ## Map inputs
 
 - **Keys** support hold, rapid fire and toggle hold. For a shortcut, select the modifier first, turn on **Ctrl + …** and add the remaining keys. For example, select left Shift and add W. You can use a symbol or emoji as a label.

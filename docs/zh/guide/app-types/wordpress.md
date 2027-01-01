@@ -1,18 +1,20 @@
 # WordPress
 
-在设备上通过本地 PHP + SQLite 运行 WordPress 站点 —— 一个装在 APK 里的便携 CMS。
+在手机上使用 PHP 和 SQLite 运行 WordPress，适合演示博客、主题和插件。
 
-## 适用场景
+## 跟着做一次
 
-便携站点、主题/插件演示,以及想作为应用发布的内容打包。
+1. 开启[高级功能](/zh/guide/more-features/about)，选 **创建应用 → WordPress**。第一次可先创建空站点，待 PHP 运行时就绪后再导入自己的主题。
+2. 设置站点名称和专用管理员账号。发布一篇仅含测试文字的文章，回到首页打开它。重新启动项目后确认文章仍在。
+3. 每次启用一个插件，复查首页和后台。分享前检查归档内的文章、用户和附件，演示站只放可公开的数据。
 
-![新建站点或导入 WordPress 压缩包](../screenshots/wordpress.jpg)
+![新建站点或导入 WordPress 压缩包](../screenshots/wordpress.jpg "mark:19,214,322,48")
 
 ## 运行时
 
-- **技术栈** —— WordPress 7.x,基于设备端 [PHP](/zh/guide/app-types/php) 运行时,用 `sqlite-database-integration` 的 SQLite(无需 MySQL 服务器)。
+- **技术栈**　WordPress 7.x,基于设备端 [PHP](/zh/guide/app-types/php) 运行时，用 `sqlite-database-integration` 的 SQLite(无需 MySQL 服务器)。
 - **升级到 3.1.6** 后，重新导出前请检查主题和插件是否直接调用了 `arraydebug` 或 `xxhash`。共用的 [PHP 8.4.16 wta2 运行时](/zh/guide/app-types/php)已移除这两个可选扩展。
-- **导入** —— 支持主题和插件导入。
+- **导入**　支持主题和插件导入。
 - 在 [本地构建环境](/zh/guide/more-features/linux-environment)和[运行时管理](/zh/guide/more-features/runtime-management)界面管理。
 
 ## 核心配置

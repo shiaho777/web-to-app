@@ -22,7 +22,7 @@ Open the folder in Android Studio to sync and build it.
 
 ## Restore or install
 
-- Select the complete ZIP in [Data Backup → Import Data](/guide/more-features/data-backup) to restore one project. Current exports include `apps.json` and project resources. Use Export Data to migrate the whole workspace.
+- Select the complete ZIP in [Data Backup → Restore from backup → Select ZIP File](/guide/more-features/data-backup) to restore one project. Current exports include `apps.json` and project resources. Use Export Data to migrate the whole workspace.
 - Use [Build APK](/guide/app-actions/build-apk) for direct installation or [AAB export](/guide/more-features/google-play) for Google Play. The source project builds a basic WebView app and omits the full shell runtime and signing keystore.
 
 ::: warning Before sharing

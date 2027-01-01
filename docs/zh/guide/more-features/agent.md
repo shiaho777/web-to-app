@@ -5,6 +5,10 @@
 ![新建任务或打开最近的 Agent 会话](../../../../.github/assets/screenshots/zh/12-agent.jpg)
 ![ListApps 实际查到了已保存项目。回复由本地演示脚本提供。](../../../../.github/assets/screenshots/zh/13-agent-chat.jpg)
 
+## 从哪里开始
+
+先在[AI 设置](/zh/guide/more-features/ai-settings)完成连接测试。新建任务，输入「只列出我的应用名称和类型，不要修改项目」。把返回的名称跟首页逐个对照。需要尝试修改时，先创建项目副本，在指令里写清副本名称和要改的那一项。
+
 ## 能做什么
 
 除了生成网页应用、插件、油猴脚本、MV3 Chrome 扩展和本地运行时项目之外,Agent 还能直接执行应用内的各种操作:

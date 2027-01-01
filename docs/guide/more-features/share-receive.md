@@ -22,39 +22,34 @@ Once content arrives it has to reach the page. There are two ways, and they cove
 
 The app dispatches a `wta:share` DOM event on `window` and `document`, and also exposes a small API:
 
-```js
-// Subscribe to share batches. Returns an unsubscribe function.
-const off = window.WTAShareInbox.onShare((items) => {
-  for (const item of items) {
-    // item.type     "image" | "video" | "audio" | "text" | "file"
-    // item.mimeType "image/png"
-    // item.name     "Screenshot_2026-09-17.png"
-    // item.size     bytes
-    // item.inline   true when dataUrl / text carries the content
-    // item.dataUrl  "data:image/png;base64,…"  (when inline, files ≤ 5 MB)
-    // item.text     the shared text            (for text shares)
-    // item.fileUrl  "file:///…"                (on-device copy; often unreadable from http pages)
-    // item.readBlob() / item.readDataUrl()     always available for file items
-  }
-});
+Test with a short, non-private message. This listener displays the type and text length. Call `off()` to unsubscribe.
 
-// Or pull on demand — items received in this document and not yet taken.
-const pending = window.WTAShareInbox.peek();
-const taken = window.WTAShareInbox.take();   // also marks them consumed natively
+```js
+const shareStatus = document.createElement('output')
+document.body.append(shareStatus)
+const off = window.WTAShareInbox.onShare(items => {
+  shareStatus.textContent = items.map(item =>
+    item.type === 'text'
+      ? `text · ${item.text.length}`
+      : `${item.type} · ${item.name} · ${item.size} B`
+  ).join(' / ')
+})
 ```
+
+Use `peek()` to inspect pending items and `take()` to retrieve and acknowledge them. `consume()` also accepts an array of IDs. For files, `mimeType` identifies the format and `inline` tells you whether content arrived with the item. Read files with `item.readBlob()` or `item.readDataUrl()`.
 
 The `wta:share` event carries the same array as `event.detail.items`:
 
 ```js
 window.addEventListener('wta:share', (e) => {
-  console.log(e.detail.items);
+  console.log(e.detail.items.length)
 });
 ```
 
 Items stay in the inbox until the page consumes them or they expire. `take()` marks what it returns as consumed; pages that only listen to the event can acknowledge items explicitly:
 
 ```js
-window.WTAShareInbox.consume(item.id);       // or consume([id1, id2, …])
+window.WTAShareInbox.consume(item.id)
 ```
 
 A consumed item is never re-announced — not to a later document, not on the next app launch. An item nobody consumed still re-fires `wta:share` on each document load, so a reload in the middle of handling cannot lose it. Either way, a `fileUrl` already handed out keeps resolving until the 1-hour expiry.
@@ -66,9 +61,9 @@ Images up to 5 MB are inlined as a base64 `data:` URL. Larger ones still arrive 
 ```js
 window.addEventListener('wta:share', async (e) => {
   for (const item of e.detail.items) {
-    if (item.type === 'text') { /* item.text */ continue; }
+    if (item.type === 'text') continue;
     const dataUrl = item.dataUrl || await item.readDataUrl();
-    // or: const blob = await item.readBlob();  // also window.WTAShareInbox.readBlob(item.id)
+    console.log(item.type, dataUrl.length);
   }
 });
 ```

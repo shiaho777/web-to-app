@@ -24,7 +24,7 @@
 - **高级功能**默认关闭。打开后，[创建应用](/zh/guide/main-screen/create-app)会增加五种服务端项目，[工具箱](/zh/guide/main-screen/more)会增加本地构建环境、运行时管理和端口管理。关闭后，已有的高级项目仍可以编辑，预览和导出需要重新开启此开关。
 - **本地 MCP** 默认关闭。开启后，外部客户端可以使用构建器的基础工具。长按地址或令牌可以复制单项，「复制配置」可复制 `mcp.json`，「更换令牌」可使旧令牌失效。连接方法见 [Agent](/zh/guide/more-features/agent#本地-mcp)。
 
-![在「关于」里打开高级功能](../screenshots/advanced.jpg)
+![在「关于」里打开高级功能](../screenshots/advanced.jpg "mark:10,387,338,79")
 
 ## 说明
 

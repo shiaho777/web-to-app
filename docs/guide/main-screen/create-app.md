@@ -16,5 +16,5 @@ Tap **Create App** on [My Apps](/guide/main-screen/my-apps). Search for a projec
 
 Enable [Toolbox → About → Advanced features](/guide/more-features/about) and reopen **Create App**. This adds [PHP](/guide/app-types/php), [WordPress](/guide/app-types/wordpress), [Node.js](/guide/app-types/nodejs), [Python](/guide/app-types/python), [Go](/guide/app-types/go).
 
-![Turn on Advanced features in About](../screenshots/advanced.jpg)
-![Server projects after enabling Advanced features](../screenshots/servers.jpg)
+![Turn on Advanced features in About](../screenshots/advanced.jpg "mark:10,485,338,82")
+![Server projects after enabling Advanced features](../screenshots/servers.jpg "mark:173,297,168,43")

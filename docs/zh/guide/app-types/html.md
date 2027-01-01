@@ -1,10 +1,14 @@
 # HTML
 
-把本地 HTML 打包进 APK,并从本地文件提供服务 —— 无需远程 URL。
+把网页文件和本地资源打进应用。只要页面用到的内容都在包内，就能断网使用。
 
-## 适用场景
+## 跟着做一次
 
-静态构建和离线 Web 应用,你已经有 HTML/CSS/JS 文件。
+1. 在 **创建应用 → HTML** 选来源。只有一个网页可用「手动选择」。含子目录、图片和脚本时，用「ZIP 导入」或「文件夹导入」保留相对路径。
+2. 核对入口页和文件数，填写应用名称，先保留「自动」加载模式。点右上角 **创建应用**。
+3. 打开项目，并在断网后重开一次。若文字正常但图片消失，检查资源是否使用外部网址，或文件名大小写是否与引用一致。
+
+没有现成文件？用[离线清单](/zh/guide/offline-checklist)跑通导入和构建，再试[版本更新与恢复](/zh/guide/update-app)。
 
 ![选择文件、ZIP 压缩包或文件夹](../screenshots/html.jpg)
 
@@ -26,8 +30,8 @@
 
 ### 来源
 
-- **项目目录**(`projectDir`)—— HTML/CSS/JS 文件夹,或导入时解压的 `.zip`。
-- **文件**(`files`)—— 打包的文件,类型为 HTML/CSS/JS/图片/字体/其他。
+- **项目目录**(`projectDir`)—— HTML/CSS/JS 文件夹，或导入时解压的 `.zip`。
+- **文件**(`files`)—— 打包的文件，类型为 HTML/CSS/JS/图片/字体/其他。
 
 ### 入口
 
@@ -61,10 +65,10 @@
 
 - 生成的应用获得 `allowFileAccess`,使纯文件加载可离线工作。
 - Godot 网页导出会在系统 WebView 里启动。只有 User-Agent 里同时有 Chrome 时才去掉 `Version/4.0`,这样引擎不会被当成 Safari 4。真正的 Safari 版本号会保留。
-- **文件夹访问** —— 在[特别设置](/zh/guide/app-actions/edit-common-config/special-settings)里打开原生桥的文件夹能力。页面选定一个目录后,可以在系统 WebView 上通过 `WtaDirectory` 列出、读取和写入。授权留在这台设备上,导出的应用需要再选一次。GeckoView 没有这组方法。
-- **本地文件**在页面能留在磁盘上时不申请 `INTERNET` 权限。自动模式对普通页面同样如此。必须使用 CDN、ES 模块或 WASM 的页面仍走本地服务并保留该权限,**本地服务**也始终保留。
-- `AUTO` 对普通页面使用文件协议。页面需要真实源时改由本地 HTTP 服务器提供:CDN 地址、ES 模块(`type=module` 或动态 `import(`)、`.mjs`、`.wasm`、Service Worker、Web Manifest,或跨源隔离。已保存的 `FILE` 页面仍走文件协议,除非它需要这个源。只用 `fetch` 或 `localStorage` 不会强制走服务器。`LOCAL_HTTP` 始终走服务器。内置代码编辑器默认软换行,可以关掉,并会高亮 HTML。
+- **文件夹访问**　在[特别设置](/zh/guide/app-actions/edit-common-config/special-settings)里打开原生桥的文件夹能力。页面选定一个目录后，可以在系统 WebView 上通过 `WtaDirectory` 列出、读取和写入。授权留在这台设备上，导出的应用需要再选一次。GeckoView 没有这组方法。
+- **本地文件**在页面能留在磁盘上时不申请 `INTERNET` 权限。自动模式对普通页面同样如此。必须使用 CDN、ES 模块或 WASM 的页面仍走本地服务并保留该权限，**本地服务**也始终保留。
+- `AUTO` 对普通页面使用文件协议。页面需要真实源时改由本地 HTTP 服务器提供:CDN 地址、ES 模块(`type=module` 或动态 `import(`)、`.mjs`、`.wasm`、Service Worker、Web Manifest,或跨源隔离。已保存的 `FILE` 页面仍走文件协议，除非它需要这个源。只用 `fetch` 或 `localStorage` 不会强制走服务器。`LOCAL_HTTP` 始终走服务器。内置代码编辑器默认软换行，可以关掉，并会高亮 HTML。
 - **HTML vs 前端 vs 离线包:**
-  - **HTML** —— 你已经有静态文件。
-  - [前端](/zh/guide/app-types/frontend) —— 你有一个框架项目,打包其构建输出。
-  - [离线包](/zh/guide/app-types/offline-pack) —— 你从一个远程 URL 开始,把它抓取下来。
+  - **HTML**　你已经有静态文件。
+  - [前端](/zh/guide/app-types/frontend)　你有一个框架项目，打包其构建输出。
+  - [离线包](/zh/guide/app-types/offline-pack)　你从一个远程 URL 开始，把它抓取下来。

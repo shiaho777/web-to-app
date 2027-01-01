@@ -13,7 +13,7 @@
 - [网页字体大小与页面缩放](/zh/guide/app-actions/edit-common-config/advanced-settings)分别调整文字和整页的大小。
 
 ![隐藏状态栏和导航栏的全屏模式](../../../../.github/assets/screenshots/zh/07-editor-fullscreen.jpg)
-![预览工具栏并选择按钮](../screenshots/toolbar.jpg)
+![预览工具栏并选择按钮](../screenshots/toolbar.jpg "mark:14,277,332,134")
 
 ## 系统控件强调色 {#control-accent}
 

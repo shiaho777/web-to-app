@@ -16,8 +16,12 @@
 
 本指南的截图来自 Android 17 模拟器上的 WebToApp 3.2.1。要使用图中的配色，请在功能导览或[工具箱 → 外观](/zh/guide/main-screen/dark-light)中选择**浅色**，将主题色设为**米白**。
 
-![首次启动时确认语言](screenshots/language.jpg)
-![在功能引导中选择主题](screenshots/tour.jpg)
+![首次启动时确认语言](screenshots/language.jpg "mark:12,722,336,50")
+![在功能引导中选择主题](screenshots/tour.jpg "mark:128,315,105,61|108,448,67,69")
+
+![通知可以稍后再设置](screenshots/pack-home.jpg "mark:122,491,83,41")
+
+通知权限用于显示构建或下载进度。要先试做网页，可以点 **稍后再说**。点任意带框的截图可以放大，放大后可隐藏标注。
 
 ## 2. 保存网页项目
 
@@ -25,17 +29,19 @@
 2. 在「应用名称」填入 `示例网站`，在「网站地址」填入 `https://example.com`。图标可以自己选，也可以保留默认值。
 3. 点**保存**，回到「我的应用」就能看到新项目。
 
-如果你手里有本地文件，可以先查看[应用类型](/zh/guide/app-types/)，选择 HTML、前端等适合的入口。
+![在网址分组选网页，本地 ZIP 选下方的 HTML](screenshots/pack-choose.jpg "mark:18,385,321,49")
 
-![填写应用名称和完整网址](../../../.github/assets/screenshots/zh/23-web-form.jpg)
-![保存后的「示例网站」项目](screenshots/saved.jpg)
+看到「创建应用」后先看分组。这个例子选择最上面的「网页」。如果想跟着本地文件练习，可改做[离线清单](/zh/guide/offline-checklist)。
+
+![填写应用名称和完整网址](../../../.github/assets/screenshots/zh/23-web-form.jpg "mark:71,154,263,58|23,214,311,55|241,723,102,42")
+![点卡片预览，点右侧菜单编辑或构建](screenshots/saved.jpg "mark:299,162,49,43")
 
 ## 3. 预览和调整
 
 点「示例网站」卡片。使用上面的网址时，页面会说明该域名用于文档示例。换成自己的网站后，试试登录、打开链接和返回上一页。要调整设置，回到「我的应用」，点卡片上的 **⋯ → 编辑**。可以试着在[编辑器](/zh/guide/app-actions/edit-common-config/)中搜索「网页字体大小」，修改后保存，再次预览。
 
 ![构建前在 WebToApp 中预览](screenshots/preview.jpg)
-![在编辑器中搜索「网页字体大小」](screenshots/editor-search.jpg)
+![在编辑器中搜索「网页字体大小」](screenshots/editor-search.jpg "mark:10,103,340,60")
 
 ## 4. 构建并安装
 
@@ -44,18 +50,23 @@
 3. 点**安装**。如果系统要求授权，允许 WebToApp 安装应用，返回后再点一次**安装**。在系统弹窗中核对应用名称，确认安装。
 4. 从桌面打开刚安装的应用，再次检查预览时打开的页面和链接。
 
+![保留独立 APK，点底部构建](../../../.github/assets/screenshots/zh/17-build.jpg "mark:11,102,115,39|96,728,251,42")
+![看到构建成功后点安装](../../../.github/assets/screenshots/zh/18-success.jpg "mark:96,728,251,42")
+
+**怎么判断安装成功？** 返回安卓桌面，从应用列表找「示例网站」。如果只在 WebToApp 里看得到卡片，请回到构建页检查是否已完成系统安装确认。
+
 独立应用可以脱离 WebToApp 运行。这个例子仍需要联网访问网站。要保存页面供离线阅读，请用[离线包](/zh/guide/app-types/offline-pack)。修改项目后，需要重新构建并安装 APK。要找之前生成的安装包，请打开「我的应用」顶栏的 **工具箱 → [文件管理](/zh/guide/more-features/file-manager)**。
 
 如果只在装有 WebToApp 的设备上自用，也可以构建[轻入口 APK](/zh/guide/app-actions/build-apk#轻入口-apk)。点图标即可在 WebToApp 中打开已保存的项目。修改项目设置后，重新打开即可生效。
 
-![在 Android 中确认安装](../../../.github/assets/screenshots/zh/19-install.jpg)
+![在 Android 中确认安装](../../../.github/assets/screenshots/zh/19-install.jpg "mark:279,448,64,46")
 ![独立安装的「示例网站」](../../../.github/assets/screenshots/zh/20-running.jpg)
 
 ## 在电脑上运行同一个项目
 
 返回 **构建应用 → 桌面应用**，选目标系统并导出。将整个归档传到电脑上，按[桌面导出指南](/zh/guide/app-actions/export-desktop)解压运行。
 
-![选择桌面系统和浏览器内核](../../../.github/assets/screenshots/zh/21-desktop.jpg)
+![选择桌面系统和浏览器内核](../../../.github/assets/screenshots/zh/21-desktop.jpg "mark:232,102,117,39|11,217,336,63")
 
 ## 接下来可以做什么
 

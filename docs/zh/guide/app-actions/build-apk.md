@@ -2,8 +2,26 @@
 
 在项目卡片上点 **⋯ → 构建应用**，选择**独立 APK** 或**轻入口 APK**。支持的项目也可切换到[桌面应用](/zh/guide/app-actions/export-desktop)。只提供 APK 的项目仍显示「构建 APK」。
 
-![OpenAI 项目卡片的操作菜单](../../../../.github/assets/screenshots/zh/03-app-actions.jpg)
-![选择独立 APK 并检查应用功能](../../../../.github/assets/screenshots/zh/17-build.jpg)
+## 应该给对方哪个文件？
+
+![保存项目后，轻入口读取原项目，独立 APK 和桌面应用保留导出时的副本](../diagrams/outputs.svg)
+
+| 使用场景 | 操作 | 收件人需要什么 |
+| --- | --- | --- |
+| 发给别人直接安装 | **独立 APK → 构建 → 分享** | Android 设备和 APK。在线站点仍需网络 |
+| 自己频繁调整设置 | **轻入口 APK** | 同一渠道的 WebToApp 和原项目 |
+| 上传应用商店 | [导出 AAB](/zh/guide/more-features/google-play) | 把 AAB 交给 Play Console，手机试装用 APK |
+| 让对方在电脑上用 | [桌面应用](/zh/guide/app-actions/export-desktop) | 与系统和处理器匹配的完整归档 |
+| 换机后继续编辑 | [备份项目和签名密钥](/zh/guide/more-features/data-backup) | 在新设备导入备份，单个 APK 无法代替项目 |
+
+## 第一次构建
+
+1. 打开下图的项目菜单，点 **构建应用**。确认页头显示目标项目，再保留 **独立 APK**。
+2. 点摘要里的检查结果。本例没有设置图标，可继续构建。遇到阻止构建的提示，请按列出的问题逐项修改。
+3. 点 **构建**，成功后点 **安装** 并确认。需要把这一次生成的文件留存，点 **另存为**。
+
+![OpenAI 项目卡片的操作菜单](../../../../.github/assets/screenshots/zh/03-app-actions.jpg "mark:181,496,168,45")
+![选择独立 APK 并检查应用功能](../../../../.github/assets/screenshots/zh/17-build.jpg "mark:12,100,113,42|96,727,251,44")
 
 ## 轻入口 APK
 
@@ -27,26 +45,33 @@
 
 构建前先核对实际生效的设置，解决检查中列出的阻塞问题。构建时可以查看当前阶段。成功后可保存或分享 APK，也可以查看各部分占用的空间。失败时，在构建历史中搜索该次记录，打开原始错误报告。
 
-## 构建对话框
+![未设置图标只是一项提醒](../screenshots/pack-preflight.jpg "mark:14,711,333,63")
+![点右上角历史按钮，按版本号查找 APK](../screenshots/pack-builds.jpg "mark:13,571,334,52")
 
-- **浏览器引擎** —— 在包含 GeckoView 的构建器版本中，网页、多站点、HTML 和前端项目都可以选择系统 WebView 或 GeckoView。首次使用 GeckoView 时会下载运行时。F-Droid 版构建网页类 APK 时使用系统 WebView。
-- **APK 运行引擎** —— 导入文件包含匹配的 Android 项目包时，前端项目还可以选择 [Godot 原生](/zh/developer/recipes#导出-godot-原生-android-apk)。
-- **资源加密** —— 对打包的配置/HTML/媒体/BGM 使用 PBKDF2 + AES-256-GCM,可选自定义密码。启用它会激活运行时加固(反调试、反 Frida、DEX 篡改),并总是强制全量重建。加密的 HTML 站点以密文留在 APK 里,每次请求在内存中解密,不保留明文站点目录。
-- **隔离** —— 按应用隔离存储、WebRTC、Canvas、Audio、WebGL、字体、头部和 IP。生成的指纹以手机身份出现(Android Chrome、Edge、Firefox、三星浏览器或 iPhone Safari),请求的 User-Agent 与客户端提示一致。已保存的桌面指纹会在下次启动时换掉。自定义 User-Agent、桌面模式和桌面内核风味保持你的设置。
-- **后台运行** —— 让应用的服务在后台保持存活。
+要给已安装的应用发更新，先核对原包名和签名，再提高版本码。可以按[更新清单示例](/zh/guide/update-app)练习。
+
+## 调整构建选项
+
+![在构建选项中选择内核，检查电视兼容性](../screenshots/pack-options.jpg "mark:89,268,75,37|21,367,319,72")
+
+- **浏览器引擎**　在包含 GeckoView 的构建器版本中，网页、多站点、HTML 和前端项目都可以选择系统 WebView 或 GeckoView。首次使用 GeckoView 时会下载运行时。F-Droid 版构建网页类 APK 时使用系统 WebView。
+- **APK 运行引擎**　导入文件包含匹配的 Android 项目包时，前端项目还可以选择 [Godot 原生](/zh/developer/recipes#导出-godot-原生-android-apk)。
+- **资源加密**　对打包的配置/HTML/媒体/BGM 使用 PBKDF2 + AES-256-GCM,可选自定义密码。启用它会激活运行时加固(反调试、反 Frida、DEX 篡改),并总是强制全量重建。加密的 HTML 站点以密文留在 APK 里，每次请求在内存中解密，不保留明文站点目录。
+- **隔离**　按应用隔离存储、WebRTC、Canvas、Audio、WebGL、字体、头部和 IP。生成的指纹以手机身份出现(Android Chrome、Edge、Firefox、三星浏览器或 iPhone Safari),请求的 User-Agent 与客户端提示一致。已保存的桌面指纹会在下次启动时换掉。自定义 User-Agent、桌面模式和桌面内核风味保持你的设置。
+- **后台运行**　让应用的服务在后台保持存活。
 - **智能通知**。与编辑器共用设置，按需启用网页通知、提醒和后台接收。详见[智能通知](/zh/guide/app-actions/edit-common-config/special-settings#智能通知)。
 - 在 **应用功能** 下开启[文件提供器](/zh/guide/app-actions/edit-common-config/apk-export#文件提供器)，即可授权 MT 管理器等文件管理器访问选定的应用目录，无需 ROOT。可选只读或读写，也可撤销授权。
-- **强制全量重建** —— 跳过增量缓存。
-- **版本号** —— 当包名已安装且 versionCode 更高时,自动提升到可安装的版本号。在编辑器 APK 导出配置中关闭**自动提升版本号**可固定所填版本。
+- **强制全量重建**　跳过增量缓存。
+- **版本号**　当包名已安装且 versionCode 更高时，自动提升到可安装的版本号。在编辑器 APK 导出配置中关闭**自动提升版本号**可固定所填版本。
 
-**预检** 会先运行,报告阻塞性错误。构建成功后,摘要里可以[导出源码](/zh/guide/app-actions/export-apk),也可以跳到 [AAB 导出](/zh/guide/more-features/google-play)。
+**预检** 会先运行，报告阻塞性错误。构建成功后，摘要里可以[导出源码](/zh/guide/app-actions/export-apk),也可以跳到 [AAB 导出](/zh/guide/more-features/google-play)。
 
-这个包已经安装时,**启动** 会出现在 AAB 和主构建/安装按钮之间,页头卡片也会打开同一个包。从系统安装器返回后,这个操作会重新出现。没有桌面图标的包会弹出提示,而不是没有任何反应。
+这个包已经安装时，**启动** 会出现在 AAB 和主构建/安装按钮之间，页头卡片也会打开同一个包。从系统安装器返回后，这个操作会重新出现。没有桌面图标的包会弹出提示，而不是没有任何反应。
 
-![构建成功后点「安装」](../../../../.github/assets/screenshots/zh/18-success.jpg)
-![在 Android 中确认安装](../../../../.github/assets/screenshots/zh/19-install.jpg)
+![构建成功后点「安装」](../../../../.github/assets/screenshots/zh/18-success.jpg "mark:96,727,251,44")
+![在 Android 中确认安装](../../../../.github/assets/screenshots/zh/19-install.jpg "mark:279,448,64,46")
 
-## 发生什么
+## 用电视遥控器操作
 
 启用**兼容 Android TV** 后，同一个 APK 会增加电视启动入口和横幅。手机和平板沿用普通启动入口、浏览器引擎、屏幕方向和触控设置。在 Android TV 上，网页使用系统 WebView 和 JavaScript 横屏全屏显示。用遥控器方向键移动光标，按确认键点击。光标随 APK 一起打包。
 
@@ -70,16 +95,16 @@ Node.js、PHP、Python 和 Go 服务可从环境变量 `WTA_DATA_DIR` 读取应�
 
 | 模式 | 适用时机 |
 | --- | --- |
-| `FULL` | 模板或身份变化;加密构建恒用 |
+| `FULL` | 模板或身份变化，或启用加密 |
 | `CONTENT_OVERLAY` | 仅应用内容变化 |
 | `REUSE_UNSIGNED` | 对先前构建的未签名 APK 重新签名 |
 
-缓存键是内容哈希,绝不用时间戳。切勿把已签名/已改名的 APK 当作模板喂回。
+构建器按文件内容判断缓存能否复用。请保留原始模板，避免把已签名或改名的 APK 用作模板。
 
 ## 签名
 
-- **密钥库** —— 创建/导入/管理密钥(PKCS12/PFX/JKS/BKS)。
-- **方案** —— V1/V2/V3 独立控制,旧证书自动回退,可自定义 V1 签名者文件名。
+- **密钥库**　创建/导入/管理密钥(PKCS12/PFX/JKS/BKS)。
+- **方案**　V1/V2/V3 独立控制，旧证书自动回退，可自定义 V1 签名者文件名。
 
 产物落在[文件管理](/zh/guide/more-features/file-manager)中。
 

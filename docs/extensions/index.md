@@ -14,7 +14,17 @@ HCJ (HTML+CSS+JS) is the native format — think of it as a userscript upgraded 
 Install and enable plugins in [Manage Plugins](/guide/more-features/extension-modules). In the [project’s plugin settings](/guide/app-actions/edit-common-config/extension-modules), tap **Add plugins** to limit the selection. Leave the list empty to use all globally enabled plugins.
 
 ![Find installed and built-in plugins](../../.github/assets/screenshots/15-plugins.jpg)
-![Choose which plugins run in this project](../guide/screenshots/plugins.jpg)
+![Choose which plugins run in this project](../guide/screenshots/plugins.jpg "mark:224,245,118,42")
+
+## Check a plugin on one page
+
+![Check installation, project selection, URL rules and the installed build](../guide/diagrams/plugin.svg)
+
+Use embedded mode on [Example Site](/guide/getting-started). In your own [style plugin](/extensions/css-module), try `hcj.addStyle("h1 { outline: 3px solid #126b56 }")`. Limit matching to `https://example.com/*`.
+
+1. Select just this plugin in the project, save and reload the home page. Look for a green outline around the heading.
+2. If it is missing, check the final host and path after redirects. In Multi-Site, check the active site too. Use an existing selector if the page lacks an `h1`.
+3. Switch plugins off in the project and reload. The outline should disappear. An empty selection uses global defaults. Enable the plugin again and rebuild before sharing a standalone APK.
 
 ## How injection works
 

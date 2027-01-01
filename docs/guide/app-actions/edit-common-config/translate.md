@@ -4,7 +4,11 @@ Translates the *content* of pages in the generated app into a target language.
 
 **Where:** the **Translate** card in the [Edit Common Config](/guide/app-actions/edit-common-config/) editor.
 
-![Set the target language and when to translate](../../screenshots/translate.jpg)
+![Set the target language and when to translate](../../screenshots/translate.jpg "mark:14,350,171,50")
+
+## Try it and check the result
+
+On Example Site, turn on **Auto Translate**, choose a language other than English and enable **Translate on load**. Save and open the project online. Compare the first paragraph with the original. Use a public page because the translation service receives its text.
 
 ## Options
 

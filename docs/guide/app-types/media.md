@@ -4,6 +4,10 @@ Open **Create App → Media Gallery**. With one file and no folders, choose [Sin
 
 ![One image in Single file mode](../screenshots/media.jpg)
 
+## Make a single-video player
+
+Add one local video, leave the folder list empty and choose Single file. Save, start playback, seek and rotate the device. If you see an album, check for a second media item or a folder.
+
 ## When to use
 
 Single-image viewers, course media, or looping signage-style video.

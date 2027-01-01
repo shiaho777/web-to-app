@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
+import GuideMarks from './GuideMarks.vue'
 import { useData } from 'vitepress'
 
-defineProps<{ caption: string }>()
+defineProps<{ caption: string, areas?: number[][] }>()
+const annotated = ref(true)
 const { lang } = useData()
 const zh = computed(() => lang.value.startsWith('zh'))
 const dialog = ref<HTMLDialogElement>()
@@ -11,6 +13,7 @@ const source = ref('')
 async function enlarge(event: MouseEvent) {
   const image = (event.currentTarget as HTMLElement).querySelector('img')
   if (!image) return
+  annotated.value = true
   source.value = image.currentSrc || image.src
   await nextTick()
   dialog.value?.showModal()
@@ -19,14 +22,24 @@ async function enlarge(event: MouseEvent) {
 
 <template>
   <button class="guide-shot" type="button" aria-haspopup="dialog" :aria-label="(zh ? '放大查看 ' : 'Enlarge ') + caption" @click="enlarge">
-    <slot />
+    <span class="shot-frame">
+      <slot />
+      <GuideMarks v-if="areas" :areas="areas" />
+    </span>
     <span>{{ caption }}</span>
   </button>
   <Teleport v-if="source" to="body">
     <dialog ref="dialog" class="guide-viewer" :aria-label="caption" @click.self="dialog?.close()" @close="source = ''">
-      <img :src="source" :alt="caption" width="1080" height="2400">
+      <span class="shot-frame">
+        <img :src="source" :alt="caption" width="1080" height="2400">
+        <GuideMarks v-if="areas && annotated" :areas="areas" />
+      </span>
+      <p>{{ caption }}</p>
       <div>
         <a :href="source" target="_blank" rel="noopener">{{ zh ? '查看原图' : 'Full size' }} ↗</a>
+        <button v-if="areas" type="button" @click="annotated = !annotated">
+          {{ zh ? (annotated ? '隐藏标注' : '显示标注') : (annotated ? 'Hide marks' : 'Show marks') }}
+        </button>
         <button type="button" autofocus @click="dialog?.close()">{{ zh ? '关闭' : 'Close' }}</button>
       </div>
     </dialog>
@@ -34,6 +47,12 @@ async function enlarge(event: MouseEvent) {
 </template>
 
 <style>
+.vp-doc .guide-diagram {
+  width: min(100%, 480px);
+  height: auto;
+  margin: 24px auto;
+}
+
 .vp-doc p:has(> .guide-shot) {
   display: flex;
   align-items: flex-start;
@@ -53,10 +72,18 @@ async function enlarge(event: MouseEvent) {
   overflow-wrap: anywhere;
 }
 
+.shot-frame {
+  position: relative;
+  display: block;
+}
+
+.guide-shot .shot-frame {
+  margin-bottom: 10px;
+}
+
 .guide-shot img {
   width: 100%;
   height: auto;
-  margin-bottom: 10px;
   border-radius: 6% / 2.7%;
 }
 
@@ -77,6 +104,7 @@ html:has(.guide-viewer[open]) {
 
 .guide-viewer {
   width: min(94vw, 480px);
+  overscroll-behavior: contain;
   max-height: 96dvh;
   margin: auto;
   padding: 0;
@@ -93,29 +121,43 @@ html:has(.guide-viewer[open]) {
 .guide-viewer img {
   width: 100%;
   height: auto;
-  max-height: calc(96dvh - 56px);
-  object-fit: contain;
+}
+
+.guide-viewer .shot-frame {
+  width: min(100%, max(220px, calc((96dvh - 110px) * .45)));
+  margin: auto;
+}
+
+.guide-viewer p {
+  margin: 8px 14px 0;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
 }
 
 .guide-viewer div {
   display: flex;
+  position: sticky;
+  bottom: 0;
+  background: var(--vp-c-bg);
+  flex-wrap: wrap;
   justify-content: space-between;
   padding: 4px 12px;
 }
 
 .guide-viewer :is(a, button) {
-  padding: 0 12px;
+  padding: 0 6px;
   line-height: 44px;
   font-size: 15px;
   color: var(--vp-c-brand-1);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .guide-shot img {
+  .guide-shot .shot-frame {
     transition: transform .18s ease;
   }
 
-  .guide-shot:is(:hover, :focus-visible) img {
+  .guide-shot:is(:hover, :focus-visible) .shot-frame {
     transform: translateY(-3px);
   }
 }

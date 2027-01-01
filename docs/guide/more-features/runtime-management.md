@@ -4,6 +4,10 @@ Downloads and manages the runtime binaries used by server-runtime apps. Open it 
 
 ![Select runtime components to install](../screenshots/runtimes.jpg)
 
+## First steps
+
+Choose the component for your project, such as PHP for WordPress. Check version and architecture, finish the download online and preview again. If a module is still missing, check [project dependencies and startup logs](/guide/config/runtimes). Installing the runtime and installing packages are separate steps.
+
 ## Runtimes managed
 
 - **PHP runtime**

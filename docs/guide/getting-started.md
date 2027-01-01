@@ -16,8 +16,12 @@ Confirm your language and choose a theme. Tap **Skip** to go to **My Apps** or c
 
 This guide shows WebToApp 3.2.1 on an Android 17 emulator. To match the screenshots, select **Light** and **Ivory** during the tour or in [Toolbox → Appearance](/guide/main-screen/dark-light).
 
-![Confirm your language on first launch](screenshots/language.jpg)
-![Choose a theme during the feature tour](screenshots/tour.jpg)
+![Confirm your language on first launch](screenshots/language.jpg "mark:12,722,336,50")
+![Choose a theme during the feature tour](screenshots/tour.jpg "mark:128,315,105,61|108,448,67,69")
+
+![You can decide about notifications later](screenshots/pack-home.jpg "mark:99,519,71,43")
+
+Notifications can show build or download progress. Tap **Later** to try the tutorial first. Tap a marked screenshot to enlarge it or hide the marks.
 
 ## 2. Save a web project
 
@@ -25,17 +29,19 @@ This guide shows WebToApp 3.2.1 on an Android 17 emulator. To match the screensh
 2. Enter `Example Site` for **App Name** and `https://example.com` for **Website URL**. You can choose an icon or keep the default.
 3. Tap **Save**. Your project appears on **My Apps**.
 
-Already have local files? The [app type guide](/guide/app-types/) covers HTML, frontend projects and other inputs.
+![Use Web under From a URL for this exercise](screenshots/pack-choose.jpg "mark:18,373,321,49")
 
-![Enter a name and the full website URL](../../.github/assets/screenshots/23-web-form.jpg)
-![The saved Example Site project](screenshots/saved.jpg)
+For this example choose **Web** in the first group. If you have a local ZIP, try the [offline checklist](/guide/offline-checklist) instead.
+
+![Enter a name and the full website URL](../../.github/assets/screenshots/23-web-form.jpg "mark:71,154,263,58|23,214,311,55|241,723,102,42")
+![Tap the card to preview or the menu to edit and build](screenshots/saved.jpg "mark:299,162,49,43")
 
 ## 3. Preview and adjust
 
 Tap the **Example Site** card. The page explains that the domain is for documentation examples. When you use your own site, try signing in, opening a link and going back. To change a setting, return to **My Apps** and tap **⋯ → Edit** on the card. Try searching for **Webpage Text Size** in the [editor](/guide/app-actions/edit-common-config/). Save your changes and preview again.
 
 ![Preview the example before building](screenshots/preview.jpg)
-![Find Webpage Text Size in the editor](screenshots/editor-search.jpg)
+![Find Webpage Text Size in the editor](screenshots/editor-search.jpg "mark:10,103,340,74")
 
 ## 4. Build and install
 
@@ -44,18 +50,23 @@ Tap the **Example Site** card. The page explains that the domain is for document
 3. Tap **Install**. If Android asks, allow WebToApp to install apps from this source, return and tap **Install** again. Confirm the app name in the system prompt.
 4. Open the installed app from the launcher. Check the same page and links you tried in preview.
 
+![Leave Standalone APK selected and tap Build](../../.github/assets/screenshots/17-build.jpg "mark:11,102,115,39|96,728,251,42")
+![Tap Install once the build succeeds](../../.github/assets/screenshots/18-success.jpg "mark:96,728,251,42")
+
+**How can I tell it installed?** Look for Example Site in the Android app drawer. If you only see the card in WebToApp, return to the build screen and check that you confirmed the Android installation prompt.
+
 The standalone app runs without WebToApp. This example still needs a connection to reach the site. To save pages for offline reading, use [Offline Pack](/guide/app-types/offline-pack). After editing the project, rebuild and reinstall the APK. You can find previous builds under **My Apps → Toolbox → [File Manager](/guide/more-features/file-manager)**.
 
 If you use the project on a device with WebToApp installed, you can also build a [Launcher APK](/guide/app-actions/build-apk#launcher-apk). Its icon opens the saved project in WebToApp. Reopen it to pick up changes to project settings.
 
-![Confirm installation in Android](../../.github/assets/screenshots/19-install.jpg)
+![Confirm installation in Android](../../.github/assets/screenshots/19-install.jpg "mark:291,442,59,50")
 ![Example Site running as an installed app](../../.github/assets/screenshots/20-running.jpg)
 
 ## Run the same project on a computer
 
 Return to **Build app → Desktop**, select the target and export. Transfer the whole archive and follow the [desktop guide](/guide/app-actions/export-desktop) to extract and run it.
 
-![Choose Windows, macOS or Linux and a browser engine](../../.github/assets/screenshots/21-desktop.jpg)
+![Choose Windows, macOS or Linux and a browser engine](../../.github/assets/screenshots/21-desktop.jpg "mark:232,102,117,39|11,217,336,63")
 
 ## Next steps
 

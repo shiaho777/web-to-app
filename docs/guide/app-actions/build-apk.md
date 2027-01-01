@@ -2,8 +2,26 @@
 
 On the project card, choose **⋯ → Build app**, then **Standalone APK** or **Launcher APK**. Eligible projects also offer [Desktop](/guide/app-actions/export-desktop). Projects limited to APKs still show **Build APK**.
 
-![Project actions on the OpenAI card](../../../.github/assets/screenshots/03-app-actions.jpg)
-![Choose Standalone APK and review app features](../../../.github/assets/screenshots/17-build.jpg)
+## Which file should I send?
+
+![Launchers read the saved project. Standalone APKs and desktop apps use an exported copy.](../diagrams/outputs.svg)
+
+| Goal | Choose | What the recipient needs |
+| --- | --- | --- |
+| Install directly | **Standalone APK → Build → Share** | Android and the APK. Online sites still need a connection. |
+| Change settings often | **Launcher APK** | The same edition of WebToApp and the original project |
+| Submit to Google Play | [Export AAB](/guide/more-features/google-play) | Send the AAB to Play Console. Use an APK for a direct test. |
+| Run on a computer | [Desktop](/guide/app-actions/export-desktop) | Complete archive for the target OS and processor |
+| Keep editing on a new phone | [Back up the project and keys](/guide/more-features/data-backup) | Restore the backup on the new device. An APK alone cannot restore the project. |
+
+## First build
+
+1. Open the project menu shown below and tap **Build app**. Check the name in the header and keep **Standalone APK**.
+2. Open the checks in the summary. The missing icon in this example is an advisory. Fix any blocking issues listed for your project.
+3. Tap **Build**, then **Install** and confirm. To keep this exact build, use **Save as**.
+
+![Project actions on the OpenAI card](../../../.github/assets/screenshots/03-app-actions.jpg "mark:181,496,168,45")
+![Choose Standalone APK and review app features](../../../.github/assets/screenshots/17-build.jpg "mark:12,100,113,42|96,727,251,44")
 
 ## Launcher APK
 
@@ -27,7 +45,14 @@ Each successful build has its own APK and metadata file in build history. Rebuil
 
 Check the effective settings and resolve any blocking issues before building. Follow the current stage during the build. On success, save or share the APK or inspect its size breakdown. If a build fails, search the build history for that attempt to open the original error report.
 
-## The build dialog
+![A missing icon is an advisory](../screenshots/pack-preflight.jpg "mark:14,698,333,76")
+![Open history at the top right and search by version](../screenshots/pack-builds.jpg "mark:13,571,334,52")
+
+For an update, verify the original package and key, then increase the version code. Try the [checklist update](/guide/update-app).
+
+## Build options
+
+![Select a browser engine in Build options](../screenshots/pack-options.jpg "mark:109,268,96,37|21,367,319,72")
 
 - **Browser engine** — Web, Multi-Site, HTML, and Frontend projects can use System WebView or GeckoView on builder editions that include GeckoView. GeckoView downloads on first use. The F-Droid edition uses System WebView for browser-based APKs.
 - **APK Runtime** — Frontend projects can also use [Native Godot](/developer/recipes#export-a-native-godot-android-apk) when the imported files include the matching Android project pack.
@@ -43,10 +68,10 @@ A **preflight check** runs first and reports blocking errors. After a successful
 
 When this package is already installed, **Launch** sits between AAB and the main build/install button, and the header card opens the same package. The action appears again when you return from the system installer. A package with no launcher icon shows a toast instead of doing nothing.
 
-![Build succeeded. Tap Install to continue.](../../../.github/assets/screenshots/18-success.jpg)
-![Confirm installation in Android](../../../.github/assets/screenshots/19-install.jpg)
+![Build succeeded. Tap Install to continue.](../../../.github/assets/screenshots/18-success.jpg "mark:96,727,251,44")
+![Confirm installation in Android](../../../.github/assets/screenshots/19-install.jpg "mark:291,442,59,50")
 
-## What happens
+## Use a TV remote
 
 **Android TV compatibility** adds a TV launcher entry and banner to the same APK. Phones and tablets keep the regular launcher, browser engine, orientation and touch settings. On Android TV, web pages open fullscreen in landscape using System WebView and JavaScript. Use the D-pad to move the cursor and press Center to click. The cursor is bundled with the APK.
 

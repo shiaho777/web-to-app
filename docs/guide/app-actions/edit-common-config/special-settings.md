@@ -6,6 +6,10 @@ Compatibility polyfills, bridges, and other specialized toggles. This card colle
 
 ![Find browsing, playback, bridge and sharing controls](../../screenshots/special.jpg)
 
+## First steps
+
+Choose one scenario. For messages, test the open page first and then delivery after leaving it. Test autofill with the selected engine. For device access, review trusted origins, enable only the needed capability and repeat the test in the installed build.
+
 ## System autofill
 
 Turn on **System autofill** under **Browsing** to let the Android autofill service offer sign-in suggestions in the system WebView on Android 8 and later. The setting defaults to off for each app. Previews and home screen shortcuts use the saved setting. Rebuild an exported APK to apply a change.

@@ -2,6 +2,19 @@
 
 WebToApp runs real server runtimes on-device and packages them into an installable APK. Depending on the runtime that means fork+exec of native binaries from app storage (like Termux), a JNI-embedded engine (Node.js), or a direct build-and-load driver (Go on locked-down hosts). The WebView in the generated app points at a local port served by the runtime.
 
+## Find the first failing step
+
+![Read files, start the runtime, check the port and load the page](../diagrams/runtime.svg)
+
+Enable **Toolbox → About → Advanced features**. If a remote server already provides the app, open its URL in [Web](/guide/app-types/web). To run locally, choose [Node.js](/guide/app-types/nodejs), [Python](/guide/app-types/python), [PHP](/guide/app-types/php), [WordPress](/guide/app-types/wordpress) or [Go](/guide/app-types/go).
+
+| Symptom | First check |
+| --- | --- |
+| No runtime available | Open [Runtime Management](/guide/more-features/runtime-management) and get the required component while online. |
+| Missing module | Check the selected directory and dependency file. Record the first missing package. |
+| Connection refused | Compare the startup log with the assigned port in [Port Manager](/guide/more-features/port-manager). |
+| Home works but assets or APIs return 404 | Compare paths with the static folder and route prefix. Check packaged files. |
+
 ## Supported runtimes
 
 | Runtime | Version | Notes |
@@ -35,7 +48,7 @@ When you export a runtime app, the required native libraries are embedded into t
 :::
 
 ::: info Host-side preview vs generated apps
-Host preview of Node.js apps goes through the same JNI launcher and works at any `targetSdk`. Go builds and previews in the host through a direct driver even where fork+exec is blocked. Other exec-based runtimes (PHP / Python / WordPress) can only be previewed when the host build permits exec from app storage — on the host (`targetSdk` ≥ 29), SELinux W^X blocks it and those previews degrade with an explicit message. Generated APKs for those types always ship `targetSdk` 28 and are never affected.
+Node.js preview uses JNI. Go supports direct builds and previews in the host. When the device blocks execution from app storage, PHP and WordPress check for a static execution bridge and Python checks for a musl bridge. If no supported launch path is available, preview reports the limitation. Record the error and check the exported server APK separately. Server APKs use `targetSdk` 28.
 
 ---
 

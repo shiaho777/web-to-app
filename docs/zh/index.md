@@ -49,11 +49,11 @@ features:
 
 2. **预览网页**
 
-   点项目卡片，检查首页和链接。需要修改时，返回首页，点卡片上的 **⋮ → 编辑**。
+   点项目卡片，检查首页和链接。需要修改时，返回首页，点卡片上的 **⋯ → 编辑**。
 
 3. **安装独立应用**
 
-   点卡片上的 **⋮ → [构建 APK](/zh/guide/app-actions/build-apk)**，保留独立 APK。点 **构建**，完成后点 **安装**。
+   点卡片上的 **⋯ → [构建应用](/zh/guide/app-actions/build-apk)**，保留独立 APK。点 **构建**，完成后点 **安装**。
 
 </div>
 
@@ -73,7 +73,7 @@ features:
 
 [**HTML 与离线包**](/zh/guide/app-types/html)
 
-导入自己的网页文件。只有网址时，用[离线包](/zh/guide/app-types/offline-pack)抓取页面并检查缺失资源。
+跟做[离线清单](/zh/guide/offline-checklist)，再[更新已安装的应用](/zh/guide/update-app)。只有网址时选[离线包](/zh/guide/app-types/offline-pack)。
 
 </div>
 

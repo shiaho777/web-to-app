@@ -6,6 +6,17 @@ outline: [2, 3]
 
 第一次使用可以先看[快速开始](/zh/guide/getting-started)。已经遇到问题？可以直接查看[故障排除](#故障排除)或[数据与帮助](#数据与帮助)。
 
+## 先按现象定位
+
+| 看到什么 | 先试这一步 |
+| --- | --- |
+| 网址能打开，断网后白屏 | 在线项目仍访问原站。试用[离线包](/zh/guide/app-types/offline-pack)或下载[离线清单](/zh/guide/offline-checklist)对照 |
+| 导入后只有文字，样式丢了 | 检查 `index.html` 同级的样式文件及相对路径，见[前端目录示例](/zh/guide/app-types/frontend) |
+| 预览已更新，桌面还是旧内容 | 核对[新包的版本码和安装步骤](/zh/guide/update-app) |
+| 只有「编辑」，找不到核心配置 | 网页项目共用一个编辑器，见[配置入口](/zh/guide/config/) |
+| 只能生成 APK，没有电脑选项 | 核对[受支持的项目、入口和依赖](/zh/guide/app-actions/export-desktop) |
+| 导入备份时可导入数量为零 | 查看[导入预览里的重复项](/zh/guide/more-features/data-backup)，不要先删除原项目 |
+
 ## 基础
 
 ### 能在手机上打包电脑应用吗？
@@ -36,8 +47,8 @@ outline: [2, 3]
 
 默认能看到网页、多站点、离线包、HTML、前端、媒体画廊和桌面小组件。打开[关于 → 高级功能](/zh/guide/more-features/about)后，还能创建 PHP、WordPress、Node.js、Python 和 Go 项目。图片和视频都从「媒体画廊」进入。[按内容选择类型](/zh/guide/app-types/)
 
-![在「关于」里打开高级功能](screenshots/advanced.jpg)
-![开启高级功能后的服务端项目列表](screenshots/servers.jpg)
+![在「关于」里打开高级功能](screenshots/advanced.jpg "mark:10,387,338,79")
+![开启高级功能后的服务端项目列表](screenshots/servers.jpg "mark:184,309,161,44")
 
 ## 创建与编辑
 

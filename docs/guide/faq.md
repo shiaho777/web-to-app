@@ -6,6 +6,17 @@ outline: [2, 3]
 
 For your first app, see [Getting started](/guide/getting-started). For an existing project, jump to [troubleshooting](#troubleshooting) or [backup and help](#data-help).
 
+## Start with the symptom
+
+| What you see | First check |
+| --- | --- |
+| Website works online but goes blank offline | Web still contacts the site. Try [Offline Pack](/guide/app-types/offline-pack) or compare with the [offline checklist](/guide/offline-checklist). |
+| Imported page has text but no styling | Check paths relative to `index.html` against the [sample folder](/guide/app-types/frontend). |
+| Preview changed but the installed app did not | Check the [version code and installation steps](/guide/update-app). |
+| Only Edit appears on the card | Web projects use a [single editor](/guide/config/). |
+| No desktop option | Check [supported projects, entry and dependencies](/guide/app-actions/export-desktop). |
+| Backup shows no new projects | Inspect [duplicates in the preview](/guide/more-features/data-backup). Keep the original projects. |
+
 ## Basics
 
 ### Can I build a desktop app on my phone?
@@ -36,8 +47,8 @@ It depends on the content. [Web](/guide/app-types/web) opens the live site. [Off
 
 The picker shows Web, Multi-Site, Offline Pack, HTML, Frontend, Media Gallery and Home screen widget by default. Enable [About → Advanced features](/guide/more-features/about) for PHP, WordPress, Node.js, Python and Go. Use Media Gallery for both images and videos. [Compare project types](/guide/app-types/)
 
-![Turn on Advanced features in About](screenshots/advanced.jpg)
-![Server projects after enabling Advanced features](screenshots/servers.jpg)
+![Turn on Advanced features in About](screenshots/advanced.jpg "mark:10,485,338,82")
+![Server projects after enabling Advanced features](screenshots/servers.jpg "mark:173,297,168,43")
 
 ## Creating & editing
 

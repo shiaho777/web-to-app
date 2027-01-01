@@ -6,6 +6,10 @@ Packaging and identity settings for the generated APK. This is the export drawer
 
 ![Expand the APK export settings](../../screenshots/apk.jpg)
 
+## First steps
+
+For a first release, compare the package name, version name and code with the build summary. Back up your signing key. For updates, keep the package and key and increase the code. Assign a different package to a copy for side-by-side installs. Try the [update exercise](/guide/update-app).
+
 ## Identity
 
 - **Custom package name** — the APK's application id (validated against a package-name pattern).

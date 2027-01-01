@@ -2,6 +2,10 @@
 
 Open **Create App → Home screen widget**. WebToApp stores and refreshes your cards directly. No extra APK is required. Uninstalling WebToApp or clearing its data removes the local cards.
 
+## Place a calendar
+
+Choose the monthly calendar in the template library. Check today’s date and set the first day of the week. Add it to the home screen and confirm. Long-press the widget to resize it until the last row fits. For a launch icon, use a [shortcut](/guide/app-actions/create-shortcut).
+
 ## Start with a template
 
 Choose a template on your first visit or open **Templates** beside **My cards**. Previews use local dates and device data. All six templates work offline.

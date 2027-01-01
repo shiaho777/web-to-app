@@ -2,7 +2,7 @@
 
 在「我的应用」中找到网页项目，点卡片上的 **⋯ → 编辑**。在「基本」分区填写**网站地址**，例如 `https://example.com`。保存后点项目卡片，确认页面能正常加载。
 
-![选择网站图标，核对名称与网址](../../../../../.github/assets/screenshots/zh/05-editor-basic.jpg)
+![选择网站图标，核对名称与网址](../../../../../.github/assets/screenshots/zh/05-editor-basic.jpg "mark:74,346,154,85")
 
 ## 从网站读取信息
 

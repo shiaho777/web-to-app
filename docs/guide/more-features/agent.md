@@ -5,6 +5,10 @@ A tool-calling assistant inside the app that can operate the entire WebToApp sur
 ![Start a task or reopen a recent Agent session](../../../.github/assets/screenshots/12-agent.jpg)
 ![ListApps finds the saved project. Replies use a local demo script.](../../../.github/assets/screenshots/13-agent-chat.jpg)
 
+## First steps
+
+Test the connection in [AI Settings](/guide/more-features/ai-settings). Start a task with “List the names and types of my apps without changing them.” Compare the response with My Apps. Before trying an edit, duplicate a project and specify the copy and the one setting to change.
+
 ## What it can do
 
 Beyond generating web apps, plugins, userscripts, MV3 Chrome extensions, and local runtime projects, the Agent can directly perform actions across the app:

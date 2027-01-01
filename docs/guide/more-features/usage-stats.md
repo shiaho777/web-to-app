@@ -2,6 +2,10 @@
 
 Per-app analytics and URL health monitoring. Open it from [Toolbox → Usage Stats](/guide/main-screen/more).
 
+## First steps
+
+Open Example Site, return and check the launch count. Refresh its URL separately under site health. Counts measure usage. A health result describes one request. If it fails, test the full URL in a browser on the same network and check for login prompts or redirects.
+
 ## Usage statistics
 
 - **Launches** — total and per-app launch counts.

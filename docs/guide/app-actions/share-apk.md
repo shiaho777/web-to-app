@@ -25,3 +25,9 @@ You can copy the report for troubleshooting.
 
 - To build without sharing, use [Build APK](/guide/app-actions/build-apk).
 - To export the app's source instead of an APK, use [Export source](/guide/app-actions/export-apk).
+
+## Send the tested build
+
+Open history at the top right of the build screen. Search by version and use the share button on that row. Choose a standalone APK for someone without WebToApp. For editing, [export the source](/guide/app-actions/export-apk) and check for private settings before sharing.
+
+![Share the verified build from its history row](../screenshots/pack-builds.jpg "mark:258,643,45,44")

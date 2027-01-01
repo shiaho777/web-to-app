@@ -22,7 +22,7 @@
 
 ## 还原项目和安装应用
 
-- 将完整的 ZIP 交给[数据备份 → 导入数据](/zh/guide/more-features/data-backup)即可恢复单个项目。当前导出的压缩包包含 `apps.json` 和项目资源。要迁移整个工作区，请使用「导出数据」。
+- 将完整的 ZIP 交给[数据备份 → 从备份恢复 → 选择 ZIP 文件](/zh/guide/more-features/data-backup)即可恢复单个项目。当前导出的压缩包包含 `apps.json` 和项目资源。要迁移整个工作区，请使用「导出数据」。
 - 直接安装请用[构建 APK](/zh/guide/app-actions/build-apk)。发布到 Google Play 请使用 [AAB](/zh/guide/more-features/google-play)。源码工程提供基础 WebView 应用，不含完整的 Shell 运行时或签名密钥库。
 
 ::: warning 分享前检查

@@ -6,6 +6,10 @@ Configures the context menu shown when long-pressing page content.
 
 ![Choose a long-press menu and preview its actions](../../screenshots/long.jpg)
 
+## Try it and check the result
+
+Use a page with an image, plain text and a link. Long-press each and compare the actions. If the site handles long presses itself, try a simple page for comparison.
+
 ## Options
 
 - **Style** (`longPressMenuStyle`):

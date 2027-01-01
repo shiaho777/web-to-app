@@ -22,39 +22,34 @@
 
 App 会在 `window` 和 `document` 上派发 `wta:share` DOM 事件，同时暴露一个小 API：
 
-```js
-// 订阅分享批次，返回取消订阅函数。
-const off = window.WTAShareInbox.onShare((items) => {
-  for (const item of items) {
-    // item.type     "image" | "video" | "audio" | "text" | "file"
-    // item.mimeType "image/png"
-    // item.name     "Screenshot_2026-09-17.png"
-    // item.size     字节数
-    // item.inline   true 表示 dataUrl / text 里带着内容
-    // item.dataUrl  "data:image/png;base64,…"  （内联时，文件 ≤ 5 MB）
-    // item.text     分享的文本                  （文本分享）
-    // item.fileUrl  "file:///…"                （本机副本；http 页面通常读不到）
-    // item.readBlob() / item.readDataUrl()     文件条目始终可用
-  }
-});
+先用一个不含私人信息的短文本测试。订阅后，收到分享时页面会显示类型和文字长度。调用 `off()` 取消订阅。
 
-// 或者按需拉取 —— 当前文档收到且尚未取走的内容。
-const pending = window.WTAShareInbox.peek();
-const taken = window.WTAShareInbox.take();   // 同时将这些条目在原生侧标记为已消费
+```js
+const shareStatus = document.createElement('output')
+document.body.append(shareStatus)
+const off = window.WTAShareInbox.onShare(items => {
+  shareStatus.textContent = items.map(item =>
+    item.type === 'text'
+      ? `text · ${item.text.length}`
+      : `${item.type} · ${item.name} · ${item.size} B`
+  ).join(' / ')
+})
 ```
+
+`peek()` 查看尚未取走的条目，`take()` 读取并标记为已消费。`consume()` 也能接收 ID 数组。文件的 `mimeType` 表示格式，`inline` 表示内容是否直接跟随条目传入。可以用 `item.readBlob()` 或 `item.readDataUrl()` 读取文件。
 
 `wta:share` 事件通过 `event.detail.items` 携带同一个数组：
 
 ```js
 window.addEventListener('wta:share', (e) => {
-  console.log(e.detail.items);
+  console.log(e.detail.items.length)
 });
 ```
 
 条目会一直留在收件箱，直到页面消费或过期为止。`take()` 会把它返回的条目标记为已消费；只监听事件的页面可以显式确认：
 
 ```js
-window.WTAShareInbox.consume(item.id);       // 或 consume([id1, id2, …])
+window.WTAShareInbox.consume(item.id)
 ```
 
 已消费的条目不会再被派发 —— 不会推到之后的文档，也不会在下次启动时重现。没有被消费的条目仍会在每次文档加载时重发 `wta:share`，因此处理到一半刷新页面也不会丢内容。两种情况下 `fileUrl` 副本在 1 小时过期前都可读。
@@ -66,9 +61,9 @@ window.WTAShareInbox.consume(item.id);       // 或 consume([id1, id2, …])
 ```js
 window.addEventListener('wta:share', async (e) => {
   for (const item of e.detail.items) {
-    if (item.type === 'text') { /* item.text */ continue; }
+    if (item.type === 'text') continue;
     const dataUrl = item.dataUrl || await item.readDataUrl();
-    // 或者：const blob = await item.readBlob();  // 也可用 window.WTAShareInbox.readBlob(item.id)
+    console.log(item.type, dataUrl.length);
   }
 });
 ```

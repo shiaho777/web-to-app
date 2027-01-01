@@ -2,6 +2,12 @@
 
 隐私、伪装和加固能力的主题索引。每一项都在[编辑通用配置](/zh/guide/app-actions/edit-common-config/)的某张卡片中配置 —— 点链接看详解。
 
+## 发给别人之前
+
+1. 用测试账号打开首页，检查是否带有个人资料、内部地址或自动填入的凭据。
+2. 在[导出配置](/zh/guide/app-actions/edit-common-config/apk-export)中核对权限，按实际用途保留。导出源码和备份另行保管。
+3. 安装新包，检查首次打开时的权限请求和激活提示。需要商店分发时，再检查[资源加密与 AAB 兼容性](/zh/guide/more-features/google-play)。
+
 ## 访问门控
 
 - [激活码验证](/zh/guide/app-actions/edit-common-config/activation) —— 本地或远程激活码。

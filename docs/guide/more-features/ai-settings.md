@@ -4,6 +4,10 @@ Configures the AI backend used by [Agent](/guide/more-features/agent). Open it f
 
 ![Connect an AI service before adding a model](../screenshots/ai-settings.jpg)
 
+## First steps
+
+Select a provider, give the key a recognizable alias and test the connection. Add a model your account can use and try a short message in Agent. If only the model call fails, verify the model ID, access and endpoint format. Keep keys out of diagnostic screenshots.
+
 ## Provider catalog
 
 The built-in catalog keeps well-known providers only, at most three per category:

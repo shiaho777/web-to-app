@@ -14,7 +14,17 @@ HCJ（HTML+CSS+JS）是原生格式——可以理解为带真实 UI 能力的�
 先在[管理插件](/zh/guide/more-features/extension-modules)里安装和启用插件，再到项目的[插件设置](/zh/guide/app-actions/edit-common-config/extension-modules)里点 **添加插件**，选择要运行的插件。留空时，项目会使用全局已启用的插件。
 
 ![查看已安装和内置的插件](../../../.github/assets/screenshots/zh/15-plugins.jpg)
-![选择在当前项目中运行的插件](../guide/screenshots/plugins.jpg)
+![选择在当前项目中运行的插件](../guide/screenshots/plugins.jpg "mark:249,242,94,44")
+
+## 用一个页面检查插件
+
+![依次核对全局安装、项目清单、网址规则和导出版本](../guide/diagrams/plugin.svg)
+
+用[示例网站](/zh/guide/getting-started)的内嵌模式试一个自己编写或信任的[样式插件](/zh/extensions/css-module)。给标题加轮廓，例如 `hcj.addStyle("h1 { outline: 3px solid #126b56 }")`。把匹配范围限制在 `https://example.com/*`。
+
+1. 在项目里只选择这一个插件，保存后重新加载首页。标题应出现绿色边框。
+2. 如果没有变化，核对跳转后的域名与路径。多站点项目还要检查正在查看的站点。页面没有 `h1` 时请换成真实存在的选择器。
+3. 关闭项目的插件开关并重载，边框应消失。清空清单会沿用全局选择。需要分发时重新启用并构建独立 APK。
 
 ## 注入机制
 

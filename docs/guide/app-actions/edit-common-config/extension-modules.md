@@ -4,7 +4,11 @@ Attaches plugins (HCJ packages, userscripts, MV3 Chrome extensions) to the app.
 
 **Where:** the **Plugins** card in the [Edit Common Config](/guide/app-actions/edit-common-config/) editor, and the same card in the multi-site editor.
 
-![Choose which plugins run in this project](../../screenshots/plugins.jpg)
+![Choose which plugins run in this project](../../screenshots/plugins.jpg "mark:224,245,118,42")
+
+## Try it and check the result
+
+To test one plugin, turn on plugins in the project, tap **Add plugins** and select only that plugin. Save and reload a matching URL. Use the [heading outline example](/extensions/) to compare the result.
 
 ## Options
 

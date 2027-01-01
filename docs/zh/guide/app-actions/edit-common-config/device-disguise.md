@@ -2,9 +2,13 @@
 
 伪造向网站报告的设备级标识和属性。
 
-**位置:**[编辑通用配置](/zh/guide/app-actions/edit-common-config/)编辑器中的 **设备伪装** 卡片(由 `DeviceDisguiseConfig` 支撑)。
+**位置**　[编辑通用配置](/zh/guide/app-actions/edit-common-config/)编辑器中的 **设备伪装** 卡片(由 `DeviceDisguiseConfig` 支撑)。
 
 ![为项目选择设备类型](../../screenshots/device.jpg)
+
+## 试用与检查
+
+先在测试项目里记录默认显示结果，再启用一项设置并重开同一页面。若网页突然改为桌面布局，核对桌面模式和自定义 User-Agent，避免同时改动多个选项。
 
 ## 选项
 

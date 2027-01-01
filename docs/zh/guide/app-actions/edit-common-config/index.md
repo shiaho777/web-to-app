@@ -4,8 +4,8 @@
 
 用顶部的「搜索设置」查找「网页字体大小」「代理密码」或「相机」权限。点搜索结果可以展开分组并定位到控件，原有开关值会保留。要复用浏览器设置，请打开顶栏的[配置模板](/zh/guide/app-actions/edit-common-config/config-templates)。
 
-![在编辑器中搜索「网页字体大小」](../../screenshots/editor-search.jpg)
-![在网页布局里调整网页字体大小](../../screenshots/text-size.jpg)
+![在编辑器中搜索「网页字体大小」](../../screenshots/editor-search.jpg "mark:10,103,340,60")
+![在网页布局里调整网页字体大小](../../screenshots/text-size.jpg "mark:16,496,328,49")
 
 ## 检查更改并预览
 

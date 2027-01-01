@@ -2,11 +2,13 @@
 
 Runs a Node.js project in a dedicated on-device Node server; the WebView points at the local port.
 
-## When to use
+## Try it step by step
 
-Express/Fastify/Koa apps, APIs, and server-side demos.
+1. Enable [Advanced features](/guide/more-features/about). Choose **Create App → Node.js**. Expand the sample projects or select the directory containing `package.json`.
+2. For a command such as `node server.js`, locate `server.js` under that directory. Read the assigned port with `Number(process.env.PORT)` and check imported packages against the dependencies.
+3. Preview the home page and trigger one local API request. For a timeout, compare ports. For `MODULE_NOT_FOUND`, check the package name and dependency installation.
 
-![Select the folder containing package.json](../screenshots/nodejs.jpg)
+![Select the folder containing package.json](../screenshots/nodejs.jpg "mark:20,199,320,51")
 
 ## Runtime
 

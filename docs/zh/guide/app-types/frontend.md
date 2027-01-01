@@ -24,7 +24,7 @@
 
 展开 **示例项目**，选择 **JSON 工具**。检查识别出的框架是 Vite、输出目录是 `dist`，再点 **导入项目**。回到「我的应用」，打开 **JSON 工具**，点 **压缩** 或 **格式化** 就能看到示例文本变化。
 
-![检查 Vite 项目和 dist 输出目录](../screenshots/sample-json.jpg)
+![检查 Vite 项目和 dist 输出目录](../screenshots/sample-json.jpg "mark:13,560,335,44")
 ![预览导入后的「JSON 工具」](../screenshots/sample-preview.jpg)
 
 ## 只有源码

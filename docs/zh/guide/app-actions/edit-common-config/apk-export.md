@@ -1,26 +1,30 @@
-# APK导出配置
+# APK 导出配置
 
 生成 APK 的打包与身份设置。这是编辑器中的导出抽屉。
 
-**位置:**[编辑通用配置](/zh/guide/app-actions/edit-common-config/)编辑器中的 **APK导出配置** 抽屉(由 `ApkExportConfig` 支撑)。
+**位置**　[编辑通用配置](/zh/guide/app-actions/edit-common-config/)编辑器中的 **APK 导出配置** 抽屉(由 `ApkExportConfig` 支撑)。
 
 ![展开 APK 导出配置](../../screenshots/apk.jpg)
 
+## 从哪里开始
+
+准备首次发布时，把包名、版本名和版本码与构建摘要对照，另行备份所用签名密钥。以后更新，沿用包名和密钥，提高版本码。想保留两个可以同时安装的应用时，给副本分配不同包名。可跟做[覆盖更新](/zh/guide/update-app)。
+
 ## 身份
 
-- **自定义包名** —— APK 的 application id(按包名模式校验)。
-- **版本号 / 版本名** —— APK 版本。
-- **自动提升版本号** —— 当设备已安装同包名且 versionCode 更高的应用时,构建器自动提升版本以便覆盖安装。默认开启;关闭后始终使用上方填写的版本(降级安装可能因此失败)。
-- **引擎类型** —— 导出应用使用系统 WebView 或 GeckoView。
-- **自定义 minSdk** —— 把 `minSdkVersion` 提高到 shell 模板的 23 以上(可选 23/24/26/28/31/33/34/35/36,且不能高于当前 targetSdk)。关闭时保持 23。打包运行时按 API 23 编译,不能再往下。
-- **自定义 targetSdk** —— 为生成的 APK 固定其他 `targetSdkVersion`(可选 28/31/33/34/35/36);关闭时保持 shell 模板的 35。服务端运行时类型仍固定 28。发布 Play 时 AAB 导出仍会强制 Play 要求的级别。
+- **自定义包名**　APK 的 application id(按包名模式校验)。
+- **版本号 / 版本名**　APK 版本。
+- **自动提升版本号**　当设备已安装同包名且 versionCode 更高的应用时，构建器自动提升版本以便覆盖安装。默认开启。关闭后始终使用上方填写的版本(降级安装可能因此失败)。
+- **引擎类型**　导出应用使用系统 WebView 或 GeckoView。
+- **自定义 minSdk**　把 `minSdkVersion` 提高到 shell 模板的 23 以上(可选 23/24/26/28/31/33/34/35/36,且不能高于当前 targetSdk)。关闭时保持 23。打包运行时按 API 23 编译，不能再往下。
+- **自定义 targetSdk**　为生成的 APK 固定其他 `targetSdkVersion`(可选 28/31/33/34/35/36);关闭时保持 shell 模板的 35。服务端运行时类型仍固定 28。发布 Play 时 AAB 导出仍会强制 Play 要求的级别。
 
 ![设置包名和版本](../../screenshots/identity.jpg)
 
 ## 签名
 
-- **密钥库** —— 创建/导入/管理签名密钥(PKCS12/PFX/JKS/BKS)。
-- **签名方案** —— V1/V2/V3 独立,旧证书自动回退,可自定义 V1 签名者文件名。
+- **密钥库**　创建/导入/管理签名密钥(PKCS12/PFX/JKS/BKS)。
+- **签名方案**　V1/V2/V3 独立，旧证书自动回退，可自定义 V1 签名者文件名。
 
 ![选择 APK 签名方案](../../screenshots/schemes.jpg)
 
@@ -67,7 +71,7 @@
 
 - 启用**信任用户安装 CA** 后，可以在宿主中预览由手机已安装 CA 签发的 HTTPS 站点。系统 WebView 按信任策略分别保存 Cookie 和浏览数据。使用相同策略再次打开项目会保留登录状态。启用防抓包后会禁用用户 CA。旧设备可能需要先更新 Android 系统 WebView。
 
-- **客户端证书认证 (mTLS)** —— 当服务器请求客户端证书时，生成的应用会打开 Android 系统证书选择器，并使用设备上已安装的身份凭据。这与信任服务器 CA 是两项不同的设置。选定的身份会在后续连接同一服务器时自动复用。
+- **客户端证书认证 (mTLS)**　当服务器请求客户端证书时，生成的应用会打开 Android 系统证书选择器，并使用设备上已安装的身份凭据。这与信任服务器 CA 是两项不同的设置。选定的身份会在后续连接同一服务器时自动复用。
 
 ![网络信任里的客户端证书认证](../../screenshots/cert.jpg)
 
@@ -90,11 +94,11 @@
 
 这些在你[构建 APK](/zh/guide/app-actions/build-apk) 时选择:
 
-- **资源加密** —— PBKDF2 + AES-256-GCM,可选自定义密码。加密的 HTML 站点以密文留在 APK 里,每次请求在内存中解密。
-- **隔离** —— 按应用隔离存储/WebRTC/Canvas/Audio/WebGL/字体/头部/IP。指纹以手机身份出现,请求的 User-Agent 与客户端提示一致。已保存的桌面指纹会在下次启动时换掉。自定义 User-Agent、桌面模式和桌面内核风味保持你的设置。
-- **后台运行** —— 保持服务存活(`backgroundRunConfig`)。
-- **智能通知** —— 打开后自动接收网页通知，服务器地址可留空。详见[智能通知](./special-settings#智能通知)。
-- **强制全量重建** —— 跳过增量缓存。
+- **资源加密**　PBKDF2 + AES-256-GCM,可选自定义密码。加密的 HTML 站点以密文留在 APK 里，每次请求在内存中解密。
+- **隔离**　按应用隔离存储/WebRTC/Canvas/Audio/WebGL/字体/头部/IP。指纹以手机身份出现，请求的 User-Agent 与客户端提示一致。已保存的桌面指纹会在下次启动时换掉。自定义 User-Agent、桌面模式和桌面内核风味保持你的设置。
+- **后台运行**　保持服务存活(`backgroundRunConfig`)。
+- **智能通知**　打开后自动接收网页通知，服务器地址可留空。详见[智能通知](./special-settings#智能通知)。
+- **强制全量重建**　跳过增量缓存。
 
 ## 点击推送打开指定页面
 
@@ -104,7 +108,7 @@ WebSocket 和轮询消息可以在 `data` 中传入 `openUrl`，例如 `{"data":
 
 ## 说明
 
-- 要发布到 Play 商店,从 [Google Play](/zh/guide/more-features/google-play) 导出 AAB,它会把 `targetSdk` 重写到 Play 要求的级别。
+- 要发布到 Play 商店，从 [Google Play](/zh/guide/more-features/google-play) 导出 AAB,它会把 `targetSdk` 重写到 Play 要求的级别。
 
 ## 公开原生首屏
 

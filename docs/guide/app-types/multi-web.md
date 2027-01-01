@@ -2,11 +2,13 @@
 
 Combines multiple sites into a single app with a choice of layouts.
 
-## When to use
+## Try it step by step
 
-Link hubs, portals, and app collections where you want several sites under one roof.
+1. Choose **Create App → Multi-Site**. Name it `Resources`. Add two custom sites such as Home and Help, each with a working full URL.
+2. In **Appearance**, choose bottom tabs with both icons and text. Save, switch between tabs and check that each label opens the intended page.
+3. Test any failing address separately in the phone browser. For similar sign-in pages, give each site a distinct name and icon.
 
-![Add a site by name and URL](../screenshots/multi.jpg)
+![Add a site by name and URL](../screenshots/multi.jpg "mark:60,273,240,121")
 ![Choose tabs, cards, a drawer or a feed](../screenshots/multi-style.jpg)
 
 ## Core config

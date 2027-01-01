@@ -4,6 +4,10 @@
 
 ![查看系统 WebView 和 GeckoView](../screenshots/kernel.jpg)
 
+## 从哪里开始
+
+用同一个项目和网址先试系统 WebView，记录登录、文件上传和返回操作。需要对比时，确认当前发行版提供 GeckoView，下载后在项目中切换内核，重复相同操作。分发前再核对[构建选项](/zh/guide/app-actions/build-apk)和安装包大小。
+
 ## 功能
 
 - **当前 WebView 信息** —— 查看本设备的系统 WebView 版本。

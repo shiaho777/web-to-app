@@ -2,6 +2,12 @@
 
 Manage the plugins that run inside your generated apps. Open it from [Toolbox → Manage Plugins](/guide/main-screen/more).
 
+## Try one plugin on one site
+
+1. Check the plugin source, matching URLs and permissions. Enable one trusted plugin.
+2. Return to My Apps, choose that plugin in the target [project settings](/guide/app-actions/edit-common-config/extension-modules), save and reload a matching page.
+3. Follow the [plugin checklist](/extensions/) to verify it. Rebuild and reinstall an existing standalone APK.
+
 ## What you can manage
 
 Built-in plugins, custom HCJ packages, userscripts, and MV3 Chrome extensions — all on one unified surface.

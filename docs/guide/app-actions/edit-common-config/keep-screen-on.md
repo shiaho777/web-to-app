@@ -4,7 +4,11 @@ Prevents the screen from turning off while the app runs, with optional timeout a
 
 **Where:** the **Keep screen on** card in the [Edit Common Config](/guide/app-actions/edit-common-config/) editor.
 
-![Keep the screen on and set brightness](../../screenshots/screen.jpg)
+![Keep the screen on and set brightness](../../screenshots/screen.jpg "mark:188,408,158,47")
+
+## Try it and check the result
+
+For a recipe, turn on **Screen Always On**, choose **Timed** and set a duration longer than the system screen timeout. Keep system brightness. Leave the page in front without touching it and check that it stays visible past that timeout.
 
 ## Options
 

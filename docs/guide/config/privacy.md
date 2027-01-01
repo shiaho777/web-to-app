@@ -2,6 +2,12 @@
 
 A thematic index of the privacy, disguise, and hardening capabilities. Each is configured by a card in [Edit Common Config](/guide/app-actions/edit-common-config/) — follow the links for full detail.
 
+## Before sharing
+
+1. Use a test account to check the home page for personal data, internal addresses and prefilled credentials.
+2. Review permissions in [export settings](/guide/app-actions/edit-common-config/apk-export). Keep only what you need and store sources and backups separately.
+3. Install the build and check initial permissions and activation prompts. For Play, check [encryption compatibility with AAB export](/guide/more-features/google-play).
+
 ## Access gating
 
 - [Activation Code Verification](/guide/app-actions/edit-common-config/activation) — local or remote activation codes.

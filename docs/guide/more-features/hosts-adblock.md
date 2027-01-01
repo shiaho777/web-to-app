@@ -4,6 +4,10 @@ A hosts-rule ad blocker with cosmetic filtering. Open it from [Toolbox → Hosts
 
 ![Choose filter lists or import a source](../screenshots/hosts.jpg)
 
+## First steps
+
+Choose one source and update its rules. Enable [ad blocking](/guide/app-actions/edit-common-config/ad-blocking) on a test project. Reload the same page and check the article, sign-in and video. Disable the new source to diagnose false matches. Rebuild after updating the rules before sharing.
+
 ## Features
 
 - **Active rules count** — see how many blocking rules are loaded.

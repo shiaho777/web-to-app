@@ -2,11 +2,13 @@
 
 Runs a PHP project on an on-device PHP server; the WebView points at the local port.
 
-## When to use
+## Try it step by step
 
-Small PHP apps, admin tools, and demos — including custom PHP frameworks.
+1. Enable [Advanced features](/guide/more-features/about), then choose **Create App → PHP**. Expand the sample list or choose a project folder.
+2. For `public/index.php`, serve the `public` folder. For a top-level `index.php`, serve the project root. Check that Composer dependencies are available.
+3. Preview the home page and follow an internal link. If the first page fails, check the entry and autoload paths. If only subpages return 404, inspect the routes.
 
-![Import PHP files or open a sample project](../screenshots/php.jpg)
+![Import PHP files or open a sample project](../screenshots/php.jpg "mark:19,214,322,48")
 
 ## Runtime
 

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 403" width="400" height="403" role="img" aria-labelledby="title">
+<title id="title">手机如何打开本地服务项目？</title>
+<style>text{font-family:system-ui,sans-serif;fill:#1b303e} .name{font-weight:650;font-size:16px} .note{font-size:14px;fill:#3b5060} .light{fill:white;font-weight:600;font-size:16px}</style>
+<rect width="400" height="403" rx="18" fill="#eef2f5"/>
+<rect x="10" y="10" width="380" height="44" rx="12" fill="#223443"/>
+<text x="200" y="38" text-anchor="middle" class="light">手机如何打开本地服务项目？</text>
+<path d="M30 54V84m-6 -6 6 6 6 -6" fill="none" stroke="#516674" stroke-width="2" stroke-linejoin="round"/>
+<rect x="60" y="69" width="330" height="69" rx="12" fill="white"/>
+<circle cx="30" cy="103" r="16" fill="#285fa9"/>
+<text x="30" y="109" text-anchor="middle" class="light">1</text>
+<text x="74" y="95" class="name">读项目</text>
+<text x="74" y="119" class="note">定位入口文件，检查依赖清单</text>
+<path d="M30 119V167m-6 -6 6 6 6 -6" fill="none" stroke="#516674" stroke-width="2" stroke-linejoin="round"/>
+<rect x="60" y="152" width="330" height="69" rx="12" fill="white"/>
+<circle cx="30" cy="186" r="16" fill="#285fa9"/>
+<text x="30" y="192" text-anchor="middle" class="light">2</text>
+<text x="74" y="178" class="name">启动服务</text>
+<text x="74" y="202" class="note">加载运行时，检查第一条启动错误</text>
+<path d="M30 202V250m-6 -6 6 6 6 -6" fill="none" stroke="#516674" stroke-width="2" stroke-linejoin="round"/>
+<rect x="60" y="235" width="330" height="69" rx="12" fill="white"/>
+<circle cx="30" cy="269" r="16" fill="#285fa9"/>
+<text x="30" y="275" text-anchor="middle" class="light">3</text>
+<text x="74" y="261" class="name">监听端口</text>
+<text x="74" y="285" class="note">核对分配的端口和服务实际监听的端口</text>
+<path d="M30 285V333m-6 -6 6 6 6 -6" fill="none" stroke="#516674" stroke-width="2" stroke-linejoin="round"/>
+<rect x="60" y="318" width="330" height="69" rx="12" fill="white"/>
+<circle cx="30" cy="352" r="16" fill="#285fa9"/>
+<text x="30" y="358" text-anchor="middle" class="light">4</text>
+<text x="74" y="344" class="name">打开网页</text>
+<text x="74" y="368" class="note">确认首页、静态文件和接口都能访问</text>
+</svg>

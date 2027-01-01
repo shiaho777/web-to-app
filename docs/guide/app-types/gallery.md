@@ -6,6 +6,12 @@ Open **Create App → Media Gallery**. With one file and no folders, choose [Sin
 
 Albums, portfolios, and offline media viewers.
 
+## Try a two-photo album
+
+1. In **Media Gallery**, choose bundled media and add two distinct pictures. Check that Gallery mode is active.
+2. Create a folder called Trips. Long-press one photo and move it there. Open Trips to verify the move.
+3. Save and preview. Open Trips from the folder list. Bundled media travels with the app. A local video directory requires a new grant on the recipient’s device.
+
 ## Content sources
 
 - **Bundled media** — select several images or videos at once. Create folders in the editor, then long-press items to select and move them. Items added while a folder is selected go into that folder. The installed app opens with the folder list when the gallery has folders. Bundled files travel with the exported app for offline playback.

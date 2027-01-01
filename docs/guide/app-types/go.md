@@ -2,11 +2,13 @@
 
 Builds and runs a Go project on-device; the WebView points at the local port.
 
-## When to use
+## Try it step by step
 
-Gin/Echo/Fiber services, static file serving, and compiled tools.
+1. Enable [Advanced features](/guide/more-features/about), choose **Create App → Go** and select the module containing `go.mod`. The executable entry needs `package main` and `func main()`.
+2. Allow space for the toolchain and modules. For offline builds, keep `vendor/` in sync with dependencies. Check the target architecture against the device.
+3. Preview the home page and a static asset. Resolve the first compiler error before investigating ports. If compilation succeeds but the connection fails, check the listening port.
 
-![Select a Go project or open the samples](../screenshots/go.jpg)
+![Select a Go project or open the samples](../screenshots/go.jpg "mark:20,176,320,51")
 
 ## Runtime
 

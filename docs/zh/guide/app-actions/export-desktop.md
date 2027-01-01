@@ -2,7 +2,7 @@
 
 从 WebToApp 3.2.0 开始，可以在 Android 手机上把已保存的项目打包为 Windows、macOS 或 Linux 应用。收到归档的人在电脑上解压后即可打开应用，无需安装 WebToApp。
 
-![选择桌面系统和浏览器内核](../../../../.github/assets/screenshots/zh/21-desktop.jpg)
+![选择桌面系统和浏览器内核](../../../../.github/assets/screenshots/zh/21-desktop.jpg "mark:232,102,117,39|11,217,336,63")
 
 ## 第一次导出
 
@@ -13,7 +13,34 @@
 5. 在构建页保存或分享结果，也可以到[文件管理](/zh/guide/more-features/file-manager)中找到它。把完整归档传到电脑上。
 
 ![检查各平台共用的项目设置](../screenshots/desktop-project.jpg)
-![导出前核对目标平台和内核](../screenshots/desktop-details.jpg)
+![导出前核对目标平台和内核](../screenshots/desktop-details.jpg "mark:181,149,91,37")
+
+## 跟做一次，给清单导出三个版本
+
+用[第二版清单](/zh/guide/update-app)练习。保留系统内核，展开对应平台查看手机上的选择和结果。首次下载模板需要联网。文件名末尾的标识每次可能不同，重点核对平台、架构和扩展名。
+
+::: details Windows x64 · ZIP
+选 **Windows → WebView2 → 导出 Windows**。看到「已保存到『我的文件』」后，点 **保存** 复制到指定位置，或点 **分享** 传给电脑。
+
+![在平台选项选择 Windows](../screenshots/pack-windows.jpg "mark:11,216,116,65|12,727,335,44")
+![核对 Windows-x64 和 ZIP 后缀](../screenshots/pack-winresult.jpg "mark:21,157,317,48")
+:::
+
+::: details macOS ARM64 · ZIP
+在 ARM64 安卓设备上点 **再次构建**，切到 **macOS**。保留 WKWebView，点 **导出 macOS**。留意文件名里的 `macOS-ARM64`。
+
+![选择 macOS 和系统内核](../screenshots/pack-mac.jpg "mark:123,216,113,65")
+![核对 Mac 归档，点保存或分享](../screenshots/pack-macresult.jpg "mark:14,727,334,45")
+:::
+
+::: details Linux x64 · TAR.GZ
+切到 **Linux**，保留 WebKitGTK，点 **导出 Linux**。将 `.tar.gz` 原样传到电脑，避免在手机上解压后丢失执行权限。
+
+![选择 Linux x64](../screenshots/pack-linux.jpg "mark:234,216,114,65")
+![确认文件名以 .tar.gz 结尾](../screenshots/pack-linuxresult.jpg "mark:21,157,317,48")
+:::
+
+在目标电脑上打开后，核对标题中的 `02`、第四项雨伞和重置按钮。如果打开的仍是三项，检查是否重新导出了更新后的项目，以及打开的是哪个解压目录。
 
 ## 在电脑上打开
 

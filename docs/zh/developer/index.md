@@ -20,6 +20,16 @@
   `core/webview/`、仓库根目录下的 `shell/build.gradle.kts`<br>
   [Shell 同步与模板](/zh/developer/shell-sync) · [F-Droid](/zh/developer/fdroid)
 
+## 从一个显示问题追到代码
+
+![同一项目在宿主、Android 独立应用和桌面上的设置读取路径](../guide/diagrams/config.svg)
+
+以「改了网页字号，重新打开却没变」为例。先在同一项目上用明显不同的两个字号对比同一段文字。
+
+1. 退出编辑器再进入，检查值是否保存。若已恢复默认，先查编辑器绑定和 `WebAppRepository` 写入。
+2. 预览正常时，重新构建并确认打开的是新包。只在独立 APK 失效，沿[配置字段检查](/zh/developer/config-drift)核对导出值、Shell 的默认值和引擎读取点。
+3. 若只有桌面异常，用同一项目、同一平台分别记录系统内核和 Gecko 的结果，检查[桌面配置映射](/zh/developer/desktop-export)。区分手机端导出成功与电脑实际运行。
+
 ## 仓库结构
 
 [构建器源码导航](https://github.com/shiaho777/web-to-app/tree/main/app) · [开发工具](https://github.com/shiaho777/web-to-app/tree/main/scripts)

@@ -4,7 +4,11 @@ Save the whole common config as a named template once, then apply it to any app 
 
 **Where:** the **Config Templates** button (library icon) in the top bar of the [Edit Common Config](/guide/app-actions/edit-common-config/) editor.
 
-![Save a template or transfer settings](../../screenshots/templates.jpg)
+![Save a template or transfer settings](../../screenshots/templates.jpg "mark:209,91,144,41")
+
+## Try it and check the result
+
+Set the toolbar and page font on one project. Use the top-right template menu to save a template named Reading. Apply it to a second test project and inspect the changes, URL and export settings before saving.
 
 ## What a template contains
 

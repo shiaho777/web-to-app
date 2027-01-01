@@ -6,6 +6,10 @@ Gate the generated app behind activation codes, so it runs only after a valid co
 
 ![Local activation codes and verification options](../../../../.github/assets/screenshots/06-editor-activation.jpg)
 
+## Try it and check the result
+
+Choose local activation on a test project and add a test code. Install and try an invalid value followed by the valid one. Reopen the app to test validation. A remembered valid code can pass silently even when checked on every launch.
+
 ## Options
 
 - **Enable** — turn activation gating on (`activationEnabled`).

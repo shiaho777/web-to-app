@@ -6,6 +6,10 @@ Lets the generated app start automatically (for example on device boot) or on a 
 
 ![Choose startup on boot or a schedule](../../screenshots/autostart.jpg)
 
+## Try it and check the result
+
+Install on the target phone and open it manually once. For scheduled starts, choose a time you can observe. If it fails to open, check system restrictions on background activity and automatic launch.
+
 ## Options
 
 - **Boot auto-start** — launch the app when the device boots.

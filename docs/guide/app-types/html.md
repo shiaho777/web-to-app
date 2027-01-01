@@ -2,9 +2,13 @@
 
 Packages local HTML into the APK and serves it from local files — no remote URL required.
 
-## When to use
+## Try it step by step
 
-Static builds and offline web apps where you already have the HTML/CSS/JS files.
+1. Open **Create App → HTML**. Use manual selection for one page. Choose **ZIP Import** or **Folder Import** to preserve relative paths to scripts, images and subfolders.
+2. Check the entry page and file count, enter a name and keep **Automatic** load mode. Tap **Create App** at the top right.
+3. Preview the app and reopen it offline. For missing images, check external URLs and the exact case of filenames.
+
+Need sample files? Build the [offline checklist](/guide/offline-checklist), then try [updates and recovery](/guide/update-app).
 
 ![Select files, a ZIP archive or a folder](../screenshots/html.jpg)
 

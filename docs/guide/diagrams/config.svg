@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 320" width="400" height="320" role="img" aria-labelledby="title">
+<title id="title">Saved WebApp → trace a missing setting</title>
+<style>text{font-family:system-ui,sans-serif;fill:#1b303e} .name{font-weight:650;font-size:16px} .note{font-size:14px;fill:#3b5060} .light{fill:white;font-weight:600;font-size:16px}</style>
+<rect width="400" height="320" rx="18" fill="#eef2f5"/>
+<rect x="10" y="10" width="380" height="44" rx="12" fill="#223443"/>
+<text x="200" y="38" text-anchor="middle" class="light">Saved WebApp → trace a missing setting</text>
+<path d="M30 54V103H56m-7 -6 7 6 -7 6" fill="none" stroke="#516674" stroke-width="2" stroke-linejoin="round"/>
+<rect x="60" y="69" width="330" height="69" rx="12" fill="white"/>
+<circle cx="30" cy="103" r="16" fill="#176b60"/>
+<text x="30" y="109" text-anchor="middle" class="light">A</text>
+<text x="74" y="95" class="name">Preview and launcher</text>
+<text x="74" y="119" class="note">Check host settings and the active engine.</text>
+<path d="M30 119V186H56m-7 -6 7 6 -7 6" fill="none" stroke="#516674" stroke-width="2" stroke-linejoin="round"/>
+<rect x="60" y="152" width="330" height="69" rx="12" fill="white"/>
+<circle cx="30" cy="186" r="16" fill="#295eac"/>
+<text x="30" y="192" text-anchor="middle" class="light">B</text>
+<text x="74" y="178" class="name">Standalone Android app</text>
+<text x="74" y="202" class="note">Trace JSON, the Shell reader and UI.</text>
+<path d="M30 202V269H56m-7 -6 7 6 -7 6" fill="none" stroke="#516674" stroke-width="2" stroke-linejoin="round"/>
+<rect x="60" y="235" width="330" height="69" rx="12" fill="white"/>
+<circle cx="30" cy="269" r="16" fill="#994526"/>
+<text x="30" y="275" text-anchor="middle" class="light">C</text>
+<text x="74" y="261" class="name">Desktop app</text>
+<text x="74" y="285" class="note">Check mapping, archive and engine code.</text>
+</svg>

@@ -57,6 +57,8 @@ const t = {
       start: 'Start',
       intro: 'Introduction',
       gettingStarted: 'Getting Started',
+      offlineLab: 'Build an offline checklist',
+      updateLab: 'Update an installed app',
       mainScreen: 'Main Screen',
       myApps: 'My Apps',
       uiConfig: 'Appearance',
@@ -182,6 +184,8 @@ const t = {
       start: '开始',
       intro: '简介',
       gettingStarted: '快速开始',
+      offlineLab: '实战一 · 制作离线清单',
+      updateLab: '实战二 · 更新已安装的应用',
       mainScreen: '主界面',
       myApps: '我的应用',
       uiConfig: '外观',
@@ -289,7 +293,9 @@ function sidebar(lang: Lang, prefix: string) {
         text: s.guide.start,
         items: [
           { text: s.guide.intro, link: `${prefix}/guide/introduction` },
-          { text: s.guide.gettingStarted, link: `${prefix}/guide/getting-started` }
+          { text: s.guide.gettingStarted, link: `${prefix}/guide/getting-started` },
+          { text: s.guide.offlineLab, link: `${prefix}/guide/offline-checklist` },
+          { text: s.guide.updateLab, link: `${prefix}/guide/update-app` }
         ]
       },
       {
@@ -552,15 +558,30 @@ export default defineConfig({
       const renderImage = md.renderer.rules.image!
       md.renderer.rules.image = (tokens, index, options, env, renderer) => {
         const token = tokens[index]
-        if (!token.attrGet('src')?.split('/').includes('screenshots')) {
+        const path = token.attrGet('src')?.split('/')
+        if (path?.includes('diagrams')) token.attrJoin('class', 'guide-diagram')
+        if (!path?.includes('screenshots')) {
           return renderImage(tokens, index, options, env, renderer)
+        }
+        const title = token.attrGet('title')
+        let marks = ''
+        if (title?.startsWith('mark:')) {
+          const areas = title.slice(5).split('|').map(area => area.split(',').map(Number))
+          for (const [i, [x, y, w, h]] of areas.entries()) {
+            if (areas[i].length !== 4 || !areas[i].every(Number.isInteger) ||
+                x < 0 || y < 0 || w <= 0 || h <= 0 || x + w > 360 || y + h > 800) {
+              throw new Error(`Invalid screenshot annotation: ${title} on ${token.attrGet('src')}`)
+            }
+          }
+          marks = ` :areas="${JSON.stringify(areas)}"`
+          token.attrs!.splice(token.attrIndex('title'), 1)
         }
         token.attrSet('width', '1080')
         token.attrSet('height', '2400')
         token.attrSet('loading', 'lazy')
         token.attrSet('decoding', 'async')
         const image = renderImage(tokens, index, options, env, renderer)
-        return `<GuideShot caption="${md.utils.escapeHtml(token.content)}">${image}</GuideShot>`
+        return `<GuideShot${marks} caption="${md.utils.escapeHtml(token.content)}">${image}</GuideShot>`
       }
     }
   },

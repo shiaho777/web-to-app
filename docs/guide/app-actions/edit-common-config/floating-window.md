@@ -6,6 +6,10 @@ Runs the app in a resizable floating window over other apps.
 
 ![Set the floating window width and height](../../../../.github/assets/screenshots/08-editor-floating.jpg)
 
+## Try it and check the result
+
+Try a public page. Open the floating window, move it, restore and close it. If Android asks for overlay access, check which app is requesting it, WebToApp during preview or the installed standalone app.
+
 ## Options
 
 - **Enable** — turn on floating-window mode (`floatingWindowConfig.enabled`).

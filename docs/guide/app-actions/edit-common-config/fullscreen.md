@@ -4,6 +4,10 @@ Open **Browsing → Fullscreen Mode** in [Edit Common Config](/guide/app-actions
 
 ![Fullscreen Mode with status and navigation bars hidden](../../../../.github/assets/screenshots/07-editor-fullscreen.jpg)
 
+## Try it and check the result
+
+Hide only the status bar first. Test a page with a top button and a bottom input in portrait, landscape and with the keyboard visible. Check insets and immersive settings if system bars cover controls.
+
 ## Options
 
 - **Always show status bar** keeps the top bar visible. Enable it and expand **Customize status bar** to set colors, icons and backgrounds separately for light and dark modes. Choose theme, page color, transparent or custom color. Transparent and image backgrounds overlay the page.
