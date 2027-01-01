@@ -1,5 +1,7 @@
 package com.webtoapp.core.host.files
 
+import com.webtoapp.core.lightentry.EntryIdentity
+import com.webtoapp.core.lightentry.EntryOutput
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -21,6 +23,33 @@ class DocumentSourceTest {
     private fun file(path: String, bytes: Int) = File(root, path).apply {
         parentFile!!.mkdirs()
         writeBytes(ByteArray(bytes) { it.toByte() })
+    }
+
+    @Test fun onlyCompletedLauncherOutputsCanBeSavedFromCache() {
+        val cache = temporary.newFolder("cache")
+        val work = EntryOutput.createWorkspace(cache)
+        val apk = File(work, "demo_${EntryIdentity.newId()}.apk")
+        val archive = File(work, EntryOutput.ARCHIVE)
+        for (file in listOf(apk, archive)) {
+            file.writeText("signed")
+            val source = DocumentSource(file)
+            val bytes = ByteArrayOutputStream()
+            source.copyTo(library, { bytes }, cache) {}
+            assertArrayEquals(file.readBytes(), bytes.toByteArray())
+            file.appendText("changed")
+            val error = assertThrows(LibraryException::class.java) {
+                source.copyTo(library, { throw AssertionError("destination opened") }, cache) {}
+            }
+            assertEquals(FileProblem.CHANGED, error.problem)
+        }
+        val link = File(work, "linked_${EntryIdentity.newId()}.apk")
+        java.nio.file.Files.createSymbolicLink(link.toPath(), apk.toPath())
+        for (file in listOf(link, File(cache, apk.name), File(work, "unsigned.apk"), File(work, "aligned.apk"))) {
+            if (file != link) file.writeText("private")
+            assertThrows(LibraryException::class.java) {
+                DocumentSource(file).copyTo(library, { throw AssertionError("destination opened") }, cache) {}
+            }
+        }
     }
 
     @Test fun streamsTheSelectedBytesAndClosesTheDestination() {

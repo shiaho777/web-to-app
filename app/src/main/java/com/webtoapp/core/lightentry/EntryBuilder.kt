@@ -36,6 +36,24 @@ internal data class EntryVersion(val code: Int, val name: String) {
     }
 }
 
+internal object EntryOutput {
+    const val ARCHIVE = "WebToApp-Launchers.zip"
+    private const val PREFIX = "entries-"
+
+    fun createWorkspace(cache: File): File =
+        File(cache, PREFIX + EntryIdentity.newId()).also { check(it.mkdir()) { Strings.backupOutputFailed } }
+
+    fun owns(cache: File, file: File): Boolean {
+        val work = file.parentFile ?: return false
+        if (work.parentFile != cache || !work.name.startsWith(PREFIX)) return false
+        if (EntryIdentity.validId(work.name.removePrefix(PREFIX)) == null) return false
+        val apk = file.extension == "apk" &&
+            EntryIdentity.validId(file.nameWithoutExtension.substringAfterLast('_', "")) != null
+        return (apk || file.name == ARCHIVE) &&
+            file.canonicalFile == File(File(cache.canonicalFile, work.name), file.name)
+    }
+}
+
 internal class EntryBuilder(private val context: Context, private val repository: WebAppRepository) {
     private val signer by lazy { JarSigner(context) }
     private val template by lazy { ApkTemplate(context) }
@@ -46,8 +64,7 @@ internal class EntryBuilder(private val context: Context, private val repository
         progress: (Int, String) -> Unit
     ): File = withContext(Dispatchers.IO) {
         require(ids.isNotEmpty() && ids.distinct().size == ids.size)
-        val work = File.createTempFile("entries-", ".tmp", context.cacheDir)
-        check(work.delete() && work.mkdir()) { Strings.backupOutputFailed }
+        val work = EntryOutput.createWorkspace(context.cacheDir)
         var completed = false
         try {
             val files = ids.mapIndexed { index, id ->
@@ -58,7 +75,7 @@ internal class EntryBuilder(private val context: Context, private val repository
                 buildOne(work, app, version ?: EntryVersion.forProject(app))
             }
             val result = if (files.size == 1) files.single() else {
-                File(work, "WebToApp-Launchers.zip").also { archive ->
+                File(work, EntryOutput.ARCHIVE).also { archive ->
                     ZipOutputStream(archive.outputStream().buffered()).use { zip ->
                         for (file in files) {
                             currentCoroutineContext().ensureActive()
