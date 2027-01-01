@@ -1003,6 +1003,9 @@ class WebViewManager(
                     documentScripts.install(this, DocumentScript.KERNEL_FLAVOR) { script }
                 }
                 installSafeAreaDocumentStart(this, config)
+                if (config.usesClipboardCompat) {
+                    documentScripts.install(this, DocumentScript.CLIPBOARD) { BrowserCompatibilityScripts.CLIPBOARD_POLYFILL_JS }
+                }
                 if (config.enableImageRepair) {
                     documentScripts.install(this, DocumentScript.IMAGE_REPAIR) { IMAGE_REPAIR_JS }
                 }
@@ -1672,8 +1675,8 @@ class WebViewManager(
                     startBatch.append("try{").append(SafeAreaInsetsBridge.DOCUMENT_START_SCRIPT)
                         .append("}catch(e){};\n")
                 }
-                if (config.enableClipboardPolyfill) {
-                    startBatch.append("try{").append(BrowserCompatibilityScripts.CLIPBOARD_POLYFILL_JS).append("}catch(e){};\n")
+                if (config.usesClipboardCompat && view != null && !documentScripts.contains(view, DocumentScript.CLIPBOARD)) {
+                    startBatch.append(BrowserCompatibilityScripts.CLIPBOARD_POLYFILL_JS).append('\n')
                 }
 
                 if (config.geolocationEnabled) {

@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "WTA Native Bridge",
-  "version": "1.4",
+  "version": "1.5",
   "description": "WebToApp messaging and network integration.",
   "browser_specific_settings": {
     "gecko": {
@@ -12,7 +12,7 @@
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
-      "js": ["notifications.js", "content_script.js"],
+      "js": ["clipboard.js", "notifications.js", "content_script.js"],
       "run_at": "document_start",
       "all_frames": true
     }

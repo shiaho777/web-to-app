@@ -836,8 +836,11 @@ await WtaDirectory.write('exports/image.png', pngBytes);
         return getNotificationPermissionState()
     }
 
-    internal fun allowsNotificationPage(url: String): Boolean {
-        if (!capabilities.notification) return false
+    internal fun allowsNotificationPage(url: String): Boolean = capabilities.notification && matchesProjectOrigin(url)
+
+    internal fun allowsClipboardPage(url: String): Boolean = capabilities.clipboard && matchesProjectOrigin(url)
+
+    private fun matchesProjectOrigin(url: String): Boolean {
         val page = android.net.Uri.parse(url)
         val origin = android.net.Uri.parse(appOriginUrl.ifBlank { callerPageUrlProvider?.invoke().orEmpty() })
         return page.scheme in setOf("http","https") && page.scheme == origin.scheme &&

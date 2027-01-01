@@ -23,6 +23,12 @@ Run `python3 scripts/desktop/verify-pages.py build/page-runtimes` on the target 
 2. [Rebuild the template](/developer/shell-sync), install the updated builder and run a fresh export.
 3. Keep host-only services out of shell dependencies. Use `SafeNotificationChannels` so a channel creation failure cannot crash a foreground service.
 
+### Verify clipboard writes on Android
+
+Use the same page in preview and a fresh standalone APK on both system WebView and Gecko. Test an immediate copy, a `writeText()` call about six seconds after a tap, and a `ClipboardItem` that supplies `text/plain` asynchronously. Use different multiline text each time and paste it into another app, even when the page reports success.
+
+When the project enables the native bridge, clipboard capability and web compatibility, `ClipboardCompat` tries the browser first. If the browser denies a write or lacks the API, a visible top-level page can use Android to write text once within ten seconds of a trusted interaction. Backgrounding the page cancels that opportunity. Gecko also checks the session and project origin. This rule grants no read access. Run `./gradlew :app:testStandardDebugUnitTest --tests '*ClipboardCompatTest'` to check the settings and scripts. The script tests require Node.js.
+
 ## Add a host-only feature (editor, market, tooling)
 
 1. Keep implementation under host-only packages (`core/apkbuilder`, host screens, sample/market, `core/host`, …).

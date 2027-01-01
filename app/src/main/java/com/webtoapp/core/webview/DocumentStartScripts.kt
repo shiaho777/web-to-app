@@ -25,6 +25,7 @@ internal enum class DocumentScript(val excludeChallengeFrames: Boolean = true) {
     FORM_DOWNLOAD,
     SHARE,
     SHARE_INBOX,
+    CLIPBOARD,
     PRINT,
     NOTIFICATIONS,
     COSMETIC_FILTER,
