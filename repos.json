@@ -32,7 +32,7 @@
     "stargazers_count": 32,
     "forks_count": 5,
     "language": "JavaScript",
-    "pushed_at": "2026-12-24T14:23:50Z",
+    "pushed_at": "2027-01-01T12:22:33Z",
     "html_url": "https://github.com/shiaho777/qsyy"
   },
   {
@@ -153,12 +153,21 @@
     "html_url": "https://github.com/shiaho777/echomind"
   },
   {
+    "name": "browser-engine-shia",
+    "description": "A from-scratch, read-it-front-to-back browser engine. North star: highest compat-per-LOC.",
+    "stargazers_count": 3,
+    "forks_count": 1,
+    "language": "TypeScript",
+    "pushed_at": "2027-01-01T09:13:06Z",
+    "html_url": "https://github.com/shiaho777/browser-engine-shia"
+  },
+  {
     "name": "clipshelf",
     "description": "macOS menu bar clipboard history — rules on copy, app-aware paste, local search.",
     "stargazers_count": 3,
     "forks_count": 0,
     "language": "Swift",
-    "pushed_at": "2026-12-30T16:29:38Z",
+    "pushed_at": "2027-01-01T09:04:05Z",
     "html_url": "https://github.com/shiaho777/clipshelf"
   },
   {
@@ -198,15 +207,6 @@
     "html_url": "https://github.com/shiaho777/vaultx"
   },
   {
-    "name": "browser-engine-shia",
-    "description": "A from-scratch, read-it-front-to-back browser engine. North star: highest compat-per-LOC.",
-    "stargazers_count": 2,
-    "forks_count": 1,
-    "language": "TypeScript",
-    "pushed_at": "2026-10-22T14:58:39Z",
-    "html_url": "https://github.com/shiaho777/browser-engine-shia"
-  },
-  {
     "name": "zcode-exports",
     "description": "Export ZCode session data to Markdown as a skill",
     "stargazers_count": 2,
@@ -214,6 +214,15 @@
     "language": null,
     "pushed_at": "2026-08-19T02:15:54Z",
     "html_url": "https://github.com/shiaho777/zcode-exports"
+  },
+  {
+    "name": "WeChat-AI",
+    "description": "WeChat AI 角色市场 · 分享角色、多人世界与人物关系",
+    "stargazers_count": 1,
+    "forks_count": 0,
+    "language": "TypeScript",
+    "pushed_at": "2027-01-01T11:14:01Z",
+    "html_url": "https://github.com/shiaho777/WeChat-AI"
   },
   {
     "name": "andos",
@@ -234,15 +243,6 @@
     "html_url": "https://github.com/shiaho777/float-web"
   },
   {
-    "name": "hard-metric-bench",
-    "description": "Five hard-metric AI benchmarks (vector DB, language, inference, training, web-to-app) with a public measured-results leaderboard.",
-    "stargazers_count": 1,
-    "forks_count": 0,
-    "language": "Python",
-    "pushed_at": "2026-09-03T14:06:28Z",
-    "html_url": "https://github.com/shiaho777/hard-metric-bench"
-  },
-  {
     "name": "webtoapp-desktop-templates",
     "description": "Precompiled desktop WebView templates for WebToApp",
     "stargazers_count": 0,
@@ -250,15 +250,6 @@
     "language": "Rust",
     "pushed_at": "2026-12-31T09:10:00Z",
     "html_url": "https://github.com/shiaho777/webtoapp-desktop-templates"
-  },
-  {
-    "name": "WeChat-AI",
-    "description": "WeChat AI 角色市场 · 分享角色、多人世界与人物关系",
-    "stargazers_count": 0,
-    "forks_count": 0,
-    "language": "TypeScript",
-    "pushed_at": "2026-12-30T16:27:37Z",
-    "html_url": "https://github.com/shiaho777/WeChat-AI"
   },
   {
     "name": "pocket-linux",
@@ -304,15 +295,6 @@
     "language": null,
     "pushed_at": "2026-09-17T06:21:35Z",
     "html_url": "https://github.com/shiaho777/pocket-linux-images"
-  },
-  {
-    "name": "charter",
-    "description": "Charter — agent-native Android framework: Compose design system, enforceable AGENTS.md contracts, and a one-command acceptance harness",
-    "stargazers_count": 0,
-    "forks_count": 1,
-    "language": "Kotlin",
-    "pushed_at": "2026-09-10T05:36:50Z",
-    "html_url": "https://github.com/shiaho777/charter"
   },
   {
     "name": "issue-pr-ci-delivery",
