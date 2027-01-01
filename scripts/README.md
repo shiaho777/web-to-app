@@ -4,6 +4,7 @@ Run these commands from the repository root with Python 3. The checks below leav
 
 | Check | Command |
 | --- | --- |
+| Verify Play release DEX checksums and R8 metrics | `python3 scripts/check_release_optimization.py app/build/outputs/bundle/gplayRelease/app-gplay-release.aab --baseline previous.aab` |
 | Compare exported config keys with the shell reader | `python3 scripts/check_config_field_drift.py` |
 | Check Compose screens and components against the [UI baseline](ui/ui_design_allowlist.txt) | `python3 scripts/ui/audit_ui_design_system.py --enforce-baseline` |
 | Validate plugin metadata and files | `python3 scripts/modules/validate_modules.py` |
