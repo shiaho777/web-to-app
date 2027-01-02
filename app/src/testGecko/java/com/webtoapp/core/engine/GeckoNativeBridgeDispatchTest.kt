@@ -19,12 +19,6 @@ import org.mozilla.geckoview.GeckoResult
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 
-/**
- * GeckoView delivers [org.mozilla.geckoview.WebExtension.MessageDelegate.onMessage]
- * on the UI thread. The CORS bridge's OkHttp call has to leave that thread
- * before it touches a socket, or Android throws NetworkOnMainThreadException
- * and the page's fetch fails (#1283).
- */
 @RunWith(RobolectricTestRunner::class)
 class GeckoNativeBridgeDispatchTest {
 
@@ -32,7 +26,6 @@ class GeckoNativeBridgeDispatchTest {
 
     @Before
     fun seedGeckoHandler() {
-        // GeckoResult captures the UI handler when it is created on the main thread.
         GeckoViewEngine.ensureGeckoHandlerSeeded()
     }
 
@@ -55,7 +48,6 @@ class GeckoNativeBridgeDispatchTest {
                 """{"ok":true}"""
             }
         } finally {
-            // Released below, after the assertions that must observe the parked request.
         }
         try {
             assertThat(entered.await(2, TimeUnit.SECONDS)).isTrue()

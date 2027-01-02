@@ -1,6 +1,12 @@
 package com.webtoapp.core.download
 
+import android.app.Activity
+import android.content.DialogInterface
+import android.os.Looper
 import com.google.common.truth.Truth.assertThat
+import com.webtoapp.BuildConfig
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -10,8 +16,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowAlertDialog
 import java.io.File
 import java.net.InetAddress
 import java.net.ServerSocket
@@ -33,8 +42,26 @@ class DownloadFallbackPolicyTest {
 
     private fun engine() = DependencyDownloadEngine
 
+    private fun withDownloadApproval(test: suspend () -> Unit) = runBlocking {
+        if (!BuildConfig.FDROID) return@runBlocking test()
+        val controller = Robolectric.buildActivity(Activity::class.java).setup()
+        val activity = controller.get()
+        RuntimeDownloadConsent.onActivityResumed(activity)
+        try {
+            val result = async(start = CoroutineStart.UNDISPATCHED) { test() }
+            val dialog = ShadowAlertDialog.getLatestAlertDialog()
+            assertThat(dialog.isShowing).isTrue()
+            dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+            shadowOf(Looper.getMainLooper()).idle()
+            result.await()
+        } finally {
+            RuntimeDownloadConsent.onActivityPaused(activity)
+            controller.pause().stop().destroy()
+        }
+    }
+
     @Test
-    fun `slow source keeps the partial tmp and switches to the next url`() = runBlocking {
+    fun `slow source keeps the partial tmp and switches to the next url`() = withDownloadApproval {
         val (destFile, tmpFile) = dest()
         tmpFile.writeBytes(ByteArray(64))
         val calls = mutableListOf<String>()
@@ -59,7 +86,7 @@ class DownloadFallbackPolicyTest {
     }
 
     @Test
-    fun `a forbidden source advances to the next URL without repeating the request`() = runBlocking {
+    fun `a forbidden source advances to the next URL without repeating the request`() = withDownloadApproval {
         val (destFile, tmpFile) = dest()
         val mirror = "https://mirror/pkg.zip"
         val official = "https://origin/pkg.zip"
@@ -115,7 +142,7 @@ class DownloadFallbackPolicyTest {
     }
 
     @Test
-    fun `failed source retries then drops tmp before switching`() = runBlocking {
+    fun `failed source retries then drops tmp before switching`() = withDownloadApproval {
         val (destFile, tmpFile) = dest()
         tmpFile.writeBytes(ByteArray(64))
         val calls = mutableListOf<String>()
@@ -141,7 +168,7 @@ class DownloadFallbackPolicyTest {
     }
 
     @Test
-    fun `slow on the last source resumes until retries are exhausted`() = runBlocking {
+    fun `slow on the last source resumes until retries are exhausted`() = withDownloadApproval {
         val (destFile, _) = dest()
         var calls = 0
 
@@ -161,7 +188,7 @@ class DownloadFallbackPolicyTest {
     }
 
     @Test
-    fun `the only source can finish while steadily sending below the switch threshold`() = runBlocking {
+    fun `the only source can finish while steadily sending below the switch threshold`() = withDownloadApproval {
         val (destFile, _) = dest()
         val total = 2 * 1024 * 1024
         val chunk = ByteArray(4096)
@@ -198,7 +225,7 @@ class DownloadFallbackPolicyTest {
     }
 
     @Test
-    fun `corrupt source drops tmp and switches without retrying the same url`() = runBlocking {
+    fun `corrupt source drops tmp and switches without retrying the same url`() = withDownloadApproval {
         val (destFile, tmpFile) = dest()
         tmpFile.writeBytes(ByteArray(64))
         val calls = mutableListOf<String>()
@@ -222,7 +249,7 @@ class DownloadFallbackPolicyTest {
     }
 
     @Test
-    fun `corrupt on the last source fails without retry and reports the error`() = runBlocking {
+    fun `corrupt on the last source fails without retry and reports the error`() = withDownloadApproval {
         val (destFile, _) = dest()
         var calls = 0
 
@@ -242,7 +269,7 @@ class DownloadFallbackPolicyTest {
     }
 
     @Test
-    fun `success on first try makes a single call`() = runBlocking {
+    fun `success on first try makes a single call`() = withDownloadApproval {
         val (destFile, _) = dest()
         var calls = 0
 

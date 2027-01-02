@@ -35,14 +35,19 @@ Use a full data backup and choose **Back up with keys**. Keep the password separ
 
 ## CI
 
-The `check` job compiles this flavor in a **second** Gradle invocation so the flag cannot contaminate the normal build:
+The `check` job uses a separate Gradle invocation to compile the F-Droid variant and test download consent, source fallback, update channels and release metadata. Tests that depend on the Gecko SDK live in `app/src/testGecko/java` and run in the ordinary test suite.
 
 ```text
 ./gradlew -PskipShellTemplateSync=true -Pfdroid=true \
   :app:compileStandardReleaseKotlin \
   :shell:compileReleaseKotlin \
   :app:processStandardReleaseManifest \
-  :shell:processReleaseManifest
+  :shell:processReleaseManifest \
+  :app:testStandardDebugUnitTest \
+  --tests 'com.webtoapp.core.download.*' \
+  --tests '*FdroidReviewTest' \
+  --tests '*FdroidUpdateChannelGateTest' \
+  --tests '*ReleaseVersionParityTest'
 ```
 
 ## Store listing copy

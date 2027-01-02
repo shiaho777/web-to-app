@@ -35,14 +35,19 @@ F-Droid 版使用系统字体，仍可导入自己的字体，不包含 MiSans �
 
 ## CI
 
-`check` 任务用**第二次** Gradle 调用编译这个变体，避免污染普通构建：
+`check` 单独调用 Gradle 编译 F-Droid 版，并检查下载授权、下载源切换、更新渠道和版本信息。依赖 Gecko SDK 的测试放在 `app/src/testGecko/java`，由普通版完整测试套件执行。
 
 ```text
 ./gradlew -PskipShellTemplateSync=true -Pfdroid=true \
   :app:compileStandardReleaseKotlin \
   :shell:compileReleaseKotlin \
   :app:processStandardReleaseManifest \
-  :shell:processReleaseManifest
+  :shell:processReleaseManifest \
+  :app:testStandardDebugUnitTest \
+  --tests 'com.webtoapp.core.download.*' \
+  --tests '*FdroidReviewTest' \
+  --tests '*FdroidUpdateChannelGateTest' \
+  --tests '*ReleaseVersionParityTest'
 ```
 
 ## 商店文案

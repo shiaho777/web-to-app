@@ -237,6 +237,9 @@ android {
     }
 
     sourceSets {
+        if (!isFdroidBuild) {
+            getByName("test").java.srcDir("src/testGecko/java")
+        }
         getByName("main") {
             if (isFdroidBuild) {
                 java.srcDir("src/fdroid/java")
