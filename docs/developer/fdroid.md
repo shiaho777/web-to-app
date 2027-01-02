@@ -51,7 +51,7 @@ Fastlane files live at `fastlane/metadata/android/<locale>/`. F-Droid reads thos
 
 Copy the full [build recipe](https://github.com/shiaho777/web-to-app/blob/main/metadata/com.webtoapp.yml) into the [fdroiddata merge request](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/60050). Replace the version tag in `commit` with its full commit hash, keep only the latest build and run `fdroid rewritemeta` and `fdroid lint`. Verify that the commit contains the fixes and matches the host version. A tag that predates the changes will still build the old code.
 
-The recipe removes the prebuilt signer, MiSans and development fixtures before the source scan. It installs Rust and builds the signer for all four Android ABIs. Keep using the original installation channel for updates so the Android signing certificate stays the same.
+The recipe removes the prebuilt signer, MiSans, downloadable documentation examples and development fixtures before the source scan. It installs Rust and builds the signer for all four Android ABIs. Keep using the original installation channel for updates so the Android signing certificate stays the same.
 
 ## Do not mix templates
 

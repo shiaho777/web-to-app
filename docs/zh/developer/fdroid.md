@@ -51,7 +51,7 @@ Fastlane 文件在 `fastlane/metadata/android/<locale>/`。F-Droid 从本仓库�
 
 向 [fdroiddata 提交更新](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/60050)时，复制仓库里的[完整构建配方](https://github.com/shiaho777/web-to-app/blob/main/metadata/com.webtoapp.yml)。将 `commit` 中的版本标签替换为对应的完整提交哈希，只保留最新版本，运行 `fdroid rewritemeta` 和 `fdroid lint`。提交前核对指定提交是否包含修复，版本号是否与宿主一致。指向修复前的标签仍会构建旧代码。
 
-配方会在源码扫描前移除预编译的签名库、MiSans 和开发样例，安装 Rust，再从源码编译四种 Android 架构的签名库。更新应用时请继续使用原安装渠道，保持 Android 签名一致。
+配方会在源码扫描前移除预编译的签名库、MiSans、文档下载示例和开发样例，安装 Rust，再从源码编译四种 Android 架构的签名库。更新应用时请继续使用原安装渠道，保持 Android 签名一致。
 
 ## 不要混用模板
 

@@ -29,6 +29,7 @@ Builds:
     rm:
       - app/src/google
       - app/src/main/jniLibs/arm64-v8a/libwta_macos_sign.so
+      - docs/public/examples
       - examples
       - gradle/geckoview-repository.settings.gradle.kts
       - sample-bundles
