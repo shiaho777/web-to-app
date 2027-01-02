@@ -6,53 +6,60 @@ import java.text.Normalizer
 import java.util.Locale
 
 internal enum class EditorConfigSection {
-    BASIC, BROWSING, CONTENT, EXTENSIONS, EXPORT;
+    BASIC, DISPLAY, FEATURES, BROWSER, EXPORT;
 
     val title: String get() = when (this) {
         BASIC -> Strings.editorSectionBasic
-        BROWSING -> Strings.editorSectionBrowsing
-        CONTENT -> Strings.editorSectionContent
-        EXTENSIONS -> Strings.editorSectionExtensions
+        DISPLAY -> Strings.editorSectionDisplay
+        FEATURES -> Strings.editorSectionFeatures
+        BROWSER -> Strings.editorSectionBrowser
         EXPORT -> Strings.editorSectionExport
     }
 }
 
+internal fun editorCards(type: AppType, external: Boolean = false) =
+    EditorConfigCard.entries.filter { it != EditorConfigCard.WEB_LAUNCH && it.isVisible(type, external) }
+
 internal enum class EditorConfigCard(val section: EditorConfigSection) {
     BASIC_INFO(EditorConfigSection.BASIC),
-    PWA(EditorConfigSection.BASIC),
     WEB_LAUNCH(EditorConfigSection.BASIC),
-    BROWSER_TOOLBAR(EditorConfigSection.BROWSING),
-    FULLSCREEN(EditorConfigSection.BROWSING),
-    ORIENTATION(EditorConfigSection.BROWSING),
-    KEEP_SCREEN_ON(EditorConfigSection.BROWSING),
-    CONTROL_ACCENT(EditorConfigSection.BROWSING),
-    CONTROLLER(EditorConfigSection.BROWSING),
-    FLOATING_WINDOW(EditorConfigSection.BROWSING),
-    LONG_PRESS_MENU(EditorConfigSection.BROWSING),
-    SPLASH(EditorConfigSection.CONTENT),
-    MUSIC(EditorConfigSection.CONTENT),
-    ANNOUNCEMENT(EditorConfigSection.CONTENT),
-    TRANSLATION(EditorConfigSection.CONTENT),
-    PLUGINS(EditorConfigSection.EXTENSIONS),
-    AD_BLOCK(EditorConfigSection.EXTENSIONS),
-    ACTIVATION(EditorConfigSection.EXTENSIONS),
-    DNS(EditorConfigSection.EXTENSIONS),
-    DEVICE_DISGUISE(EditorConfigSection.EXTENSIONS),
-    AUTO_START(EditorConfigSection.EXTENSIONS),
-    BROWSER_ADVANCED(EditorConfigSection.EXTENSIONS),
-    SPECIAL(EditorConfigSection.EXTENSIONS),
-    EXPORT(EditorConfigSection.EXPORT);
+    PWA(EditorConfigSection.BASIC),
+    SPLASH(EditorConfigSection.BASIC),
+    MUSIC(EditorConfigSection.BASIC),
+    ANNOUNCEMENT(EditorConfigSection.BASIC),
+    BROWSER_TOOLBAR(EditorConfigSection.DISPLAY),
+    FULLSCREEN(EditorConfigSection.DISPLAY),
+    ORIENTATION(EditorConfigSection.DISPLAY),
+    KEEP_SCREEN_ON(EditorConfigSection.DISPLAY),
+    CONTROL_ACCENT(EditorConfigSection.DISPLAY),
+    CONTROLLER(EditorConfigSection.DISPLAY),
+    FLOATING_WINDOW(EditorConfigSection.DISPLAY),
+    LONG_PRESS_MENU(EditorConfigSection.DISPLAY),
+    TRANSLATION(EditorConfigSection.FEATURES),
+    PLUGINS(EditorConfigSection.FEATURES),
+    AD_BLOCK(EditorConfigSection.FEATURES),
+    ACTIVATION(EditorConfigSection.FEATURES),
+    AUTO_START(EditorConfigSection.FEATURES),
+    NOTIFICATIONS(EditorConfigSection.FEATURES),
+    DNS(EditorConfigSection.BROWSER),
+    DEVICE_DISGUISE(EditorConfigSection.BROWSER),
+    BROWSER_ADVANCED(EditorConfigSection.BROWSER),
+    SPECIAL(EditorConfigSection.BROWSER),
+    APP_BUILD(EditorConfigSection.EXPORT),
+    RUNTIME_PERMISSIONS(EditorConfigSection.EXPORT);
 
     fun isVisible(appType: AppType, external: Boolean = false): Boolean = when {
         this == CONTROL_ACCENT || this == CONTROLLER -> !external && appType !in listOf(AppType.IMAGE, AppType.VIDEO, AppType.GALLERY)
         appType != AppType.WEB -> this != PWA && this != WEB_LAUNCH
         external -> this == BASIC_INFO || this == WEB_LAUNCH || this == ORIENTATION || this == SPLASH ||
-            this == ANNOUNCEMENT || this == ACTIVATION || this == EXPORT
+            this == ANNOUNCEMENT || this == ACTIVATION || section == EditorConfigSection.EXPORT
         else -> true
     }
 
-    fun listIndex(appType: AppType, hasError: Boolean, external: Boolean = false): Int =
-        entries.take(ordinal).count { it.isVisible(appType, external) } + section.ordinal + 1 + if (hasError) 1 else 0
+    fun listIndex(appType: AppType, hasError: Boolean, external: Boolean = false): Int {
+        val position = if (this == WEB_LAUNCH) 0 else editorCards(appType, external).indexOf(this)
+        return position + if (hasError) 1 else 0
+    }
 }
 
 internal data class EditorSetting(
@@ -61,6 +68,10 @@ internal data class EditorSetting(
     val aliases: List<String> = emptyList()
 ) {
     val title: String get() = path.last()
+    val location: String get() {
+        val root = if (card == EditorConfigCard.WEB_LAUNCH) Strings.editorTopBar else card.section.title
+        return (listOf(root) + path.dropLast(1)).joinToString(" › ")
+    }
     val key: String get() = "${card.name}/${path.joinToString("/")}"
 }
 
@@ -69,7 +80,7 @@ internal class EditorSettingsSearch(settings: List<EditorSetting>) {
     private val index = settings.distinctBy { it.key }.map { setting ->
         setting to SearchDocument(
             setting.title,
-            (listOf(setting.card.section.title) + setting.path.dropLast(1)).joinToString(" "),
+            setting.location,
             setting.aliases
         )
     }

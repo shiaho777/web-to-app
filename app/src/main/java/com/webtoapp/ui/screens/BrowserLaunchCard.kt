@@ -1,28 +1,33 @@
 package com.webtoapp.ui.screens
 
 import com.webtoapp.ui.components.ColorPickerDialog
+import com.webtoapp.ui.agent.components.MarkdownText
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material.icons.outlined.ColorLens
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.WebAsset
+import androidx.compose.material.icons.outlined.Verified
+import androidx.compose.material.icons.outlined.Tab
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -37,13 +42,34 @@ import com.webtoapp.ui.animation.CardCollapseTransition
 import com.webtoapp.ui.animation.CardExpandTransition
 import com.webtoapp.ui.design.*
 import com.webtoapp.ui.theme.LocalShowDescriptions
-import com.webtoapp.ui.theme.ifDescriptionsShown
 import com.webtoapp.ui.viewmodel.EditState
 import com.webtoapp.ui.viewmodel.editorWebUrl
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+internal val BrowserLaunchConfig.modeTitle: String
+    get() = when (mode) {
+        BrowserLaunchConfig.TWA -> "TWA"
+        BrowserLaunchConfig.CUSTOM_TABS -> "Custom Tabs"
+        else -> Strings.webLaunchEmbedded
+    }
+
+internal fun webLaunchComparison(): String = with(Strings) {
+    val embeddedOnly = "$launchYes | $launchNo | $launchNo"
+    """
+        | $launchCompare | $webLaunchEmbedded | TWA | Custom Tabs |
+        | :--- | :---: | :---: | :---: |
+        | $launchEngine | $launchInApp | $launchBrowser | $launchBrowser |
+        | $browserToolbarLabel | $launchOptional | $launchVerified | $launchVisible |
+        | $launchSharedLogin | $launchNo | $launchYes | $launchYes |
+        | $launchSiteCheck | $launchNo | $launchYes | $launchNo |
+        | $launchScripts | $embeddedOnly |
+        | $pluginsTitle | $embeddedOnly |
+        | $adBlocking | $embeddedOnly |
+    """.trimIndent()
+}
 
 @Composable
 internal fun BrowserLaunchCard(state: EditState, project: WebApp?, change: (BrowserLaunchConfig) -> Unit) {
@@ -53,41 +79,40 @@ internal fun BrowserLaunchCard(state: EditState, project: WebApp?, change: (Brow
     val titles = listOf(Strings.webLaunchEmbedded, Strings.webLaunchTrusted, Strings.webLaunchTabs)
     val index = modes.indexOf(config.mode).coerceAtLeast(0)
     WtaSettingCard {
-        WtaSettingRow(
-            title = Strings.webLaunchMode, icon = Icons.Outlined.Language,
-            subtitle = if (config.mode == BrowserLaunchConfig.TWA) titles[index].ifDescriptionsShown() else null
-        )
         Column(
-            Modifier.padding(horizontal = WtaSpacing.RowHorizontal).padding(bottom = WtaSpacing.ContentGap),
+            Modifier.padding(WtaSpacing.ContentGap).wtaSettingAnchor(Strings.webLaunchMode),
             verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
         ) {
-            WtaVisualChoices(
-                listOf(titles.first(), "TWA", "Custom Tabs"), index,
-                { change(config.copy(mode = modes[it])) }
-            ) { mode, tint ->
-                val toolbar = if (mode == 0) tint else toolbarColor(config.toolbarColor) ?: tint
-                val ink = if (toolbar.luminance() > .179f) Color.Black else Color.White
-                Canvas(Modifier.size(42.dp, 32.dp)) {
-                    val w = size.width
-                    val h = size.height
-                    drawRoundRect(tint.copy(alpha = .13f), cornerRadius = CornerRadius(4.dp.toPx()))
-                    if (mode == 2) {
-                        drawRoundRect(toolbar, size = Size(w, h * .27f), cornerRadius = CornerRadius(2.dp.toPx()))
-                        drawCircle(ink, w * .036f, Offset(w * .1f, h * .135f))
-                        drawRect(ink.copy(alpha = .86f), Offset(w * .23f, h * .11f), Size(w * .52f, h * .05f))
+            val icons = listOf(Icons.Outlined.WebAsset, Icons.Outlined.Verified, Icons.Outlined.Tab)
+            val labels = listOf(titles.first(), "TWA", "Custom Tabs")
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val showIcons = maxWidth.value / LocalDensity.current.fontScale >= 300f
+                WtaSelectionStrip(modes.size, index, { change(config.copy(mode = modes[it])) }) { mode, _ ->
+                    Row(
+                        Modifier.clearAndSetSemantics { contentDescription = titles[mode] },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        if (showIcons) Icon(icons[mode], null, Modifier.size(16.dp))
+                        Text(labels[mode], style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
                     }
-                    val y = if (mode == 2) .38f else .13f
-                    drawRoundRect(tint.copy(alpha = .55f), Offset(w * .1f, h * y), Size(w * .8f, h * .24f),
-                        CornerRadius(1.5.dp.toPx()))
-                    repeat(if (mode == 1) 3 else 2) { line ->
-                        drawRect(tint, Offset(w * .1f, h * (y + .34f + line * .13f)), Size(w * (.77f - line * .16f), h * .055f))
-                    }
-                    if (mode == 0) drawRect(tint, Offset(w * .1f, h * .8f), Size(w * .8f, h * .09f))
                 }
             }
-            if (config.external && LocalShowDescriptions.current) {
-                Text(Strings.webLaunchHint, style = MaterialTheme.typography.bodySmall)
+            val guide = when (config.mode) {
+                BrowserLaunchConfig.TWA -> Strings.launchTwaGuide
+                BrowserLaunchConfig.CUSTOM_TABS -> Strings.launchTabsGuide
+                else -> Strings.launchEmbeddedGuide
             }
+            MarkdownText(
+                text = guide,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = WtaSpacing.Small, vertical = WtaSpacing.Tiny)
+            )
+            MarkdownText(
+                text = remember(Strings.lang) { webLaunchComparison() },
+                color = MaterialTheme.colorScheme.onSurface,
+                highlightedColumn = index + 1
+            )
             if (config.external && state.url.isNotBlank() && config.target(url) == null) {
                 Text(
                     if (config.mode == BrowserLaunchConfig.TWA) Strings.webLaunchInvalid else Strings.pleaseEnterValidUrl,
@@ -96,8 +121,11 @@ internal fun BrowserLaunchCard(state: EditState, project: WebApp?, change: (Brow
                 )
             }
         }
-        AnimatedVisibility(config.external, enter = CardExpandTransition, exit = CardCollapseTransition) {
-            Column {
+    }
+    AnimatedVisibility(config.external, enter = CardExpandTransition, exit = CardCollapseTransition) {
+        Column {
+            Spacer(Modifier.height(WtaSpacing.CardGap))
+            WtaSettingCard {
                 Column(Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.Small),
                     verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
                     BrowserPicker(config, change)

@@ -12,9 +12,9 @@ Identify the URL that fails first. Change one setting at a time and reload to ch
 
 | Symptom | Where to check |
 | --- | --- |
-| Domain lookup fails | **Extensions & Network → [Custom DNS](../app-actions/edit-common-config/custom-dns)**. Turn it off to compare the system resolver |
+| Domain lookup fails | **Browser → [Custom DNS](../app-actions/edit-common-config/custom-dns)**. Turn it off to compare the system resolver |
 | Images or scripts fail through a proxy | **Advanced Settings → Network Access**. Check the address, authentication, bypass rules and Hosts entries |
-| The server requires a client certificate | **[APK export settings](../app-actions/edit-common-config/apk-export) → Network Trust**. Verify the certificate and host, then rebuild |
+| The server requires a client certificate | **[Runtime & permissions](../app-actions/edit-common-config/apk-export) → Network Trust**. Verify the certificate and host, then rebuild |
 | The site needs a backup address | **[Special Settings](../app-actions/edit-common-config/special-settings) → Site Compatibility → Failover (Backup URLs)** |
 | A local server refuses connections | Check the [runtime and port](./runtimes) and compare the listening port with the page URL |
 

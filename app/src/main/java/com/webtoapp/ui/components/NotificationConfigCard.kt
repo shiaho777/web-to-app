@@ -60,7 +60,6 @@ fun NotificationConfigCard(
     WtaSettingCard(modifier = modifier) {
         WtaToggleRow(
             title = title, icon = Icons.Outlined.Notifications,
-            subtitle = Strings.noticeHint.ifDescriptionsShown(),
             checked = enabled, enabled = editable, onCheckedChange = onEnabledChange
         )
         AnimatedVisibility(visible, enter = CardExpandTransition, exit = CardCollapseTransition) {
@@ -69,6 +68,9 @@ fun NotificationConfigCard(
                     Modifier.padding(horizontal = WtaSpacing.RowHorizontal).padding(top = WtaSpacing.Small),
                     verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
                 ) {
+                    if (desktop) Strings.noticeHint.ifDescriptionsShown()?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     val alerts = buildList {
                         add(WtaOption(Strings.smartSound, config.sound, Icons.AutoMirrored.Outlined.VolumeUp, Strings.noticeSound, active) {
                             onConfigChange(config.copy(sound = it))

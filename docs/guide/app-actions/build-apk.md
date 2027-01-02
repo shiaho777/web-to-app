@@ -62,7 +62,7 @@ For an update, verify the original package and key, then increase the version co
 - **Smart Notifications** shares the editor setting for web notifications, reminders and background delivery. See [special settings](/guide/app-actions/edit-common-config/special-settings).
 - Under **App features**, enable [File provider](/guide/app-actions/edit-common-config/apk-export#file-provider) to let file managers such as MT Manager access selected app folders without root. Choose read-only or read/write access, or revoke existing grants.
 - **Force full rebuild** — skip incremental caching.
-- **Version code** Check **Auto-bump version** in APK Export Config. For an update, confirm a higher version code in the build summary and keep the existing package name and signing key.
+- **Version code** Check **Auto-bump version** in App & build. For an update, confirm a higher version code in the build summary and keep the existing package name and signing key.
 
 A **preflight check** runs first and reports blocking errors. After a successful build the summary offers [Export source](/guide/app-actions/export-apk), and you can jump to [AAB export](/guide/more-features/google-play).
 

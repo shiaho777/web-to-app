@@ -36,4 +36,4 @@ For TWA, distinguish the upload key from the app signing certificate used on ins
 
 ## APK and AAB targets
 
-Regular APKs default to `minSdk` 23 and `targetSdk` 35. You can raise the minimum or adjust the target in [APK Export Config](/guide/app-actions/edit-common-config/apk-export). Server projects use a fixed APK target of 28. WebToApp sets the AAB target to 36 during export, so you can leave the APK target unchanged.
+Regular APKs default to `minSdk` 23 and `targetSdk` 35. You can raise the minimum or adjust the target in [App & build](/guide/app-actions/edit-common-config/apk-export). Server projects use a fixed APK target of 28. WebToApp sets the AAB target to 36 during export, so you can leave the APK target unchanged.

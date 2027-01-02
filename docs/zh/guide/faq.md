@@ -85,11 +85,11 @@ outline: [2, 3]
 
 ### 生成的应用使用什么 targetSdk？
 
-常规 APK 默认使用 `targetSdk` 35，在 [APK 导出配置](/zh/guide/app-actions/edit-common-config/apk-export)里可选 28、31、33、34、35 或 36。服务端项目固定为 28。最低版本 `minSdk` 默认是 23，可以提高，但不能超过目标版本。导出 AAB 时目标版本会设为 36。
+常规 APK 默认使用 `targetSdk` 35，在 [应用与构建](/zh/guide/app-actions/edit-common-config/apk-export)里可选 28、31、33、34、35 或 36。服务端项目固定为 28。最低版本 `minSdk` 默认是 23，可以提高，但不能超过目标版本。导出 AAB 时目标版本会设为 36。
 
 ### 如何用自己的密钥签名？
 
-在 [APK 导出配置](/zh/guide/app-actions/edit-common-config/apk-export)中创建或导入密钥库（PKCS12、PFX、JKS 或 BKS），再选择签名方案（V1、V2、V3）。更新已安装的应用时，请沿用原包名和签名密钥。
+在 [应用与构建](/zh/guide/app-actions/edit-common-config/apk-export)中创建或导入密钥库（PKCS12、PFX、JKS 或 BKS），再选择签名方案（V1、V2、V3）。更新已安装的应用时，请沿用原包名和签名密钥。
 
 ### 构建产物存在哪里？
 
@@ -117,7 +117,7 @@ outline: [2, 3]
 
 ### 如何预览使用自有 CA 证书的 HTTPS 站点？
 
-确认手机已安装该站点使用的可信 CA 证书。在项目的 **APK 导出配置 → [网络信任](/zh/guide/app-actions/edit-common-config/apk-export#网络信任)** 中开启 **信任用户安装 CA**，保存后用系统 WebView 预览原网址。只有此项目的设置会改变。站点证书仍须在有效期内并与主机名匹配。
+确认手机已安装该站点使用的可信 CA 证书。在项目的 **运行与权限 → [网络信任](/zh/guide/app-actions/edit-common-config/apk-export#网络信任)** 中开启 **信任用户安装 CA**，保存后用系统 WebView 预览原网址。只有此项目的设置会改变。站点证书仍须在有效期内并与主机名匹配。
 
 ### 为什么导出的 APK 无法打开自建 HTTPS 站点？
 

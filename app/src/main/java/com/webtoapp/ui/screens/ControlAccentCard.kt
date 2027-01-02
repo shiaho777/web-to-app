@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.ui.Alignment
@@ -35,11 +37,11 @@ import com.webtoapp.ui.theme.ifDescriptionsShown
 internal fun ControlAccentCard(config: ControlAccentConfig, change: (ControlAccentConfig) -> Unit) {
     val schemes = com.webtoapp.ui.appearance.LocalSchemes.current
     val values = config.themed(schemes.light.primary.toArgb(), schemes.dark.primary.toArgb())
-    WtaSettingCard {
+    val count = if (config == ControlAccentConfig()) 2 else 3
+    AccentPart(0, count) {
         WtaToggleRow(
             title = Strings.controlAccent,
             icon = Icons.Outlined.Palette,
-            subtitle = Strings.controlAccentHint.ifDescriptionsShown(),
             checked = config.enabled,
             onCheckedChange = { change(config.enableAccent(it)) }
         )
@@ -49,6 +51,7 @@ internal fun ControlAccentCard(config: ControlAccentConfig, change: (ControlAcce
             enter = CardExpandTransition, exit = CardCollapseTransition
         ) {
             Column {
+                AccentHint(Strings.controlAccentHint)
                 val showDark = !config.followLight || wtaSettingRequested(Strings.statusBarDarkModeLabel)
                 Row(Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal),
                     horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
@@ -65,10 +68,10 @@ internal fun ControlAccentCard(config: ControlAccentConfig, change: (ControlAcce
                 )
             }
         }
-        WtaSectionDivider()
+    }
+    AccentPart(1, count) {
         WtaToggleRow(
             title = Strings.pageSelectionColor, icon = Icons.Outlined.FormatColorText,
-            subtitle = Strings.selectionBackgroundHint.ifDescriptionsShown(),
             checked = config.selectionEnabled,
             onCheckedChange = { change(config.enableSelection(it)) }
         )
@@ -76,36 +79,57 @@ internal fun ControlAccentCard(config: ControlAccentConfig, change: (ControlAcce
             visible = wtaSettingChildrenVisible(Strings.pageSelectionColor, config.selectionEnabled),
             enter = CardExpandTransition, exit = CardCollapseTransition
         ) {
-            val value = values.selection()
-            val hex = "#%08X".format(value)
-            var editing by remember { mutableStateOf(false) }
-            Surface(
-                onClick = rememberHapticClick { editing = true },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal)
-                    .wtaSettingAnchor(Strings.selectionBackground),
-                shape = RoundedCornerShape(WtaRadius.Control), color = MaterialTheme.colorScheme.surfaceContainerLow,
-                enabled = config.selectionEnabled
-            ) {
-                Row(Modifier.padding(WtaSpacing.ContentGap), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
-                    Column(Modifier.weight(1f)) {
-                        Text(Strings.selectionBackground, style = MaterialTheme.typography.labelLarge)
-                        Text(hex, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+            Column(Modifier.padding(bottom = WtaSpacing.ContentGap)) {
+                AccentHint(Strings.selectionBackgroundHint)
+                val value = values.selection()
+                val hex = "#%08X".format(value)
+                var editing by remember { mutableStateOf(false) }
+                Surface(
+                    onClick = rememberHapticClick { editing = true },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal)
+                        .wtaSettingAnchor(Strings.selectionBackground),
+                    shape = RoundedCornerShape(WtaRadius.Control), color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    enabled = config.selectionEnabled
+                ) {
+                    Row(Modifier.padding(WtaSpacing.ContentGap), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+                        Column(Modifier.weight(1f)) {
+                            Text(Strings.selectionBackground, style = MaterialTheme.typography.labelLarge)
+                            Text(hex, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+                        }
+                        val ink = Color(value)
+                        Text(Strings.preview, Modifier.weight(.76f, fill = false).background(ink)
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                            color = contrast(ink.compositeOver(MaterialTheme.colorScheme.surfaceContainerLow)))
+                        Icon(Icons.Outlined.Edit, null, Modifier.size(17.dp), MaterialTheme.colorScheme.primary)
                     }
-                    val ink = Color(value)
-                    Text(Strings.preview, Modifier.weight(.76f, fill = false).background(ink)
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                        color = contrast(ink.compositeOver(MaterialTheme.colorScheme.surfaceContainerLow)))
-                    Icon(Icons.Outlined.Edit, null, Modifier.size(17.dp), MaterialTheme.colorScheme.primary)
                 }
+                if (editing) ColorPickerDialog(hex, { change(config.copy(selectionColor = it.uppercase())) }, { editing = false })
             }
-            if (editing) ColorPickerDialog(hex, { change(config.copy(selectionColor = it.uppercase())) }, { editing = false })
         }
-        if (config != ControlAccentConfig()) {
-            WtaSectionDivider()
+    }
+    if (count == 3) {
+        AccentPart(2, count) {
             WtaSettingRow(title = Strings.restoreDefault, icon = Icons.Outlined.Restore,
                 onClick = { change(ControlAccentConfig()) })
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun AccentPart(index: Int, count: Int, content: @Composable ColumnScope.() -> Unit) {
+    if (index > 0) Spacer(Modifier.height(ListItemDefaults.SegmentedGap))
+    CompositionLocalProvider(LocalSettingGroupShape provides ListItemDefaults.segmentedShapes(index, count).shape) {
+        WtaSettingCard(content = content)
+    }
+}
+
+@Composable
+private fun AccentHint(text: String) {
+    text.ifDescriptionsShown()?.let {
+        Text(it, Modifier.padding(horizontal = WtaSpacing.RowHorizontal).padding(bottom = WtaSpacing.ContentGap),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

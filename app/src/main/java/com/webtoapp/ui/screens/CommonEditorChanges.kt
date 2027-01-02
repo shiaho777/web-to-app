@@ -262,18 +262,18 @@ internal fun commonChanges(saved: EditState, draft: EditState): List<CommonChang
             activationRemoteConfig = it.activationRemoteConfig)
     }
     browser(EditorConfigCard.SPECIAL, Strings.antiCaptureTitle) { copy(antiCapture = it.antiCapture) }
-    browser(EditorConfigCard.EXPORT, Strings.clientCertificateAuthTitle) {
+    browser(EditorConfigCard.RUNTIME_PERMISSIONS, Strings.clientCertificateAuthTitle) {
         copy(clientCertificateAuthEnabled = it.clientCertificateAuthEnabled)
     }
     val trust = draft.apkExportConfig.networkTrustConfig
-    group(EditorConfigCard.EXPORT, Strings.networkTrustTitle) { savedState ->
+    group(EditorConfigCard.RUNTIME_PERMISSIONS, Strings.networkTrustTitle) { savedState ->
         val original = savedState.apkExportConfig.networkTrustConfig
         copy(apkExportConfig = apkExportConfig.copy(networkTrustConfig = apkExportConfig.networkTrustConfig.copy(
             trustSystemCa = original.trustSystemCa, trustUserCa = original.trustUserCa,
             customCaCertificates = original.customCaCertificates
         )))
     }
-    group(EditorConfigCard.EXPORT, Strings.cleartextPolicyTitle, trust.trafficMode.title) { savedState ->
+    group(EditorConfigCard.RUNTIME_PERMISSIONS, Strings.cleartextPolicyTitle, trust.trafficMode.title) { savedState ->
         val original = savedState.apkExportConfig.networkTrustConfig
         copy(apkExportConfig = apkExportConfig.copy(networkTrustConfig = apkExportConfig.networkTrustConfig.copy(
             cleartextTrafficPermitted = original.cleartextTrafficPermitted,
@@ -325,7 +325,7 @@ internal fun commonChanges(saved: EditState, draft: EditState): List<CommonChang
     group(EditorConfigCard.BROWSER_ADVANCED, Strings.engineSelectTitle) {
         copy(apkExportConfig = apkExportConfig.copy(engineType = it.apkExportConfig.engineType))
     }
-    group(EditorConfigCard.SPECIAL, Strings.notificationConfigTitle) {
+    group(EditorConfigCard.NOTIFICATIONS, Strings.notificationConfigTitle) {
         copy(
             webViewConfig = webViewConfig.restoreNotices(it.webViewConfig),
             apkExportConfig = apkExportConfig.copy(
@@ -335,7 +335,7 @@ internal fun commonChanges(saved: EditState, draft: EditState): List<CommonChang
         )
     }
     projections.add { copy(performanceOptimization = it.performanceOptimization) }
-    group(EditorConfigCard.EXPORT, Strings.performanceOptimization) {
+    group(EditorConfigCard.RUNTIME_PERMISSIONS, Strings.performanceOptimization) {
         copy(
             webViewConfig = webViewConfig.copy(performanceOptimization = it.webViewConfig.performanceOptimization),
             apkExportConfig = apkExportConfig.copy(
@@ -348,13 +348,21 @@ internal fun commonChanges(saved: EditState, draft: EditState): List<CommonChang
     group(EditorConfigCard.BROWSER_ADVANCED, Strings.editorOtherBrowser) { baseline ->
         copy(webViewConfig = projections.fold(baseline.webViewConfig) { config, project -> config.project(webViewConfig) })
     }
-    group(EditorConfigCard.EXPORT, Strings.documentsProvider + " · " + Strings.apkLoggingTitle) {
+    group(EditorConfigCard.RUNTIME_PERMISSIONS, Strings.documentsProvider + " · " + Strings.apkLoggingTitle) {
         copy(apkExportConfig = apkExportConfig.copy(
             appDocuments = it.apkExportConfig.appDocuments, loggingEnabled = it.apkExportConfig.loggingEnabled
         ))
     }
-    group(EditorConfigCard.EXPORT, Strings.apkExportConfig) {
+    group(EditorConfigCard.RUNTIME_PERMISSIONS, Strings.capabilityPermissions) {
+        copy(apkExportConfig = apkExportConfig.copy(
+            runtimePermissions = it.apkExportConfig.runtimePermissions,
+            autoEnabledPermissions = it.apkExportConfig.autoEnabledPermissions
+        ))
+    }
+    group(EditorConfigCard.APP_BUILD, Strings.editorAppBuild) {
         copy(apkExportConfig = it.apkExportConfig.copy(
+            runtimePermissions = apkExportConfig.runtimePermissions,
+            autoEnabledPermissions = apkExportConfig.autoEnabledPermissions,
             networkTrustConfig = apkExportConfig.networkTrustConfig,
             appDocuments = apkExportConfig.appDocuments, loggingEnabled = apkExportConfig.loggingEnabled,
             engineType = apkExportConfig.engineType,

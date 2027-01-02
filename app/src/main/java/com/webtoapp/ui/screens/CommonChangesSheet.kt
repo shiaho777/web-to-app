@@ -40,10 +40,12 @@ internal fun EditorConfigCard.commonIcon(): ImageVector = when (this) {
     EditorConfigCard.ACTIVATION -> Icons.Outlined.Key
     EditorConfigCard.DNS -> Icons.Outlined.Dns
     EditorConfigCard.DEVICE_DISGUISE -> Icons.Outlined.PhonelinkSetup
+    EditorConfigCard.NOTIFICATIONS -> Icons.Outlined.Notifications
     EditorConfigCard.AUTO_START -> Icons.Outlined.Schedule
     EditorConfigCard.BROWSER_ADVANCED -> Icons.Outlined.Tune
     EditorConfigCard.SPECIAL -> Icons.Outlined.SettingsSuggest
-    EditorConfigCard.EXPORT -> Icons.Outlined.SettingsApplications
+    EditorConfigCard.APP_BUILD -> Icons.Outlined.SettingsApplications
+    EditorConfigCard.RUNTIME_PERMISSIONS -> Icons.Outlined.AdminPanelSettings
 }
 
 @Composable

@@ -595,7 +595,7 @@ class MainViewModel(
     private fun validateInput(state: EditState, url: String?): Boolean {
         return when {
             state.name.isBlank() -> {
-                _uiState.value = UiState.Error(Strings.pleaseEnterAppName)
+                _uiState.value = UiState.Error(Strings.pleaseEnterAppName, EditorInputGroup.PROJECT)
                 false
             }
 
@@ -603,33 +603,34 @@ class MainViewModel(
                 !(state.activationEnabled &&
                     state.activationRemoteConfig?.enabled == true &&
                     state.activationRemoteConfig?.deliverUrl == true) -> {
-                _uiState.value = UiState.Error(Strings.pleaseEnterWebsiteUrl)
+                _uiState.value = UiState.Error(Strings.pleaseEnterWebsiteUrl, EditorInputGroup.PROJECT)
                 false
             }
             url == null -> {
-                _uiState.value = UiState.Error(Strings.pleaseEnterValidUrl)
+                _uiState.value = UiState.Error(Strings.pleaseEnterValidUrl, EditorInputGroup.PROJECT)
                 false
             }
 
             state.appType == AppType.WEB && !state.webViewConfig.browserLaunch.valid(url) -> {
-                _uiState.value = UiState.Error(Strings.webLaunchInvalid)
+                val target = if (state.webViewConfig.browserLaunch.target(url) == null) EditorInputGroup.PROJECT else EditorInputGroup.LAUNCH
+                _uiState.value = UiState.Error(Strings.webLaunchInvalid, target)
                 false
             }
 
             state.activationEnabled &&
                 state.activationRemoteConfig?.encryptUrl == true &&
                 state.activationRemoteConfig?.aesKeyBase64.isNullOrBlank() -> {
-                _uiState.value = UiState.Error(Strings.remoteActivationEncryptUrlNeedsKey)
+                _uiState.value = UiState.Error(Strings.remoteActivationEncryptUrlNeedsKey, EditorInputGroup.ACTIVATION)
                 false
             }
 
             state.appType == AppType.HTML && (state.htmlConfig?.files?.isEmpty() != false) -> {
-                _uiState.value = UiState.Error(Strings.pleaseSelectHtmlFile)
+                _uiState.value = UiState.Error(Strings.pleaseSelectHtmlFile, EditorInputGroup.PROJECT)
                 false
             }
 
             (state.appType == AppType.IMAGE || state.appType == AppType.VIDEO) && state.url.isBlank() -> {
-                _uiState.value = UiState.Error(Strings.mediaFilePathEmpty)
+                _uiState.value = UiState.Error(Strings.mediaFilePathEmpty, EditorInputGroup.PROJECT)
                 false
             }
             else -> true
@@ -1607,6 +1608,8 @@ private class EditorSaveFiles(private val context: Context) {
     }
 }
 
+enum class EditorInputGroup { PROJECT, ACTIVATION, LAUNCH }
+
 sealed class UiState {
     data object Idle : UiState()
     data object Loading : UiState()
@@ -1618,5 +1621,5 @@ sealed class UiState {
         val percent: Int get() = if (total > 0) (current * 100 / total).coerceIn(0, 100) else 0
     }
     data class Success(val message: String) : UiState()
-    data class Error(val message: String) : UiState()
+    data class Error(val message: String, val inputGroup: EditorInputGroup? = null) : UiState()
 }

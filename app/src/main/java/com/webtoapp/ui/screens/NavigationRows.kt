@@ -64,7 +64,7 @@ internal val BackButtonPosition.label: String
 
 @Composable
 internal fun BrowserToolbarCard(web: WebViewConfig, editable: Boolean, change: (WebViewConfig) -> Unit) {
-    WtaSettingCard { ToolbarRows(web, editable, change) }
+    WtaSettingCard { ToolbarRows(web, editable, change, compact = true) }
 }
 
 @Composable
@@ -142,7 +142,17 @@ internal fun BrowserContentRows(
 }
 
 @Composable
-private fun ToolbarRows(web: WebViewConfig, editable: Boolean, change: (WebViewConfig) -> Unit) {
+private fun BackPositionChoices(
+    web: WebViewConfig, editable: Boolean, change: (WebViewConfig) -> Unit, modifier: Modifier = Modifier
+) {
+    WtaLabeledChoices(
+        backPositionTitle(), BackButtonPosition.entries.map { it.label }, web.backButtonPosition.ordinal,
+        modifier = modifier.padding(vertical = WtaSpacing.Tiny), enabled = editable
+    ) { change(web.withBackButtonPosition(BackButtonPosition.entries[it])) }
+}
+
+@Composable
+private fun ToolbarRows(web: WebViewConfig, editable: Boolean, change: (WebViewConfig) -> Unit, compact: Boolean = false) {
     val enabled = web.browserToolbarEnabled && web.hasToolbarControls
     WtaToggleRow(
         icon = Icons.Outlined.WebAsset,
@@ -150,10 +160,7 @@ private fun ToolbarRows(web: WebViewConfig, editable: Boolean, change: (WebViewC
         checked = enabled, enabled = editable,
         onCheckedChange = { change(web.withBrowserToolbarEnabled(it)) }
     )
-    WtaLabeledChoices(
-        backPositionTitle(), BackButtonPosition.entries.map { it.label }, web.backButtonPosition.ordinal,
-        modifier = Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.Tiny), enabled = editable
-    ) { change(web.withBackButtonPosition(BackButtonPosition.entries[it])) }
+    if (!compact) BackPositionChoices(web, editable, change, Modifier.padding(horizontal = WtaSpacing.RowHorizontal))
     AnimatedVisibility(
         visible = wtaSettingChildrenVisible(Strings.browserToolbarLabel, enabled),
         enter = CardExpandTransition,
@@ -168,6 +175,7 @@ private fun ToolbarRows(web: WebViewConfig, editable: Boolean, change: (WebViewC
             Modifier.padding(horizontal = WtaSpacing.RowHorizontal).padding(bottom = WtaSpacing.RowHorizontal),
             verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(WtaSpacing.ContentGap)
         ) {
+            if (compact) BackPositionChoices(web, editable, change)
             if (enabled) BrowserToolbarSample(web)
             WtaOptionGrid(
                 listOf(

@@ -29,14 +29,47 @@ internal fun editorSettingsCatalog(
         }
         if (appType == AppType.WEB || appType == AppType.MULTI_WEB) row(s.labelUrl, "URL")
     }
-    card(EditorConfigCard.PWA, s.pwaAnalyzeButton, "PWA") {
-        rows(s.pwaName, s.pwaIcon, s.pwaDisplayMode, s.pwaOrientation, s.pwaStartUrl, s.pwaApplyAll)
-    }
     card(EditorConfigCard.WEB_LAUNCH, s.webLaunchMode, "TWA", "Custom Tabs", s.webLaunchEmbedded, s.webLaunchTrusted, s.webLaunchTabs) {
         if (external) rows(s.webLaunchBrowser, s.webLaunchColor)
         if (launchMode == com.webtoapp.data.model.BrowserLaunchConfig.TWA) {
             rows(s.twaOrigins, s.twaImmersive, s.twaFallback)
             group(s.twaVerify, "assetlinks.json", "Digital Asset Links") { row(s.twaPlayKey, "SHA-256") }
+        }
+    }
+    card(EditorConfigCard.PWA, s.pwaAnalyzeButton, "PWA") {
+        rows(s.pwaName, s.pwaIcon, s.pwaDisplayMode, s.pwaOrientation, s.pwaStartUrl, s.pwaApplyAll)
+    }
+    card(EditorConfigCard.SPLASH, s.splashScreen, "splash") {
+        row(s.splashPreview, s.previewExamplePanel)
+        row(s.selectLottie, "Lottie", "JSON", s.lottieScale, s.lottiePlays, s.mediaPlaybackSpeed, s.backgroundColor)
+        rows(
+            s.selectImage, s.selectVideo, s.displayDuration, s.allowSkip, s.splashShowCountdownLabel,
+            s.landscapeDisplay, s.fillScreen, s.enableAudio
+        )
+    }
+    card(EditorConfigCard.MUSIC, s.bgmTitle, "BGM", "music") {
+        row(s.preview)
+        row(s.bgmLibraryTitle, s.selectMusic)
+        row(s.playMode, s.loopMode, s.sequentialMode, s.shuffleMode)
+        rows(s.volume, s.autoPlay, s.bgmFloatingPlayer, s.bgmNotificationPlayer)
+        group(s.showLyrics) { row(s.selectLyricsTheme) }
+    }
+    card(EditorConfigCard.ANNOUNCEMENT, s.popupAnnouncement, "announcement") {
+        rows(s.announcementTitle, s.announcementContent)
+        row(s.announcementContentHtml, s.announcementPlainText, "HTML")
+        group(s.fwSectionAppearance, s.selectAnnouncementStyle, s.announcementStyleClean, s.announcementStyleDark, *announcementStyles().map { it.second }.toTypedArray()) {
+            group(s.announcementShowIcon) { row(s.announcementCustomIcon) }
+        }
+        group(s.linkUrl) { row(s.linkButtonText) }
+        row(s.previewAnnouncementEffect, s.preview)
+        group(s.announcementTriggerSettings) {
+            rows(s.announcementTriggerOnLaunch, s.announcementTriggerOnNoNetwork)
+            group(s.announcementTriggerInterval) { row(s.announcementTriggerIntervalIncludeLaunch) }
+        }
+        row(s.displayFrequency, s.showOnce, s.everyLaunch, s.announcementRepeat)
+        group(s.announcementClose, s.announcementAdvancedOptions) {
+            row(s.announcementConfirm, s.announcementRequireConfirmLabel)
+            row(s.announcementOptOut, s.announcementAllowNeverShowLabel)
         }
     }
     card(EditorConfigCard.BROWSER_TOOLBAR, s.browserToolbarLabel, "toolbar") {
@@ -107,39 +140,6 @@ internal fun editorSettingsCatalog(
             s.longPressMenuStyleFloating, s.longPressMenuStyleContext, s.longPressHapticOnActionOnly
         )
     }
-    card(EditorConfigCard.SPLASH, s.splashScreen, "splash") {
-        row(s.splashPreview, s.previewExamplePanel)
-        row(s.selectLottie, "Lottie", "JSON", s.lottieScale, s.lottiePlays, s.mediaPlaybackSpeed, s.backgroundColor)
-        rows(
-            s.selectImage, s.selectVideo, s.displayDuration, s.allowSkip, s.splashShowCountdownLabel,
-            s.landscapeDisplay, s.fillScreen, s.enableAudio
-        )
-    }
-    card(EditorConfigCard.MUSIC, s.bgmTitle, "BGM", "music") {
-        row(s.preview)
-        row(s.bgmLibraryTitle, s.selectMusic)
-        row(s.playMode, s.loopMode, s.sequentialMode, s.shuffleMode)
-        rows(s.volume, s.autoPlay, s.bgmFloatingPlayer, s.bgmNotificationPlayer)
-        group(s.showLyrics) { row(s.selectLyricsTheme) }
-    }
-    card(EditorConfigCard.ANNOUNCEMENT, s.popupAnnouncement, "announcement") {
-        rows(s.announcementTitle, s.announcementContent)
-        row(s.announcementContentHtml, s.announcementPlainText, "HTML")
-        group(s.fwSectionAppearance, s.selectAnnouncementStyle, s.announcementStyleClean, s.announcementStyleDark, *announcementStyles().map { it.second }.toTypedArray()) {
-            group(s.announcementShowIcon) { row(s.announcementCustomIcon) }
-        }
-        group(s.linkUrl) { row(s.linkButtonText) }
-        row(s.previewAnnouncementEffect, s.preview)
-        group(s.announcementTriggerSettings) {
-            rows(s.announcementTriggerOnLaunch, s.announcementTriggerOnNoNetwork)
-            group(s.announcementTriggerInterval) { row(s.announcementTriggerIntervalIncludeLaunch) }
-        }
-        row(s.displayFrequency, s.showOnce, s.everyLaunch, s.announcementRepeat)
-        group(s.announcementClose, s.announcementAdvancedOptions) {
-            row(s.announcementConfirm, s.announcementRequireConfirmLabel)
-            row(s.announcementOptOut, s.announcementAllowNeverShowLabel)
-        }
-    }
     card(EditorConfigCard.TRANSLATION, s.autoTranslate, "translate") {
         rows(s.translateTargetLanguage, s.translateEngine)
         row(s.showTranslateButton, s.translateFloatOption)
@@ -173,6 +173,41 @@ internal fun editorSettingsCatalog(
         row(s.requireEveryLaunch)
         group(s.customDialogText) { rows(s.preview, s.dialogTitle, s.dialogSubtitle, s.dialogInputLabel, s.dialogButtonText) }
     }
+    card(EditorConfigCard.AUTO_START, s.autoStartSettings, "autostart", "boot") {
+        group(s.bootAutoStart) { row(s.bootDelay) }
+        group(s.scheduledAutoStart) {
+            row(s.launchTime)
+            row(s.launchDate, s.editorAllDays, s.editorWorkdays, s.editorWeekend)
+            row(s.scheduledRepeat)
+        }
+    }
+    card(EditorConfigCard.NOTIFICATIONS, s.notificationConfigTitle, s.nativeBridgeCapsNotification) {
+        group(s.notificationAlerts) {
+            row(s.smartSound, s.noticeSound)
+            row(s.smartVibrate, s.noticeVibrate)
+            row(s.smartBadge, s.noticeBadge)
+        }
+        group(s.notificationDelivery) {
+            row(s.smartBackground, s.noticeReceive)
+            row(s.smartUnread, s.noticeUnread)
+            row(s.smartLinks, s.noticeOpen)
+        }
+        group(s.notificationWebAccess) {
+            row(s.nativeBridgeCapsNotificationScheduled, s.noticeSchedule, "NativeBridge", "定时通知", "scheduleNotification")
+            row(s.nativeBridgeCapsNotificationPersistent, s.noticePersist, "NativeBridge", "持久通知", "常驻通知", "startBackgroundService")
+        }
+        group(s.noticeEndpoints, s.advancedOptions) {
+            row(s.notificationClickUrl, s.noticeTarget)
+            group(s.notificationWsUrl, s.noticeLive, "SSE", "WebSocket") {
+                row(s.notificationRegisterUrl, s.noticeRegister)
+                row(s.notificationAuthToken, s.noticeAuth)
+                rows(s.notificationWsHeaders, s.notificationRegisterHeaders)
+            }
+            group(s.notificationPollUrl, s.noticePolling) {
+                rows(s.notificationPollHeaders, s.notificationPollInterval, s.notificationPollMethod)
+            }
+        }
+    }
     card(EditorConfigCard.DNS, s.dnsConfigTitle, "DNS", "DoH", "域名") {
         row(s.dnsProviderLabel, *com.webtoapp.data.model.DnsProvider.entries.map { it.displayName }.toTypedArray())
         row(s.dnsCustomDohUrl)
@@ -188,14 +223,6 @@ internal fun editorSettingsCatalog(
         row(s.deviceDesktopViewport)
         group(s.deviceCustomDevice) {
             rows(s.deviceCustomName, s.deviceCustomModelId, s.deviceCustomWidth, s.deviceCustomHeight, s.deviceCustomDensity, s.deviceCustomApply)
-        }
-    }
-    card(EditorConfigCard.AUTO_START, s.autoStartSettings, "autostart", "boot") {
-        group(s.bootAutoStart) { row(s.bootDelay) }
-        group(s.scheduledAutoStart) {
-            row(s.launchTime)
-            row(s.launchDate, s.editorAllDays, s.editorWorkdays, s.editorWeekend)
-            row(s.scheduledRepeat)
         }
     }
     card(EditorConfigCard.BROWSER_ADVANCED, s.advancedSettings, "advanced") {
@@ -292,33 +319,6 @@ internal fun editorSettingsCatalog(
         }
     }
     card(EditorConfigCard.SPECIAL, s.specialSettingsTitle, "special") {
-        group(s.notificationConfigTitle, s.nativeBridgeCapsNotification) {
-            group(s.notificationAlerts) {
-                row(s.smartSound, s.noticeSound)
-                row(s.smartVibrate, s.noticeVibrate)
-                row(s.smartBadge, s.noticeBadge)
-            }
-            group(s.notificationDelivery) {
-                row(s.smartBackground, s.noticeReceive)
-                row(s.smartUnread, s.noticeUnread)
-                row(s.smartLinks, s.noticeOpen)
-            }
-            group(s.notificationWebAccess) {
-                row(s.nativeBridgeCapsNotificationScheduled, s.noticeSchedule, "NativeBridge", "定时通知", "scheduleNotification")
-                row(s.nativeBridgeCapsNotificationPersistent, s.noticePersist, "NativeBridge", "持久通知", "常驻通知", "startBackgroundService")
-            }
-            group(s.noticeEndpoints, s.advancedOptions) {
-                row(s.notificationClickUrl, s.noticeTarget)
-                group(s.notificationWsUrl, s.noticeLive, "SSE", "WebSocket") {
-                    row(s.notificationRegisterUrl, s.noticeRegister)
-                    row(s.notificationAuthToken, s.noticeAuth)
-                    rows(s.notificationWsHeaders, s.notificationRegisterHeaders)
-                }
-                group(s.notificationPollUrl, s.noticePolling) {
-                    rows(s.notificationPollHeaders, s.notificationPollInterval, s.notificationPollMethod)
-                }
-            }
-        }
         group(s.specialBrowsingSectionTitle) {
             row(s.imageRepairTitle, s.editorLook)
             row(s.followSystemDarkModeTitle, "dark", "night mode", "深色模式", "夜间模式", "暗黑模式")
@@ -395,7 +395,7 @@ internal fun editorSettingsCatalog(
             row(s.ignoreSslErrorsTitle)
         }
     }
-    card(EditorConfigCard.EXPORT, s.apkExportConfig, "export", "APK") {
+    card(EditorConfigCard.APP_BUILD, s.editorAppBuild, s.apkExportConfig, "export", "APK") {
         group(s.apkIdentityBuildSection) {
             row(s.customPackageName, s.editorPackage)
             rows(s.versionName, s.versionCode, s.autoVersionBump)
@@ -408,10 +408,16 @@ internal fun editorSettingsCatalog(
             row(s.saepPolicyTitle)
             if (appType == AppType.WEB || appType == AppType.MULTI_WEB) row(nativeLaunchSceneTitle())
         }
-        if (!external) group(s.performanceOptimization, s.pageAcceleration, s.perfResourceOptimize) {
-            group(s.perfCompressImages) { rows(s.optimizedImageQuality, s.perfConvertWebP) }
-            rows(s.perfMinifyCode, s.perfMinifySvg, s.perfRemoveUnused)
+        group(s.signingSectionTitle) {
+            row(s.createKeystore, s.editorKeys)
+            rows(s.importKeystore, s.exportKeystore, s.viewFingerprints, s.removeCustomKeystore)
+            group(s.signingSchemeV1Title, s.editorSignMethods, "V1", "JAR") { row(s.v1SignerNameLabel) }
+            row(s.signingSchemeV2Title, "V2")
+            row(s.signingSchemeV3Title, "V3")
+            row(s.signingSchemeAutoFallbackTitle)
         }
+    }
+    card(EditorConfigCard.RUNTIME_PERMISSIONS, s.editorRuntimePermissions, s.apkExportConfig, "APK") {
         group(s.editorFilesLogs) {
             group(s.documentsProvider, "DocumentsProvider", "SAF", "MT Manager") {
                 row(s.documentsTitle)
@@ -435,13 +441,9 @@ internal fun editorSettingsCatalog(
             }
             row(s.saveNetworkPreset)
         }
-        group(s.signingSectionTitle) {
-            row(s.createKeystore, s.editorKeys)
-            rows(s.importKeystore, s.exportKeystore, s.viewFingerprints, s.removeCustomKeystore)
-            group(s.signingSchemeV1Title, s.editorSignMethods, "V1", "JAR") { row(s.v1SignerNameLabel) }
-            row(s.signingSchemeV2Title, "V2")
-            row(s.signingSchemeV3Title, "V3")
-            row(s.signingSchemeAutoFallbackTitle)
+        if (!external) group(s.performanceOptimization, s.pageAcceleration, s.perfResourceOptimize) {
+            group(s.perfCompressImages) { rows(s.optimizedImageQuality, s.perfConvertWebP) }
+            rows(s.perfMinifyCode, s.perfMinifySvg, s.perfRemoveUnused)
         }
         if (!external) group(s.capabilityPermissions, "permission") {
             permissionPresetTitles().forEach { row(it) }

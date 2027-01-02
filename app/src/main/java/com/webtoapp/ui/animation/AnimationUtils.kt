@@ -12,6 +12,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
@@ -36,27 +37,30 @@ val CardCollapseTransition: ExitTransition
 fun WtaPersistentExpandedContent(
     expanded: Boolean,
     modifier: Modifier = Modifier,
+    onExpanded: () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val notifyExpanded by rememberUpdatedState(onExpanded)
     val motion = mochiSpecs()
     val target = if (expanded) 1f else 0f
     val height = remember { MochiSpringState(target) }
     val fade = remember { Animatable(target) }
     LaunchedEffect(expanded, motion) {
+        if (height.value == target && height.velocity == 0f && fade.value == target) return@LaunchedEffect
         if (motion.settle !is SpringSpec) {
             height.snapTo(target)
             fade.snapTo(target)
-            return@LaunchedEffect
+        } else {
+            val start = drawerOpacity(expanded, fade.value, height.value)
+            if (start != fade.value) fade.snapTo(start)
+            val spec = if (expanded) motion.fadeIn.atSpeed(1f - start)
+            else motion.fadeOut.atSpeed(start * height.value.coerceIn(0f, 1f))
+            withMotionFrames {
+                launch { height.animateTo(target, motion.settle) }
+                if (start != target) fade.animateTo(target, spec)
+            }
         }
-        if (height.value == target && height.velocity == 0f && fade.value == target) return@LaunchedEffect
-        val start = drawerOpacity(expanded, fade.value, height.value)
-        if (start != fade.value) fade.snapTo(start)
-        val spec = if (expanded) motion.fadeIn.atSpeed(1f - start)
-        else motion.fadeOut.atSpeed(start * height.value.coerceIn(0f, 1f))
-        withMotionFrames {
-            launch { height.animateTo(target, motion.settle) }
-            if (start != target) fade.animateTo(target, spec)
-        }
+        if (expanded) notifyExpanded()
     }
     val fullyOpen by remember(height) {
         derivedStateOf { height.value == 1f && fade.value == 1f }

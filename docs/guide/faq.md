@@ -85,11 +85,11 @@ Check the report on the Google Play screen. Node.js, PHP, Python, Go and WordPre
 
 ### What targetSdk do generated apps use?
 
-Regular APKs target API 35 by default. [APK Export Config](/guide/app-actions/edit-common-config/apk-export) offers 28, 31, 33, 34, 35 and 36. Server projects use a fixed target of 28. The minimum defaults to 23 and can be raised up to the target. AAB export sets the target to 36.
+Regular APKs target API 35 by default. [App & build](/guide/app-actions/edit-common-config/apk-export) offers 28, 31, 33, 34, 35 and 36. Server projects use a fixed target of 28. The minimum defaults to 23 and can be raised up to the target. AAB export sets the target to 36.
 
 ### How do I sign with my own key?
 
-Create or import a keystore (PKCS12, PFX, JKS or BKS) and choose the signature schemes (V1, V2 or V3) in [APK Export Config](/guide/app-actions/edit-common-config/apk-export). Keep the original package name and signing key for updates.
+Create or import a keystore (PKCS12, PFX, JKS or BKS) and choose the signature schemes (V1, V2 or V3) in [App & build](/guide/app-actions/edit-common-config/apk-export). Keep the original package name and signing key for updates.
 
 ### Where are build outputs stored?
 
@@ -117,7 +117,7 @@ Web and Multi-Site projects can [import public native launch content](/guide/app
 
 ### How can I preview a private HTTPS site with my own CA?
 
-Check that the trusted CA certificate for the site is installed on your phone. In **APK Export Config → [Network trust](/guide/app-actions/edit-common-config/apk-export#network-trust)**, enable **Trust User-installed CA**, save and preview the original URL with System WebView. Other projects keep their own settings. The certificate must still be valid for the site’s hostname.
+Check that the trusted CA certificate for the site is installed on your phone. In **Runtime & permissions → [Network trust](/guide/app-actions/edit-common-config/apk-export#network-trust)**, enable **Trust User-installed CA**, save and preview the original URL with System WebView. Other projects keep their own settings. The certificate must still be valid for the site’s hostname.
 
 ### Why does my exported APK reject my private HTTPS site?
 

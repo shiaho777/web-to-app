@@ -4,29 +4,20 @@ import com.google.common.truth.Truth.assertWithMessage
 import java.io.File
 import org.junit.Test
 
-/**
- * Pins the issue #1095 contract: the "APK Export Config" drawer must not jank on
- * cold open. AnimatedVisibility disposes its subtree after the exit animation, so
- * every open after a few idle seconds re-pays full composition (headers, activity
- * result launchers, preset loading) inside the first animation frame. The drawer
- * therefore renders through WtaPersistentExpandedContent — height/alpha animation
- * over an always-composed subtree — and the network-trust preset load runs off the
- * composition thread.
- */
 class ApkExportDrawerJankGuardTest {
 
     @Test
     fun `export config drawer keeps expanded content composed`() {
         val src = readSanitized("com/webtoapp/ui/screens/CreateAppScreen.kt")
-        val drawer = src.substringAfter("fun ExportAndPermissionDrawer")
-        assertWithMessage(
-            "ExportAndPermissionDrawer must expand via WtaPersistentExpandedContent " +
-                "so collapse does not dispose the subtree (#1095 cold-open jank)"
-        ).that(drawer).contains("WtaPersistentExpandedContent(expanded = expanded)")
-        assertWithMessage(
-            "The drawer content must not be wrapped in a dispose-on-collapse AnimatedVisibility"
-        ).that(drawer.substringBefore("WtaPersistentExpandedContent"))
-            .doesNotContain("AnimatedVisibility(")
+        val build = readSanitized("com/webtoapp/ui/screens/CreateAppApkSection.kt")
+        assertWithMessage("Build settings use the shared disclosure").that(build)
+            .contains("EditorDisclosureCard(Strings.editorAppBuild, EditorConfigCard.APP_BUILD")
+        assertWithMessage("Runtime settings use the shared disclosure").that(src)
+            .contains("EditorDisclosureCard(Strings.editorRuntimePermissions, EditorConfigCard.RUNTIME_PERMISSIONS")
+        val drawer = src.substringAfter("fun EditorDisclosureCard(").substringBefore("\n}")
+        assertWithMessage("Collapsed export groups must retain their content").that(drawer)
+            .contains("WtaPersistentExpandedContent(expanded = expanded")
+        assertWithMessage("Collapsing must not dispose the drawer").that(drawer).doesNotContain("AnimatedVisibility(")
     }
 
     @Test

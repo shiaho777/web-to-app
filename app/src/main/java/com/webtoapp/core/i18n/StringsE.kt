@@ -1799,6 +1799,201 @@ object StringsE {
         AppLanguage.KOREAN -> "호환되는 앱이 없습니다"
     }
 
+    val launchCompare: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "功能对比"
+        AppLanguage.ENGLISH -> "Compare"
+        AppLanguage.ARABIC -> "المقارنة"
+        AppLanguage.PORTUGUESE -> "Comparar"
+        AppLanguage.SPANISH -> "Comparar"
+        AppLanguage.FRENCH -> "Comparer"
+        AppLanguage.GERMAN -> "Vergleich"
+        AppLanguage.RUSSIAN -> "Сравнение"
+        AppLanguage.JAPANESE -> "機能比較"
+        AppLanguage.KOREAN -> "기능 비교"
+    }
+
+    val launchEngine: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "网页内核"
+        AppLanguage.ENGLISH -> "Web engine"
+        AppLanguage.ARABIC -> "محرك الويب"
+        AppLanguage.PORTUGUESE -> "Motor web"
+        AppLanguage.SPANISH -> "Motor web"
+        AppLanguage.FRENCH -> "Moteur web"
+        AppLanguage.GERMAN -> "Web-Engine"
+        AppLanguage.RUSSIAN -> "Движок"
+        AppLanguage.JAPANESE -> "描画エンジン"
+        AppLanguage.KOREAN -> "웹 엔진"
+    }
+
+    val launchInApp: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "应用内"
+        AppLanguage.ENGLISH -> "In app"
+        AppLanguage.ARABIC -> "داخل التطبيق"
+        AppLanguage.PORTUGUESE -> "No app"
+        AppLanguage.SPANISH -> "En la app"
+        AppLanguage.FRENCH -> "Intégré"
+        AppLanguage.GERMAN -> "In der App"
+        AppLanguage.RUSSIAN -> "В приложении"
+        AppLanguage.JAPANESE -> "アプリ内"
+        AppLanguage.KOREAN -> "앱 내부"
+    }
+
+    val launchBrowser: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "浏览器"
+        AppLanguage.ENGLISH -> "Browser"
+        AppLanguage.ARABIC -> "المتصفح"
+        AppLanguage.PORTUGUESE -> "Navegador"
+        AppLanguage.SPANISH -> "Navegador"
+        AppLanguage.FRENCH -> "Navigateur"
+        AppLanguage.GERMAN -> "Browser"
+        AppLanguage.RUSSIAN -> "Браузер"
+        AppLanguage.JAPANESE -> "ブラウザ"
+        AppLanguage.KOREAN -> "브라우저"
+    }
+
+    val launchOptional: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "可设置"
+        AppLanguage.ENGLISH -> "Optional"
+        AppLanguage.ARABIC -> "اختياري"
+        AppLanguage.PORTUGUESE -> "Opcional"
+        AppLanguage.SPANISH -> "Opcional"
+        AppLanguage.FRENCH -> "Facultative"
+        AppLanguage.GERMAN -> "Optional"
+        AppLanguage.RUSSIAN -> "По выбору"
+        AppLanguage.JAPANESE -> "設定可能"
+        AppLanguage.KOREAN -> "선택 가능"
+    }
+
+    val launchVerified: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "验证后隐藏"
+        AppLanguage.ENGLISH -> "Hidden after verification"
+        AppLanguage.ARABIC -> "مخفي بعد التحقق"
+        AppLanguage.PORTUGUESE -> "Oculta após verificação"
+        AppLanguage.SPANISH -> "Oculta tras verificar"
+        AppLanguage.FRENCH -> "Masquée après validation"
+        AppLanguage.GERMAN -> "Nach Prüfung ausgeblendet"
+        AppLanguage.RUSSIAN -> "Скрыта после проверки"
+        AppLanguage.JAPANESE -> "確認後に非表示"
+        AppLanguage.KOREAN -> "인증 후 숨김"
+    }
+
+    val launchVisible: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "显示"
+        AppLanguage.ENGLISH -> "Visible"
+        AppLanguage.ARABIC -> "ظاهر"
+        AppLanguage.PORTUGUESE -> "Visível"
+        AppLanguage.SPANISH -> "Visible"
+        AppLanguage.FRENCH -> "Visible"
+        AppLanguage.GERMAN -> "Sichtbar"
+        AppLanguage.RUSSIAN -> "Видна"
+        AppLanguage.JAPANESE -> "表示"
+        AppLanguage.KOREAN -> "표시"
+    }
+
+    val launchSharedLogin: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "沿用浏览器登录"
+        AppLanguage.ENGLISH -> "Reuse browser login"
+        AppLanguage.ARABIC -> "استخدام جلسة المتصفح"
+        AppLanguage.PORTUGUESE -> "Reutilizar login do navegador"
+        AppLanguage.SPANISH -> "Usar sesión del navegador"
+        AppLanguage.FRENCH -> "Réutiliser la session du navigateur"
+        AppLanguage.GERMAN -> "Browser-Anmeldung nutzen"
+        AppLanguage.RUSSIAN -> "Вход через сеанс браузера"
+        AppLanguage.JAPANESE -> "ブラウザのログインを利用"
+        AppLanguage.KOREAN -> "브라우저 로그인 유지"
+    }
+
+    val launchSiteCheck: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "需验证网站"
+        AppLanguage.ENGLISH -> "Site verification required"
+        AppLanguage.ARABIC -> "يتطلب التحقق من الموقع"
+        AppLanguage.PORTUGUESE -> "Exige verificação do site"
+        AppLanguage.SPANISH -> "Requiere verificar el sitio"
+        AppLanguage.FRENCH -> "Vérification du site requise"
+        AppLanguage.GERMAN -> "Website-Prüfung nötig"
+        AppLanguage.RUSSIAN -> "Нужна проверка сайта"
+        AppLanguage.JAPANESE -> "サイト確認が必要"
+        AppLanguage.KOREAN -> "사이트 인증 필요"
+    }
+
+    val launchScripts: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "脚本注入"
+        AppLanguage.ENGLISH -> "Script injection"
+        AppLanguage.ARABIC -> "حقن البرامج النصية"
+        AppLanguage.PORTUGUESE -> "Injeção de scripts"
+        AppLanguage.SPANISH -> "Inyección de scripts"
+        AppLanguage.FRENCH -> "Injection de scripts"
+        AppLanguage.GERMAN -> "Skripte einfügen"
+        AppLanguage.RUSSIAN -> "Внедрение скриптов"
+        AppLanguage.JAPANESE -> "スクリプト挿入"
+        AppLanguage.KOREAN -> "스크립트 삽입"
+    }
+
+    val launchYes: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "是"
+        AppLanguage.ENGLISH -> "Yes"
+        AppLanguage.ARABIC -> "نعم"
+        AppLanguage.PORTUGUESE -> "Sim"
+        AppLanguage.SPANISH -> "Sí"
+        AppLanguage.FRENCH -> "Oui"
+        AppLanguage.GERMAN -> "Ja"
+        AppLanguage.RUSSIAN -> "Да"
+        AppLanguage.JAPANESE -> "はい"
+        AppLanguage.KOREAN -> "예"
+    }
+
+    val launchNo: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "否"
+        AppLanguage.ENGLISH -> "No"
+        AppLanguage.ARABIC -> "لا"
+        AppLanguage.PORTUGUESE -> "Não"
+        AppLanguage.SPANISH -> "No"
+        AppLanguage.FRENCH -> "Non"
+        AppLanguage.GERMAN -> "Nein"
+        AppLanguage.RUSSIAN -> "Нет"
+        AppLanguage.JAPANESE -> "いいえ"
+        AppLanguage.KOREAN -> "아니요"
+    }
+
+    val launchEmbeddedGuide: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "**内嵌**适合需要自定义网页的应用。可用系统 WebView 或 GeckoView，支持脚本、插件和广告拦截。登录状态与手机浏览器分开。"
+        AppLanguage.ENGLISH -> "**Embedded** runs the page inside the app with WebView or GeckoView. Use it for scripts, plugins and ad blocking. Sign-in is separate from your browser."
+        AppLanguage.ARABIC -> "يفتح **الوضع المدمج** الصفحة داخل التطبيق باستخدام WebView أو GeckoView. يدعم البرامج النصية والإضافات وحظر الإعلانات. تسجيل الدخول مستقل عن المتصفح."
+        AppLanguage.PORTUGUESE -> "O modo **Integrado** usa WebView ou GeckoView no app. Aceita scripts, plugins e bloqueio de anúncios. O login é separado do navegador."
+        AppLanguage.SPANISH -> "El modo **Integrado** usa WebView o GeckoView en la app. Admite scripts, plugins y bloqueo de anuncios. La sesión es independiente del navegador."
+        AppLanguage.FRENCH -> "Le mode **Intégré** utilise WebView ou GeckoView dans l’application. Il prend en charge les scripts, les extensions et le blocage des pubs. La session est indépendante du navigateur."
+        AppLanguage.GERMAN -> "**Intern** öffnet die Seite mit WebView oder GeckoView in der App. Skripte, Plugins und Werbeblocker sind verfügbar. Die Anmeldung ist vom Browser getrennt."
+        AppLanguage.RUSSIAN -> "**Встроенный** режим использует WebView или GeckoView. Доступны скрипты, плагины и блокировка рекламы. Вход в приложении выполняется отдельно от браузера."
+        AppLanguage.JAPANESE -> "**埋め込み**ではアプリ内の WebView または GeckoView を使用します。スクリプト、プラグイン、広告ブロックに対応し、ログイン状態はブラウザと別です。"
+        AppLanguage.KOREAN -> "**내장** 모드는 앱에서 WebView 또는 GeckoView를 사용합니다. 스크립트와 플러그인, 광고 차단을 지원하며 로그인 상태는 브라우저와 별개입니다."
+    }
+
+    val launchTwaGuide: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "**TWA**（Trusted Web Activity）适合自己管理的 HTTPS 网站。部署 `assetlinks.json` 并通过验证后，浏览器才会隐藏工具栏。预览使用 Custom Tabs，实际效果请安装导出的应用查看。"
+        AppLanguage.ENGLISH -> "**TWA** (Trusted Web Activity) is for HTTPS sites you control. The browser hides its toolbar after verifying `assetlinks.json`. Preview uses Custom Tabs. Install the exported app to test verification."
+        AppLanguage.ARABIC -> "استخدم **TWA** ‏(Trusted Web Activity) لموقع HTTPS تديره. يختفي الشريط بعد التحقق من `assetlinks.json`. تستخدم المعاينة Custom Tabs. ثبّت التطبيق المصدّر لاختبار التحقق."
+        AppLanguage.PORTUGUESE -> "Use **TWA** (Trusted Web Activity) em sites HTTPS que você administra. A barra fica oculta após a verificação de `assetlinks.json`. A prévia usa Custom Tabs. Instale o app exportado para testar."
+        AppLanguage.SPANISH -> "Usa **TWA** (Trusted Web Activity) para sitios HTTPS que administras. El navegador oculta la barra al verificar `assetlinks.json`. La vista previa usa Custom Tabs. Instala la app exportada para probarlo."
+        AppLanguage.FRENCH -> "Utilisez **TWA** (Trusted Web Activity) pour un site HTTPS que vous gérez. Le navigateur masque la barre après validation de `assetlinks.json`. L’aperçu utilise Custom Tabs. Installez l’application exportée pour tester."
+        AppLanguage.GERMAN -> "**TWA** (Trusted Web Activity) eignet sich für eigene HTTPS-Websites. Der Browser blendet die Leiste nach Prüfung von `assetlinks.json` aus. Die Vorschau nutzt Custom Tabs. Zum Testen die exportierte App installieren."
+        AppLanguage.RUSSIAN -> "**TWA** (Trusted Web Activity) подходит для своих HTTPS-сайтов. Браузер скрывает панель после проверки `assetlinks.json`. В предпросмотре работают Custom Tabs. Для проверки установите экспортированное приложение."
+        AppLanguage.JAPANESE -> "**TWA**（Trusted Web Activity）は自分で管理する HTTPS サイト向けです。`assetlinks.json` の確認後にツールバーが隠れます。プレビューは Custom Tabs です。書き出したアプリをインストールして確認してください。"
+        AppLanguage.KOREAN -> "**TWA**(Trusted Web Activity)는 직접 관리하는 HTTPS 사이트에 적합합니다. `assetlinks.json` 인증 후 도구 모음이 숨겨집니다. 미리보기는 Custom Tabs를 사용합니다. 내보낸 앱을 설치해 확인하세요."
+    }
+
+    val launchTabsGuide: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "**Custom Tabs** 用手机浏览器打开网页，保留浏览器工具栏。想沿用同一浏览器里的登录状态，又无法修改网站时，选这个模式。"
+        AppLanguage.ENGLISH -> "**Custom Tabs** opens the page with a visible browser toolbar. Choose it to reuse an existing browser session without changing the site."
+        AppLanguage.ARABIC -> "يعرض **Custom Tabs** شريط المتصفح ويتيح استخدام جلسة تسجيل الدخول الحالية دون تعديل الموقع."
+        AppLanguage.PORTUGUESE -> "O **Custom Tabs** mantém a barra do navegador visível e permite reutilizar uma sessão do navegador sem alterar o site."
+        AppLanguage.SPANISH -> "**Custom Tabs** mantiene la barra del navegador visible. Úsalo para aprovechar una sesión del navegador sin modificar el sitio."
+        AppLanguage.FRENCH -> "**Custom Tabs** affiche la barre du navigateur et permet de réutiliser la session du navigateur sans modifier le site."
+        AppLanguage.GERMAN -> "**Custom Tabs** zeigt die Browserleiste an und nutzt die vorhandene Browsersitzung, ohne die Website zu ändern."
+        AppLanguage.RUSSIAN -> "**Custom Tabs** показывает панель браузера и позволяет использовать текущий сеанс браузера без изменений на сайте."
+        AppLanguage.JAPANESE -> "**Custom Tabs** はブラウザのツールバーを表示します。サイトを変更せずにブラウザのログイン状態を使いたい場合に適しています。"
+        AppLanguage.KOREAN -> "**Custom Tabs**는 브라우저 도구 모음을 표시합니다. 사이트를 수정하지 않고 브라우저의 로그인 상태를 사용하려면 선택하세요."
+    }
+
     val webLaunchMode: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "网页运行模式"
         AppLanguage.ENGLISH -> "Web launch mode"
@@ -1877,17 +2072,17 @@ object StringsE {
         AppLanguage.KOREAN -> "기본 브라우저"
     }
 
-    val webLaunchHint: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "复用所选浏览器的登录状态。预览使用 Custom Tabs。网页脚本、插件、拦截规则和独立会话仅适用于内嵌模式。"
-        AppLanguage.ENGLISH -> "Uses the selected browser’s sign-in state. Preview uses Custom Tabs. Scripts, plugins, filters and isolated sessions require embedded mode."
-        AppLanguage.ARABIC -> "يستخدم جلسة المتصفح المحدد. تستخدم المعاينة Custom Tabs. تتطلب البرامج النصية والإضافات والفلاتر والجلسات المعزولة الوضع المدمج."
-        AppLanguage.PORTUGUESE -> "Usa a sessão do navegador escolhido. A prévia usa Custom Tabs. Scripts, plugins, filtros e sessões isoladas exigem o modo integrado."
-        AppLanguage.SPANISH -> "Usa la sesión del navegador elegido. La vista previa usa Custom Tabs. Los scripts, complementos, filtros y sesiones aisladas requieren el modo integrado."
-        AppLanguage.FRENCH -> "Utilise la session du navigateur choisi. Aperçu via Custom Tabs. Scripts, extensions, filtres et sessions isolées nécessitent le mode intégré."
-        AppLanguage.GERMAN -> "Nutzt die Anmeldung des Browsers. Vorschau in Custom Tabs. Skripte, Plugins, Filter und getrennte Sitzungen erfordern den internen Modus."
-        AppLanguage.RUSSIAN -> "Используется сеанс браузера. Предпросмотр через Custom Tabs. Скрипты, плагины, фильтры и изоляция сеансов требуют встроенного режима."
-        AppLanguage.JAPANESE -> "選択したブラウザのログイン状態を使います。プレビューは Custom Tabs です。スクリプト、プラグイン、フィルタ、セッション分離は埋め込み専用です。"
-        AppLanguage.KOREAN -> "선택한 브라우저의 로그인 상태를 사용합니다. 미리보기는 Custom Tabs를 사용합니다. 스크립트, 플러그인, 필터 및 세션 분리는 내장 모드 전용입니다."
+    val editorTopBar: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "编辑器顶部"
+        AppLanguage.ENGLISH -> "Editor top bar"
+        AppLanguage.ARABIC -> "شريط المحرر العلوي"
+        AppLanguage.PORTUGUESE -> "Barra superior do editor"
+        AppLanguage.SPANISH -> "Barra superior del editor"
+        AppLanguage.FRENCH -> "Barre supérieure de l’éditeur"
+        AppLanguage.GERMAN -> "Obere Editorleiste"
+        AppLanguage.RUSSIAN -> "Верхняя панель редактора"
+        AppLanguage.JAPANESE -> "エディタ上部"
+        AppLanguage.KOREAN -> "편집기 상단"
     }
 
     val webLaunchColor: String get() = when (Strings.lang) {
@@ -26297,43 +26492,43 @@ object StringsE {
         AppLanguage.KOREAN -> "기본"
     }
 
-    val editorSectionBrowsing: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "浏览显示"
-        AppLanguage.ENGLISH -> "Browsing"
-        AppLanguage.ARABIC -> "التصفح"
-        AppLanguage.PORTUGUESE -> "Navegação"
-        AppLanguage.SPANISH -> "Navegación"
-        AppLanguage.FRENCH -> "Navigation"
+    val editorSectionDisplay: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "显示"
+        AppLanguage.ENGLISH -> "Display"
+        AppLanguage.ARABIC -> "العرض"
+        AppLanguage.PORTUGUESE -> "Exibição"
+        AppLanguage.SPANISH -> "Pantalla"
+        AppLanguage.FRENCH -> "Affichage"
         AppLanguage.GERMAN -> "Anzeige"
-        AppLanguage.RUSSIAN -> "Просмотр"
-        AppLanguage.JAPANESE -> "ブラウズ"
-        AppLanguage.KOREAN -> "탐색"
+        AppLanguage.RUSSIAN -> "Экран"
+        AppLanguage.JAPANESE -> "表示"
+        AppLanguage.KOREAN -> "화면"
     }
 
-    val editorSectionContent: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "启动内容"
-        AppLanguage.ENGLISH -> "Startup & Content"
-        AppLanguage.ARABIC -> "البدء والمحتوى"
-        AppLanguage.PORTUGUESE -> "Início e conteúdo"
-        AppLanguage.SPANISH -> "Inicio y contenido"
-        AppLanguage.FRENCH -> "Démarrage et contenu"
-        AppLanguage.GERMAN -> "Start & Inhalt"
-        AppLanguage.RUSSIAN -> "Запуск и контент"
-        AppLanguage.JAPANESE -> "起動とコンテンツ"
-        AppLanguage.KOREAN -> "시작 및 콘텐츠"
+    val editorSectionFeatures: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "功能"
+        AppLanguage.ENGLISH -> "Features"
+        AppLanguage.ARABIC -> "الميزات"
+        AppLanguage.PORTUGUESE -> "Recursos"
+        AppLanguage.SPANISH -> "Funciones"
+        AppLanguage.FRENCH -> "Fonctions"
+        AppLanguage.GERMAN -> "Funktionen"
+        AppLanguage.RUSSIAN -> "Функции"
+        AppLanguage.JAPANESE -> "機能"
+        AppLanguage.KOREAN -> "기능"
     }
 
-    val editorSectionExtensions: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "扩展网络"
-        AppLanguage.ENGLISH -> "Extensions & Network"
-        AppLanguage.ARABIC -> "الإضافات والشبكة"
-        AppLanguage.PORTUGUESE -> "Extensões e rede"
-        AppLanguage.SPANISH -> "Extensiones y red"
-        AppLanguage.FRENCH -> "Extensions et réseau"
-        AppLanguage.GERMAN -> "Erweiterungen & Netzwerk"
-        AppLanguage.RUSSIAN -> "Расширения и сеть"
-        AppLanguage.JAPANESE -> "拡張とネットワーク"
-        AppLanguage.KOREAN -> "확장 및 네트워크"
+    val editorSectionBrowser: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "浏览器"
+        AppLanguage.ENGLISH -> "Browser"
+        AppLanguage.ARABIC -> "المتصفح"
+        AppLanguage.PORTUGUESE -> "Navegador"
+        AppLanguage.SPANISH -> "Navegador"
+        AppLanguage.FRENCH -> "Navigateur"
+        AppLanguage.GERMAN -> "Browser"
+        AppLanguage.RUSSIAN -> "Браузер"
+        AppLanguage.JAPANESE -> "ブラウザ"
+        AppLanguage.KOREAN -> "브라우저"
     }
 
     val editorSectionExport: String get() = when (Strings.lang) {
@@ -26347,6 +26542,32 @@ object StringsE {
         AppLanguage.RUSSIAN -> "Экспорт"
         AppLanguage.JAPANESE -> "エクスポート"
         AppLanguage.KOREAN -> "내보내기"
+    }
+
+    val editorAppBuild: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "应用与构建"
+        AppLanguage.ENGLISH -> "App & build"
+        AppLanguage.ARABIC -> "التطبيق والبناء"
+        AppLanguage.PORTUGUESE -> "App e compilação"
+        AppLanguage.SPANISH -> "Aplicación y compilación"
+        AppLanguage.FRENCH -> "Application et compilation"
+        AppLanguage.GERMAN -> "App und Build"
+        AppLanguage.RUSSIAN -> "Приложение и сборка"
+        AppLanguage.JAPANESE -> "アプリとビルド"
+        AppLanguage.KOREAN -> "앱 및 빌드"
+    }
+
+    val editorRuntimePermissions: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "运行与权限"
+        AppLanguage.ENGLISH -> "Runtime & permissions"
+        AppLanguage.ARABIC -> "التشغيل والأذونات"
+        AppLanguage.PORTUGUESE -> "Execução e permissões"
+        AppLanguage.SPANISH -> "Ejecución y permisos"
+        AppLanguage.FRENCH -> "Exécution et autorisations"
+        AppLanguage.GERMAN -> "Laufzeit und Berechtigungen"
+        AppLanguage.RUSSIAN -> "Работа и разрешения"
+        AppLanguage.JAPANESE -> "実行と権限"
+        AppLanguage.KOREAN -> "실행 및 권한"
     }
 
     val editorSearchPlaceholder: String get() = when (Strings.lang) {
