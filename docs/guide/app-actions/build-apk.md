@@ -31,6 +31,8 @@ Choose **Launcher APK** for a project you use on a device with WebToApp installe
 2. Tap the icon to open the saved project in WebToApp. It uses the same runtime, permissions and storage as the project’s home screen shortcut. Reopen the project after editing its settings. Rebuild the launcher to update its installed name, icon or version.
 3. To save several launchers, turn on **Export multiple launchers**, select at least two projects and export the ZIP. Each APK uses its project’s version settings. Extract the ZIP before installing the individual APKs.
 
+On the result screen, tap **Save** and choose a folder in the Android file picker. You can change the suggested name before saving. For a batch export, save the ZIP once. If two APKs inside it have the same name, the second gets a number such as ` (1)` before `.apk`.
+
 For a new device, save the APKs and separately back up your WebToApp projects with their signing keys. Install the same WebToApp edition and restore the backup. The launcher looks up the saved project even if its database ID changes. If the original project is missing, restore a backup or explicitly link a trusted launcher to another project. A copy has its own identity. Keep the signing key to install future updates over the existing APK.
 
 ![Set the launcher APK version](../screenshots/launcher.jpg)
