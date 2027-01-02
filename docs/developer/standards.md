@@ -46,6 +46,12 @@ After a force-stop, check the launch trace for a boot broadcast. The receiver re
 
 Alternate signed builds from the same channel on one device with the same project. Warm up once per group. Report `speed` and `speed-profile` with an installed baseline profile separately. Use `am start -W` to confirm a cold process and record time to first frame. Also measure when the home project card becomes visible. Sample main process PSS and RSS with `dumpsys meminfo` at the same point after launch. Keep the raw samples and report medians.
 
+## Keep Robolectric tests independent
+
+The JVM suite uses SDK 33 and a plain `android.app.Application` by default. A test that needs a different application can declare it with `@Config(application = …)`. For a service test, construct the service with its own dependencies. Integration tests that need host bindings can use `withHostServices(context) { … }` to load Koin modules without starting background monitoring. Cancel and join any jobs the test owns before closing the resources they use.
+
+If `runTest` throws `UncaughtExceptionsBeforeTest`, inspect the suppressed exceptions in the Gradle XML report under `app/build/test-results/testStandardDebugUnitTest/`. The previous test may have exited while a coroutine was still running. For example, stopping global Koin during host startup can remove the Android context while the health monitor is being created. Run the preceding tests and the failing test together to check the fix.
+
 ## Review a change
 
 Keep code in the owning module. Name small functions clearly and put explanations in the PR or docs. Preserve cancellation and report failures at the boundary that can handle them. Limit bridges to permitted origins and capabilities. Keep credentials, personal files and machine paths out of examples and public artifacts.

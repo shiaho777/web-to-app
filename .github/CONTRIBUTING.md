@@ -91,6 +91,8 @@ Run the checks before submitting:
 ./gradlew -PallowDebugSignedRelease=true :app:checkConfigFieldDrift --no-configuration-cache
 ```
 
+Robolectric tests use a plain Android application by default. Keep dependencies local to each test and follow the [test isolation guide](../docs/developer/standards.md#keep-robolectric-tests-independent) when testing background work.
+
 If you touched Android shell inputs or APK packaging, also rebuild the
 template you touched:
 
@@ -295,6 +297,8 @@ cd web-to-app
 ./gradlew -PallowDebugSignedRelease=true :app:testStandardDebugUnitTest --no-configuration-cache -PskipShellTemplateSync=true
 ./gradlew -PallowDebugSignedRelease=true :app:checkConfigFieldDrift --no-configuration-cache
 ```
+
+Robolectric 测试默认使用普通的 Android 应用类。请让每个测试自行管理依赖，涉及后台任务时参照[测试隔离指南](../docs/zh/developer/standards.md#隔离-robolectric-测试)。
 
 动到 Android Shell 的输入或 APK 打包，还要重建你碰过的模板：
 

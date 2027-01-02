@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
+import com.webtoapp.withHostServices
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -40,7 +41,7 @@ class WebNotificationBridgeTest {
     }
 
     @Test
-    fun `notify url posts the system notification the worker could not show`() {
+    fun `notify url posts the system notification the worker could not show`() = withHostServices(context) {
         shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         val title = java.net.URLEncoder.encode("某站点 · 通知测试", "UTF-8")
         val body = java.net.URLEncoder.encode("这是一条测试通知", "UTF-8")

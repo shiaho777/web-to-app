@@ -11,7 +11,6 @@ import java.util.zip.ZipFile
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -21,9 +20,6 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class GeckoEngineDownloaderTest {
-
-    @Rule @JvmField
-    val koinRule = com.webtoapp.util.KoinCleanupRule()
 
     private lateinit var context: Context
     private lateinit var fileManager: EngineFileManager

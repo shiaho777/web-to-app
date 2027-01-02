@@ -30,9 +30,6 @@ import org.robolectric.annotation.Config
 @Config(sdk = [33])
 class AppTypePreflightSmokeTest {
 
-    @Rule @JvmField
-    val koinRule = com.webtoapp.util.KoinCleanupRule()
-
     @get:Rule
     val temp = TemporaryFolder()
 

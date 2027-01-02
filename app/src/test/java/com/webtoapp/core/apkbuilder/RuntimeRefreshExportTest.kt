@@ -1,6 +1,7 @@
 package com.webtoapp.core.apkbuilder
 
 import com.google.common.truth.Truth.assertThat
+import com.webtoapp.withHostServices
 import com.webtoapp.core.adblock.AdBlockFilterCache
 import com.webtoapp.core.shell.StartupAssetIndex
 import com.webtoapp.data.model.WebApp
@@ -49,7 +50,9 @@ class RuntimeRefreshExportTest {
     }
 
     @Test
-    fun cachedSubscriptionContentControlsReuseAndOverlayOffline(): Unit = runBlocking {
+    fun cachedSubscriptionContentControlsReuseAndOverlayOffline() = withHostServices(context) { verifySubscriptionExport() }
+
+    private fun verifySubscriptionExport(): Unit = runBlocking {
         assumeTrue(context.assets.list("template").orEmpty().contains("webview_shell.apk"))
         val builder = ApkBuilder(context)
         val url = "https://filters.example.org/offline"

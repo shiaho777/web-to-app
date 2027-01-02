@@ -21,9 +21,6 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class HtmlProjectHelperModuleTest {
 
-    @Rule @JvmField
-    val koinRule = KoinCleanupRule()
-
     @get:Rule
     val temp = TemporaryFolder()
 

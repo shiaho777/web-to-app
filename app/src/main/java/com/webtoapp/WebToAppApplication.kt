@@ -38,6 +38,7 @@ import org.koin.android.ext.koin.androidLogger
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 import org.koin.core.logger.Level
+import org.koin.java.KoinJavaComponent
 
 class WebToAppApplication : Application(), ImageLoaderFactory {
 
@@ -53,8 +54,6 @@ class WebToAppApplication : Application(), ImageLoaderFactory {
     val appCategoryRepository: AppCategoryRepository by inject()
     val activationManager: ActivationManager by inject()
     val announcementManager: AnnouncementManager by inject()
-    val adBlocker: AdBlocker by inject()
-    val shellModeManager: ShellModeManager by inject()
     val healthMonitor: com.webtoapp.core.stats.AppHealthMonitor by inject()
     val screenshotService: com.webtoapp.core.stats.WebsiteScreenshotService by inject()
 
@@ -279,7 +278,7 @@ class WebToAppApplication : Application(), ImageLoaderFactory {
             get() = if (BuildConfig.SHELL_RUNTIME_ONLY) {
                 instance.shellAdBlocker ?: error("Shell AdBlocker unavailable")
             } else {
-                instance.adBlocker
+                KoinJavaComponent.get(AdBlocker::class.java)
             }
 
         @Deprecated("编辑器侧请使用 Koin 注入: val mgr: ShellModeManager by inject()", ReplaceWith("org.koin.java.KoinJavaComponent.get(ShellModeManager::class.java)"))
@@ -287,7 +286,7 @@ class WebToAppApplication : Application(), ImageLoaderFactory {
             get() = if (BuildConfig.SHELL_RUNTIME_ONLY) {
                 instance.shellModeManagerLocal ?: error("ShellModeManager unavailable")
             } else {
-                instance.shellModeManager
+                KoinJavaComponent.get(ShellModeManager::class.java)
             }
     }
 }
