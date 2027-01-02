@@ -8,7 +8,7 @@ Make a packing list that works in airplane mode. Checking an item advances the p
 
 On **My Apps**, tap **Create App → HTML** under **From files or projects**. Switch to **ZIP Import** and tap **Select ZIP File**. Pick `pack-1.zip` in the system picker. If it is missing from Recent, open the menu at the top left and choose Downloads.
 
-![Select ZIP Import, then open the picker](screenshots/pack-zip.jpg "mark:122,131,116,39|22,251,316,43")
+![Select ZIP Import, then open the picker](screenshots/pack-zip.jpg "mark:121,136,118,45|22,269,316,50")
 ![Choose pack-1.zip in Recent](screenshots/pack-pick.jpg "mark:14,262,203,58")
 
 ## 2. Check the three files and create the app
@@ -23,7 +23,7 @@ On **My Apps**, tap **Create App → HTML** under **From files or projects**. Sw
 
 Keep the suggested name `pack 1` and **Automatic** load mode. Leave **Enable JavaScript** on. Tap **Create App** at the top right. Back on My Apps, tap the left side of the card to preview it.
 
-![Check the entry and file count, then create the app](screenshots/pack-check.jpg "mark:21,235,317,125|259,52,98,38")
+![Check the entry and file count, then create the app](screenshots/pack-check.jpg "mark:21,249,317,141|248,51,109,40")
 ![Tap the left side of the card to preview](screenshots/pack-card.jpg "mark:15,149,203,73")
 
 ## 3. Try it offline

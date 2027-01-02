@@ -4,7 +4,8 @@ Save browser settings such as the toolbar, text size and network options for reu
 
 In the [project editor](./), tap **Config Templates** at the far right of the top bar. In Web projects it sits to the right of the globe.
 
-![Save a template or transfer settings](../../screenshots/templates.jpg "mark:191,92,162,45")
+![Tap Config Templates at the end of the top bar](../../../../.github/assets/screenshots/23-web-form.jpg "mark:312,53,33,35")
+![Choose Save as template from the menu](../../screenshots/templates.jpg "mark:183,94,165,44")
 
 ## Reuse settings in another project
 

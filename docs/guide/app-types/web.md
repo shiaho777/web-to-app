@@ -20,9 +20,9 @@ Check the package name, signing certificate and domain, then follow the [site as
 
 ## Embedded settings
 
-Website projects keep the URL and common settings in one editor. Tap **⋯ → Edit**. Under **Basic**, check the name, address and icon, then open **Browser → Advanced Settings**.
+Website projects keep the URL and common settings in one editor. Tap **⋯ → Edit**. Under **Basic**, check the name and URL. Tap the square with a plus or pencil beside the name to [upload or replace the icon](../app-actions/edit-common-config/app-icon). For page behavior, open **Browser → Advanced Settings**.
 
-![Expand App Icon after selecting an image to choose its style](../../../.github/assets/screenshots/05-editor-basic.jpg "mark:24,286,312,53|24,475,312,48")
+![Expand App Icon after selecting an image to choose its style](../../../.github/assets/screenshots/05-editor-basic.jpg "mark:23,162,60,61|24,286,312,53|24,475,312,48")
 
 | Goal | Where to look under Advanced Settings |
 | --- | --- |

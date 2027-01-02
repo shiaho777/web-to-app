@@ -2,6 +2,7 @@
 
 In a Web project, tap the globe between Search and Templates or search for **TWA**. Selecting a mode highlights its column in the comparison table. Return to the editor and tap **Save**.
 
+![Tap the globe between Search and Templates](../../../../.github/assets/screenshots/23-web-form.jpg "mark:270,53,33,35")
 ![Launch mode selector and comparison table](../../screenshots/launch-mode.jpg)
 
 ## Choose a mode

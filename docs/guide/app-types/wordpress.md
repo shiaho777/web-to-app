@@ -8,7 +8,7 @@ Runs a WordPress site on-device over local PHP + SQLite — a portable CMS in an
 2. Set a site name and a dedicated administrator account. Publish a test post, open it from the home page and verify it survives a restart.
 3. Enable one plugin at a time and recheck the site and dashboard. Before sharing, review bundled posts, users and uploads. Keep the demo free of private data.
 
-![Create a site or import a WordPress ZIP](../screenshots/wordpress.jpg "mark:19,214,322,48")
+![Create a site or import a WordPress ZIP](../screenshots/wordpress.jpg "mark:20,192,320,52")
 
 ## Prepare the site
 

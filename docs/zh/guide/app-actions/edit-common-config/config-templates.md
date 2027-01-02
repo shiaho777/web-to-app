@@ -4,7 +4,8 @@
 
 打开[项目编辑器](./)，点顶栏最右侧的 **配置模板** 图标。网页项目中，它位于地球图标右侧。
 
-![保存为模板或导入导出配置](../../screenshots/templates.jpg "mark:226,92,126,45")
+![点顶栏最右侧的配置模板图标](../../../../../.github/assets/screenshots/zh/23-web-form.jpg "mark:312,53,33,35")
+![在菜单中选择保存为模板](../../screenshots/templates.jpg "mark:226,94,122,44")
 
 ## 在另一个项目复用设置
 

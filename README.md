@@ -94,7 +94,7 @@ If you prefer project icons to page previews, turn off **Show list thumbnails** 
 
 ### Try your own website
 
-Tap **⋯ → Edit** on the card and replace the example URL with your home page. When the icons appear, pick the clearest one and tap **Save & preview**. Sign in, follow a link within the site and press Android's Back button once. Check that you land on the page you expected.
+Tap **⋯ → Edit** on the card and replace the example URL with your home page. Keep the site icon or tap the square to the left of **App Name** and choose [Upload Image](docs/guide/screenshots/icon-library.jpg). Tap **Save & preview**. Sign in, follow a link within the site and press Android's Back button once. Check that you land on the page you expected.
 
 | Goal | Where to start |
 | --- | --- |
@@ -175,15 +175,16 @@ Scroll through **Basic, Display, Features, Browser and Export** on one page. The
 | Goal | Where to go |
 | --- | --- |
 | Enlarge webpage text | Open [Search settings](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/search-settings) in the top bar, type **Webpage Text Size** and tap the result |
-| Choose Embedded, TWA or Custom Tabs | In a Web project, tap the globe between Search and Templates to [compare modes](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/web-launch-mode) |
-| Customize icons and controls | Select an icon under **Basic** to reveal its styles. Under **Display**, turn on **Toolbar** to choose its buttons |
+| Choose Embedded, TWA or Custom Tabs | In a Web project, tap the [globe between Search and Templates](.github/assets/screenshots/23-web-form.jpg) to [compare modes](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/web-launch-mode) |
+| Upload or replace an icon | Under **Basic**, tap the square with a plus or pencil beside the name. If you already have an image, you can also expand **App Icon** and tap [Change Icon](docs/guide/screenshots/common-icon.jpg) |
+| Customize the toolbar | Under **Display**, turn on **Toolbar** and choose which buttons to show |
 | Receive website messages | Enable [Smart notifications](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/smart-notifications) under **Features** and choose background delivery and tap behavior |
 | Configure the browser | Under **Browser**, expand [Advanced Settings](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/advanced-settings) for page layout and proxies or [Special Settings](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/special-settings) for system integration and sharing |
 | Prepare an APK | Under **Export**, open [App & build](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/app-build) for package name, version and signing. Open [Runtime & permissions](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/runtime-permissions) for logs, network trust, performance and permissions |
 
 <table>
   <tr>
-    <td align="center" width="25%"><a href=".github/assets/screenshots/05-editor-basic.jpg"><img src=".github/assets/screenshots/05-editor-basic.jpg" width="210" alt="Icon style"></a><br><sub><b>Icon style</b></sub></td>
+    <td align="center" width="25%"><a href=".github/assets/screenshots/05-editor-basic.jpg"><img src=".github/assets/screenshots/05-editor-basic.jpg" width="210" alt="Change icon and style"></a><br><sub><b>Change icon and style</b></sub></td>
     <td align="center" width="25%"><a href=".github/assets/screenshots/07-editor-fullscreen.jpg"><img src=".github/assets/screenshots/07-editor-fullscreen.jpg" width="210" alt="Fullscreen"></a><br><sub><b>Fullscreen</b></sub></td>
     <td align="center" width="25%"><a href=".github/assets/screenshots/08-editor-floating.jpg"><img src=".github/assets/screenshots/08-editor-floating.jpg" width="210" alt="Floating Window"></a><br><sub><b>Floating Window</b></sub></td>
     <td align="center" width="25%"><a href=".github/assets/screenshots/09-editor-toggles.jpg"><img src=".github/assets/screenshots/09-editor-toggles.jpg" width="210" alt="Splash Screen"></a><br><sub><b>Splash Screen</b></sub></td>
@@ -200,7 +201,7 @@ Scroll through **Basic, Display, Features, Browser and Export** on one page. The
 
 | What to change | Where to look |
 | --- | --- |
-| [App icon](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/app-icon) | Pick a detected icon from the website, manifest or local entry file. Upload an image or choose a symbol, color and shape in the icon library and check the round preview |
+| [App icon](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/app-icon) | Use a detected site or project icon, upload an image or create one in the library. Expand **App Icon** to choose **Adaptive** or **Original** |
 | [Splash screen](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/splash) and [announcements](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/announcement) | Adjust image or video duration and skipping. Show messages at startup, at intervals or when offline |
 | [Fullscreen Mode](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/fullscreen) and [Browser Toolbar](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/browser-toolbar) | Fullscreen controls the system bars. Turn off the toolbar separately to hide the address. Use the toolbar for find-in-page and the console |
 | [Orientation](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/orientation) and [Keep Screen On](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/keep-screen-on) | Choose portrait or landscape for dashboards, slides and videos and keep the display awake as needed |

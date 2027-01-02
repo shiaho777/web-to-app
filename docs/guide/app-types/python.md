@@ -8,7 +8,7 @@ Runs a Python project on an on-device Python server; the WebView points at the l
 2. Verify the detected framework and entry. List third-party packages in `requirements.txt` and stay online for the first dependency install.
 3. Preview a defined route. If the root returns 404, check for a `/` handler. For import errors, check the module path and dependencies.
 
-![Choose the Python project directory](../screenshots/python.jpg "mark:20,176,320,51")
+![Choose the Python project directory](../screenshots/python.jpg "mark:20,223,320,52")
 
 ## Verify the entry point
 

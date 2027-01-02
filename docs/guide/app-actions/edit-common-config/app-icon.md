@@ -1,8 +1,24 @@
 # App Icon
 
-The icon shown for your app in the app list and, after export, on the device launcher.
+The same image appears on the project card and the exported app’s launcher icon. The launcher may crop the edges.
 
-Under **Basic** in the [project editor](./), tap the square to the left of the app name. It shows a default icon or initial until you choose an image. Once you use a detected, uploaded or library image, expand **App Icon** below the fields. Choose **Adaptive** to adjust the background or keep the original shape.
+## Upload your own image
+
+1. In **Create App**, tap the square with a plus to the left of **App Name**. For an existing project, look under **Basic** in the [project editor](./).
+2. In **Icon Library**, tap **Upload Image** and choose a picture from your gallery. The editor adds it to the library and selects it for this app. You can also tap a saved image to reuse it.
+3. Check the preview beside the name and save the project.
+
+![Tap the square with a plus beside the name](../../../../.github/assets/screenshots/23-web-form.jpg "mark:23,162,60,61")
+![Choose Upload Image in the icon library](../../screenshots/icon-library.jpg "mark:49,308,262,67")
+
+## Replace the icon or adjust its style
+
+Once you have an image, the plus turns into a pencil. Tap the square to pick a replacement without removing the current icon first. You can also search for **upload icon** in the editor’s top bar and tap **Icon Library**.
+
+Once you select an image, **App Icon** appears below the name or URL. Expand it to use **Change Icon** or just adjust the style. Choose **Adaptive** to set a background or **Original** to keep the image shape and transparent edges.
+
+![Web projects show Change Icon beside Fetch Icon](../../../../.github/assets/screenshots/05-editor-basic.jpg "mark:23,162,60,61|18,403,102,39")
+![Image projects show Change Icon beside Icon style](../../screenshots/common-icon.jpg "mark:23,191,60,61|227,305,104,39")
 
 ## Use the site or project icon
 
@@ -12,18 +28,19 @@ Under **Basic** in the [project editor](./), tap the square to the left of the a
 - For HTML files, ZIP archives and folders, the editor reads the selected entry page and local files only. Include the referenced image and keep its relative path. An SVG embedded directly in a `<link rel="icon" href="data:image/svg+xml,…">` also works. An ordinary SVG in the page body is ignored.
 - Frontend, Node.js, PHP, Python and Go projects can supply icons through local static files. Detection does not start the server.
 
-Tap a thumbnail to choose a different result. An icon you pick yourself or already saved stays in place until you choose another. Switch detection off to remove an automatic suggestion. If no usable icon is found, you can still choose one from the library or keep the default.
+Tap a thumbnail to choose a different result. An icon you pick yourself or already saved stays in place until you choose another. Switch detection off to remove an automatic suggestion.
 
-![Expand App Icon after selecting an image to choose its style](../../../../.github/assets/screenshots/05-editor-basic.jpg "mark:24,286,312,53|24,475,312,48")
+If the website has no usable icon, tap the square with a plus to upload your own. To try the website again, tap the palette at the top of the library, then **Fetch Icon**. Tap **Select Icon** to return to the library.
+
+![Choose an image or retry when no site icon is found](../../screenshots/icon-options.jpg "mark:65,382,170,39")
 
 ## Check the launcher crop
 
-Wait for the suggested icons, choose one and save. Check the card on My Apps. Rebuild and install, then check the edges under the launcher’s round or rounded-square mask.
+Save the project and check its card on My Apps. Rebuild and install, then check the edges under the launcher’s round or rounded-square mask.
 
 ## Options
 
-- **Choose an icon** — tap the app icon to open the icon library. Choose a saved icon or tap **Upload image** to select a photo from your device. The uploaded image is saved to the library and selected as the app icon.
-- **Create an icon** — open the icon library and tap **Create icon**. Search the built-in Material Symbols by name, then adjust the colors, shape, and symbol size. The editor shows the original image and a circular adaptive preview. **Randomize** picks a symbol and a matching palette. **Save and use** stores a 512 × 512 PNG in the library and sets it as the app icon. The editor works offline.
+- **Create icon** opens the icon editor in the library. Search the built-in Material Symbols by name, then adjust the colors, shape, and symbol size. The editor shows the original image and a circular adaptive preview. **Randomize** picks a symbol and a matching palette. **Save and use** stores a 512 × 512 PNG in the library and sets it as the app icon. The editor works offline.
 - **Default** — if you set no icon, a type-specific default icon is used.
 - **Icon background** — the plate behind an adaptive icon. A transparent image defaults to white. Pick a solid color when the mark needs a dark plate, or transparent to leave the plate empty. An opaque image keeps the color of its own edges.
 

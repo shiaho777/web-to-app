@@ -8,7 +8,7 @@
 2. 例如启动命令是 `node server.js`，就检查所选目录下的 `server.js`。服务用 `Number(process.env.PORT)` 读取分配的端口。检查依赖列表中包含实际导入的模块。
 3. 预览首页，触发一个向本地接口取数据的操作。启动超时时先查监听端口，报 `MODULE_NOT_FOUND` 时先查包名和依赖安装结果。
 
-![选择包含 package.json 的目录](../screenshots/nodejs.jpg "mark:20,199,320,51")
+![选择包含 package.json 的目录](../screenshots/nodejs.jpg "mark:20,213,320,52")
 
 ## 运行时
 

@@ -94,7 +94,7 @@ GitHub 版和 Google Play 版分别保存项目，换渠道前请先[备份](htt
 
 ### 从示例换成自己的网站
 
-打开 **卡片 ⋯ → 编辑**，把示例网址换成自己的首页。等网站图标出现后，选一张最清楚的，再点 **保存并预览**。试着登录、打开站内链接，最后按一次系统返回键，看看是否回到预期的页面。
+打开 **卡片 ⋯ → 编辑**，把示例网址换成自己的首页。可以直接用网站图标，也可以点应用名称左边的方块，在图标库里选 [上传图片](../../docs/zh/guide/screenshots/icon-library.jpg)。选好后点 **保存并预览**。试着登录、打开站内链接，最后按一次系统返回键，看看是否回到预期的页面。
 
 | 你想要的效果 | 下一步 |
 | --- | --- |
@@ -175,15 +175,16 @@ dist/
 | 想做什么 | 在哪里改 |
 | --- | --- |
 | 调大网页文字 | 点顶栏的[搜索设置](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/search-settings)，输入「网页字体大小」，点结果直接定位 |
-| 选择内嵌、TWA 或 Custom Tabs | 在网页项目中，点搜索和模板之间的地球图标，[对比三种模式](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/web-launch-mode) |
-| 调整图标和工具栏 | **基本** 中选好图标后可改样式。在 **显示** 中开启 **工具栏** 后可选按钮 |
+| 选择内嵌、TWA 或 Custom Tabs | 在网页项目中，点[搜索和模板之间的地球图标](../assets/screenshots/zh/23-web-form.jpg)，[对比三种模式](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/web-launch-mode) |
+| 上传或更换图标 | 在 **基本** 中点名称左边带加号或铅笔的方块。已有图片时，也可展开 **应用图标**，点 [更换图标](../../docs/zh/guide/screenshots/common-icon.jpg) |
+| 自定义工具栏 | 在 **显示** 中开启 **工具栏**，选择要显示的按钮 |
 | 接收网页消息 | 在 **功能** 中开启[智能通知](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/smart-notifications)，设置后台接收和点击跳转 |
 | 配置浏览器 | 在 **浏览器** 底部展开[高级设置](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/advanced-settings)调整字号或代理，展开[特殊设置](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/special-settings)管理系统桥接或接收分享 |
 | 准备导出 APK | 在 **导出** 中展开[应用与构建](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/app-build)核对包名、版本和签名，展开[运行与权限](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/runtime-permissions)检查日志、网络信任、性能和权限 |
 
 <table>
   <tr>
-    <td align="center" width="25%"><a href="../assets/screenshots/zh/05-editor-basic.jpg"><img src="../assets/screenshots/zh/05-editor-basic.jpg" width="210" alt="图标样式"></a><br><sub><b>图标样式</b></sub></td>
+    <td align="center" width="25%"><a href="../assets/screenshots/zh/05-editor-basic.jpg"><img src="../assets/screenshots/zh/05-editor-basic.jpg" width="210" alt="更换图标与调整样式"></a><br><sub><b>更换图标与调整样式</b></sub></td>
     <td align="center" width="25%"><a href="../assets/screenshots/zh/07-editor-fullscreen.jpg"><img src="../assets/screenshots/zh/07-editor-fullscreen.jpg" width="210" alt="全屏模式"></a><br><sub><b>全屏模式</b></sub></td>
     <td align="center" width="25%"><a href="../assets/screenshots/zh/08-editor-floating.jpg"><img src="../assets/screenshots/zh/08-editor-floating.jpg" width="210" alt="悬浮小窗"></a><br><sub><b>悬浮小窗</b></sub></td>
     <td align="center" width="25%"><a href="../assets/screenshots/zh/09-editor-toggles.jpg"><img src="../assets/screenshots/zh/09-editor-toggles.jpg" width="210" alt="启动画面"></a><br><sub><b>启动画面</b></sub></td>
@@ -200,7 +201,7 @@ dist/
 
 | 想调整的部分 | 设置方法 |
 | --- | --- |
-| [应用图标](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/app-icon) | 从网站、清单或本地入口自动识别。也可上传图片，或在图标库选择图案、颜色和形状，查看圆形预览 |
+| [应用图标](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/app-icon) | 可识别网站或本地项目的图标，也可上传图片或在图标库创建图标。选好后展开 **应用图标**，选择 **自适应** 或 **保留原图** |
 | [启动动画](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/splash)与[弹窗公告](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/announcement) | 为图片或视频设置时长和跳过方式，按启动、间隔或无网络等条件显示提醒 |
 | [全屏模式](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/fullscreen)与[浏览器工具栏](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/browser-toolbar) | 全屏控制系统状态栏和导航栏。要隐藏网址，另行关闭工具栏。需要时可打开页内查找和控制台 |
 | [屏幕方向](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/orientation)与[保持常亮](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/keep-screen-on) | 为展板、课件和视频选择横竖屏，按需保持屏幕点亮 |

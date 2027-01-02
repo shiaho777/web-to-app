@@ -16,7 +16,7 @@ Scroll through **Basic, Display, Features, Browser and Export** on one page. The
 
 ## Basic
 
-Choose what appears on the home screen and what people see and hear at startup. Icon style options appear once you select an icon.
+Choose what appears on the home screen and what people see and hear at startup. Tap the square with a plus beside the name to upload an image. The plus turns into a pencil. Tap the square again to replace the image, or expand **App Icon** to adjust its style.
 
 [App Icon](./app-icon) · [App Name](./app-name) · [Website URL and PWA analysis](./url-webpage) for Web projects · [Splash Screen](./splash) · [Background Music](./bgm) · [Popup Announcement](./announcement)
 
