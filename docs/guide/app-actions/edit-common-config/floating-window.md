@@ -1,6 +1,6 @@
 # Floating Window
 
-In the [project editor](./), open **Browsing → Floating Window**. Try a public page first.
+In the [project editor](./), open **Display → Floating Window**. Try a public page first.
 
 ![Set the floating window width and height](../../../../.github/assets/screenshots/08-editor-floating.jpg)
 

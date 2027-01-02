@@ -1,8 +1,8 @@
 # 屏幕方向
 
-在[项目编辑器](/zh/guide/app-actions/edit-common-config/)打开**浏览显示 → 屏幕方向**。
+在[项目编辑器](/zh/guide/app-actions/edit-common-config/)打开**显示 → 屏幕方向**。
 
-![固定屏幕方向或跟随传感器](../../screenshots/orientation.jpg "mark:12,356,334,198")
+![固定屏幕方向或跟随传感器](../../screenshots/orientation.jpg "mark:22,196,315,210")
 
 打开开关，按使用场景选择方向。
 

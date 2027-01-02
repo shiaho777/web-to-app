@@ -2,7 +2,7 @@
 
 网页可以通过 `window.NativeBridge` 调用 Android 功能。使用系统 WebView 时，可在预览和独立 APK 中分别测试下面的示例。
 
-在编辑器中打开 **扩展网络 → 特殊设置 → 系统桥接 → 设备能力**。新项目默认打开 **NativeBridge 接口**（`enableNativeBridge`）。各项能力由 `nativeBridgeCapabilities` 单独控制。关闭某项能力后，对应方法会直接返回。
+在编辑器中打开 **浏览器 → 特殊设置 → 系统桥接 → 设备能力**。新项目默认打开 **NativeBridge 接口**（`enableNativeBridge`）。各项能力由 `nativeBridgeCapabilities` 单独控制。关闭某项能力后，对应方法会直接返回。
 
 GeckoView 没有这个对象。那种内核只保留 CORS 绕过 / 私有网络的 `httpRequest`。剪贴板、震动、分享和文件夹都要系统 WebView。
 

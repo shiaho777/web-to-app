@@ -2,7 +2,7 @@
 
 The icon shown for your app in the app list and, after export, on the device launcher.
 
-In the [project editor](./), find **App Icon** under **Basic**.
+Under **Basic** in the [project editor](./), tap the square to the left of the app name. It shows a default icon or initial until you choose an image. Once you use a detected, uploaded or library image, expand **App Icon** below the fields. Choose **Adaptive** to adjust the background or keep the original shape.
 
 ## Use the site or project icon
 
@@ -14,7 +14,7 @@ In the [project editor](./), find **App Icon** under **Basic**.
 
 Tap a thumbnail to choose a different result. An icon you pick yourself or already saved stays in place until you choose another. Switch detection off to remove an automatic suggestion. If no usable icon is found, you can still choose one from the library or keep the default.
 
-![Choose a site icon and check the name and URL](../../../../.github/assets/screenshots/05-editor-basic.jpg "mark:72,344,152,76")
+![Expand App Icon after selecting an image to choose its style](../../../../.github/assets/screenshots/05-editor-basic.jpg "mark:24,286,312,53|24,475,312,48")
 
 ## Check the launcher crop
 

@@ -2,7 +2,7 @@
 
 `window.NativeBridge` is the page-side bridge to Android. It is not a hidden private API. Turn it on per app, then call the methods below from the page. The same bridge is available in preview and in the exported APK when the app uses the system WebView.
 
-In the editor, open **Extensions & Network → Special Settings → System Bridge → Device**. New projects enable **NativeBridge Interface** (`enableNativeBridge`) by default. Each capability has a separate switch under `nativeBridgeCapabilities`. A disabled method returns without performing the action.
+In the editor, open **Browser → Special Settings → System Bridge → Device**. New projects enable **NativeBridge Interface** (`enableNativeBridge`) by default. Each capability has a separate switch under `nativeBridgeCapabilities`. A disabled method returns without performing the action.
 
 GeckoView does not host this object. On that engine only the CORS-bypass / private-network `httpRequest` entry point is available. Clipboard, vibration, sharing, and the directory helper need the system WebView.
 

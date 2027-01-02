@@ -37,15 +37,15 @@ Notifications can show build or download progress. Tap **Later** to try the tuto
 
 For this example choose **Web** in the first group. If you have a local ZIP, try the [offline checklist](/guide/offline-checklist) instead.
 
-![Enter a name and the full website URL](../../.github/assets/screenshots/23-web-form.jpg "mark:71,154,263,58|23,214,311,55|241,723,102,42")
+![Enter a name and the full website URL](../../.github/assets/screenshots/23-web-form.jpg "mark:84,163,250,55|25,225,310,55|248,714,94,48")
 ![Tap the card to preview or the menu to edit and build](screenshots/saved.jpg "mark:299,162,49,43")
 
 ## 3. Preview and adjust
 
-Tap the **Example Site** card. The page explains that the domain is for documentation examples. When you use your own site, try signing in, opening a link and going back. To change a setting, return to **My Apps** and tap **⋯ → Edit** on the card. Try searching for **Webpage Text Size** in the [editor](/guide/app-actions/edit-common-config/). Save your changes and preview again.
+Tap the **Example Site** card. The page explains that the domain is for documentation examples. When you use your own site, try signing in, opening a link and going back. To change a setting, return to **My Apps** and tap **⋯ → Edit** on the card. Try searching for **Webpage Text Size** in the [editor](./app-actions/edit-common-config/search-settings). Save your changes and preview again.
 
 ![Preview the example before building](screenshots/preview.jpg)
-![Find Webpage Text Size in the editor](screenshots/editor-search.jpg "mark:10,103,340,74")
+![Find Webpage Text Size in the editor](screenshots/editor-search.jpg "mark:11,114,338,64")
 
 ## 4. Build and install
 

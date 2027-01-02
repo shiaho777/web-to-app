@@ -1,8 +1,8 @@
 # Screen Orientation
 
-In the [project editor](/guide/app-actions/edit-common-config/), open **Browsing → Screen Orientation**.
+In the [project editor](/guide/app-actions/edit-common-config/), open **Display → Screen Orientation**.
 
-![Choose a fixed orientation or follow the sensor](../../screenshots/orientation.jpg "mark:12,356,334,198")
+![Choose a fixed orientation or follow the sensor](../../screenshots/orientation.jpg "mark:22,196,315,210")
 
 Turn the switch on and choose how the page should rotate.
 

@@ -1,6 +1,6 @@
 # Custom DNS
 
-In the [project editor](/guide/app-actions/edit-common-config/), open **Extensions & Network → Custom DNS**.
+In the [project editor](/guide/app-actions/edit-common-config/), open **Browser → Custom DNS**.
 
 ![Select a DNS provider and DoH mode](../../screenshots/dns.jpg)
 

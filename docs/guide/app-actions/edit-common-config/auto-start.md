@@ -1,6 +1,6 @@
 # Auto Start Settings
 
-In the [project editor](/guide/app-actions/edit-common-config/), open **Extensions & Network → Auto Start Settings**.
+In the [project editor](/guide/app-actions/edit-common-config/), open **Features → Auto Start Settings**.
 
 ![Choose startup on boot or a schedule](../../screenshots/autostart.jpg)
 

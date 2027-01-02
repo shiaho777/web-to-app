@@ -1,6 +1,6 @@
 # 自定义 DNS
 
-在[项目编辑器](/zh/guide/app-actions/edit-common-config/)打开**扩展网络 → 自定义 DNS**。
+在[项目编辑器](/zh/guide/app-actions/edit-common-config/)打开**浏览器 → 自定义 DNS**。
 
 ![选择 DNS 服务和 DoH 模式](../../screenshots/dns.jpg)
 

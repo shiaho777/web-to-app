@@ -1,6 +1,6 @@
 # Background Music
 
-In the [project editor](./), open **Startup & Content → Background Music**.
+In the [project editor](./), open **Basic → Background Music**.
 
 ![Choose music, playback order and player controls](../../screenshots/bgm.jpg)
 

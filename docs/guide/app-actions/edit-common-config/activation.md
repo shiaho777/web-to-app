@@ -1,6 +1,6 @@
 # Activation Code
 
-In the [project editor](/guide/app-actions/edit-common-config/), open **Extensions & Network → Activation Code**.
+In the [project editor](/guide/app-actions/edit-common-config/), open **Features → Activation Code**.
 
 ![Local activation codes and verification options](../../../../.github/assets/screenshots/06-editor-activation.jpg)
 

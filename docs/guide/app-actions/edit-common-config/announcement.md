@@ -1,8 +1,8 @@
 # Popup Announcement
 
-In the [project editor](/guide/app-actions/edit-common-config/), open **Startup & Content → Popup Announcement**.
+In the [project editor](/guide/app-actions/edit-common-config/), open **Basic → Popup Announcement**.
 
-![Edit the announcement text and preview the dialog](../../screenshots/announcement.jpg "mark:21,367,318,115")
+![Edit the announcement text and preview the dialog](../../screenshots/announcement.jpg "mark:24,316,312,205")
 
 ## Show a welcome message once
 

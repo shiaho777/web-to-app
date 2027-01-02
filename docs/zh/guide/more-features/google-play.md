@@ -36,4 +36,4 @@
 
 ## APK 和 AAB 的目标版本
 
-常规 APK 默认使用 `minSdk` 23 和 `targetSdk` 35，可以在 [应用与构建](/zh/guide/app-actions/edit-common-config/apk-export)中提高最低版本或调整目标版本。服务端项目的 APK 固定使用 `targetSdk` 28。WebToApp 在生成 AAB 时把目标版本设为 36，无需为了导出 AAB 修改 APK 的目标版本。
+常规 APK 默认使用 `minSdk` 23 和 `targetSdk` 35，可以在 [应用与构建](/zh/guide/app-actions/edit-common-config/app-build)中提高最低版本或调整目标版本。服务端项目的 APK 固定使用 `targetSdk` 28。WebToApp 在生成 AAB 时把目标版本设为 36，无需为了导出 AAB 修改 APK 的目标版本。

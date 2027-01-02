@@ -85,11 +85,11 @@ outline: [2, 3]
 
 ### 生成的应用使用什么 targetSdk？
 
-常规 APK 默认使用 `targetSdk` 35，在 [应用与构建](/zh/guide/app-actions/edit-common-config/apk-export)里可选 28、31、33、34、35 或 36。服务端项目固定为 28。最低版本 `minSdk` 默认是 23，可以提高，但不能超过目标版本。导出 AAB 时目标版本会设为 36。
+常规 APK 默认使用 `targetSdk` 35，在 [应用与构建](/zh/guide/app-actions/edit-common-config/app-build)里可选 28、31、33、34、35 或 36。服务端项目固定为 28。最低版本 `minSdk` 默认是 23，可以提高，但不能超过目标版本。导出 AAB 时目标版本会设为 36。
 
 ### 如何用自己的密钥签名？
 
-在 [应用与构建](/zh/guide/app-actions/edit-common-config/apk-export)中创建或导入密钥库（PKCS12、PFX、JKS 或 BKS），再选择签名方案（V1、V2、V3）。更新已安装的应用时，请沿用原包名和签名密钥。
+在 [应用与构建](/zh/guide/app-actions/edit-common-config/app-build)中创建或导入密钥库（PKCS12、PFX、JKS 或 BKS），再选择签名方案（V1、V2、V3）。更新已安装的应用时，请沿用原包名和签名密钥。
 
 ### 构建产物存在哪里？
 
@@ -113,15 +113,15 @@ outline: [2, 3]
 
 ### 网页加载时，能先显示一段介绍吗？
 
-网页和多站点项目可以[导入公开原生首屏](/zh/guide/app-actions/edit-common-config/apk-export#公开原生首屏)。把介绍、图片和链接放在首屏里，打开应用时就能先看到这些内容。首屏会随 APK 分发，请只放可以公开的信息。
+网页和多站点项目可以[导入公开原生首屏](/zh/guide/app-actions/edit-common-config/app-build#公开原生首屏)。把介绍、图片和链接放在首屏里，打开应用时就能先看到这些内容。首屏会随 APK 分发，请只放可以公开的信息。
 
 ### 如何预览使用自有 CA 证书的 HTTPS 站点？
 
-确认手机已安装该站点使用的可信 CA 证书。在项目的 **运行与权限 → [网络信任](/zh/guide/app-actions/edit-common-config/apk-export#网络信任)** 中开启 **信任用户安装 CA**，保存后用系统 WebView 预览原网址。只有此项目的设置会改变。站点证书仍须在有效期内并与主机名匹配。
+确认手机已安装该站点使用的可信 CA 证书。在项目的 **运行与权限 → [网络信任](/zh/guide/app-actions/edit-common-config/runtime-permissions#网络信任)** 中开启 **信任用户安装 CA**，保存后用系统 WebView 预览原网址。只有此项目的设置会改变。站点证书仍须在有效期内并与主机名匹配。
 
 ### 为什么导出的 APK 无法打开自建 HTTPS 站点？
 
-使用**系统 WebView**时，在「APK 导出 → 网络信任 → 导入自定义 CA」中导入签发站点证书的根 CA，然后重新构建 APK。服务器应发送站点证书和所需的中间证书。访问的地址必须写进站点证书的 SAN（主题备用名称）。例如访问 `https://192.168.1.20` 时，SAN 需要包含类型为 IP 地址的 `192.168.1.20`。同时核对证书有效期和手机时间。[网络信任设置](/zh/guide/app-actions/edit-common-config/apk-export#网络信任)
+使用**系统 WebView**时，在「导出 → 运行与权限 → 网络信任 → 信任来源 → 导入自定义 CA」中导入签发站点证书的根 CA，然后重新构建 APK。服务器应发送站点证书和所需的中间证书。访问的地址必须写进站点证书的 SAN（主题备用名称）。例如访问 `https://192.168.1.20` 时，SAN 需要包含类型为 IP 地址的 `192.168.1.20`。同时核对证书有效期和手机时间。[网络信任设置](/zh/guide/app-actions/edit-common-config/runtime-permissions#网络信任)
 
 使用 **GeckoView** 时，先在 Android 中安装根 CA，并在项目中开启「信任用户安装 CA」，再重新构建。[浏览器内核支持](/zh/guide/more-features/browser-kernel)
 

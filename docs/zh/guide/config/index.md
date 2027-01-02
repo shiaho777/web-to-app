@@ -8,14 +8,14 @@
 | 网站地址 | 网页卡片 → [编辑](/zh/guide/app-actions/edit-common-config/url-webpage) | 重开项目，核对首页地址 |
 | HTML 文件、画廊素材或服务入口 | [编辑核心配置](/zh/guide/app-actions/edit-core-config) | 重新预览内容 |
 | 图标、网页字号、工具栏或权限 | [编辑通用配置](/zh/guide/app-actions/edit-common-config/) | 保存并预览，再重建独立应用 |
-| 包名、版本和签名 | [应用与构建](/zh/guide/app-actions/edit-common-config/apk-export) | 对照构建摘要和系统安装提示 |
+| 包名、版本和签名 | [应用与构建](/zh/guide/app-actions/edit-common-config/app-build) | 对照构建摘要和系统安装提示 |
 
 ## 练习一次，调整网页字号
 
-打开[示例网站](/zh/guide/getting-started)的「编辑」，点顶部搜索，输入「网页字体大小」。点结果跳到「页面布局」。记下原值，选择更大的字号，保存并预览。对照同一段正文的换行位置。测试结束后，可重新搜索并恢复原值。
+打开[示例网站](/zh/guide/getting-started)的「编辑」，点顶部[搜索设置](../app-actions/edit-common-config/search-settings)，输入「网页字体大小」。点结果跳到「页面布局」。记下原值，选择更大的字号，保存并预览。对照同一段正文的换行位置。测试结束后，可重新搜索并恢复原值。
 
-![搜索具体设置名](../screenshots/editor-search.jpg "mark:12,104,334,59")
-![点网页字体大小所在行](../screenshots/text-size.jpg "mark:14,498,331,50")
+![搜索具体设置名](../screenshots/editor-search.jpg "mark:11,114,338,64")
+![点网页字体大小所在行](../screenshots/text-size.jpg "mark:14,541,332,56")
 
 只改了构建器字号时，网页正文不会跟着变。预览已变化、桌面图标打开后仍是旧字号，按[覆盖更新](/zh/guide/update-app)重新构建并安装。
 

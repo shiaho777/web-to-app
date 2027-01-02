@@ -1,6 +1,6 @@
 # 长按菜单
 
-在[项目编辑器](/zh/guide/app-actions/edit-common-config/)打开**浏览显示 → 长按菜单**。
+在[项目编辑器](/zh/guide/app-actions/edit-common-config/)打开**显示 → 长按菜单**。
 
 ![选择长按菜单样式并预览操作](../../screenshots/long.jpg)
 

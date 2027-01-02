@@ -8,14 +8,14 @@ Decide whether you want to change WebToApp itself, a project's content or the ex
 | Start URL | Web card → [Edit](/guide/app-actions/edit-common-config/url-webpage) | Reopen the project and check the first page |
 | HTML files, album contents or server entry | [Edit Core Config](/guide/app-actions/edit-core-config) | Preview the new content |
 | Icon, text size, toolbar or permissions | [Edit Common Config](/guide/app-actions/edit-common-config/) | Save and preview, then rebuild a standalone app |
-| Package, version and signing | [App & build](/guide/app-actions/edit-common-config/apk-export) | Compare the summary and Android installer |
+| Package, version and signing | [App & build](/guide/app-actions/edit-common-config/app-build) | Compare the summary and Android installer |
 
 ## Try a larger page font
 
-Open **Edit** on [Example Site](/guide/getting-started). Search for **Webpage Text Size** and tap the result to jump to **Page layout**. Note the original value, choose a larger size, save and preview. Compare the line breaks in the same paragraph. Search again to restore the old value.
+Open **Edit** on [Example Site](/guide/getting-started). Open [Search settings](../app-actions/edit-common-config/search-settings), type **Webpage Text Size** and tap the result to jump to **Page layout**. Note the original value, choose a larger size, save and preview. Compare the line breaks in the same paragraph. Search again to restore the old value.
 
-![Search for the specific setting](../screenshots/editor-search.jpg "mark:12,104,334,73")
-![Tap the Webpage Text Size row](../screenshots/text-size.jpg "mark:14,494,331,54")
+![Search for the specific setting](../screenshots/editor-search.jpg "mark:11,114,338,64")
+![Tap the Webpage Text Size row](../screenshots/text-size.jpg "mark:14,541,332,56")
 
 Changing the builder font leaves the web page unchanged. If only preview shows the new size, [rebuild and update](/guide/update-app) the installed standalone APK.
 

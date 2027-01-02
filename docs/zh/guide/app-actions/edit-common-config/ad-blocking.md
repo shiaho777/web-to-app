@@ -1,6 +1,6 @@
 # 广告拦截
 
-在[项目编辑器](/zh/guide/app-actions/edit-common-config/)打开**扩展网络 → 广告拦截**。
+在[项目编辑器](/zh/guide/app-actions/edit-common-config/)打开**功能 → 广告拦截**。
 
 ![添加过滤规则源或填写拦截规则](../../../../../.github/assets/screenshots/zh/10-editor-more.jpg)
 

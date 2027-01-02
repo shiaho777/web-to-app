@@ -13,11 +13,13 @@ Change these settings for each project in [Edit Common Config](/guide/app-action
 - [Webpage Text Size and page zoom](/guide/app-actions/edit-common-config/advanced-settings) adjust the text or the whole page.
 
 ![Fullscreen Mode with status and navigation bars hidden](../../../.github/assets/screenshots/07-editor-fullscreen.jpg)
-![Preview the toolbar and choose its buttons](../screenshots/toolbar.jpg "mark:14,277,332,134")
+![Preview the toolbar and choose its buttons](../screenshots/toolbar.jpg "mark:21,292,316,213")
 
 ## System control accent {#control-accent}
 
-In **Edit Common Config → Browsing**, turn on **System control accent**. Tap **Light Mode** to choose a preset or enter a color such as `#DC195D`. To choose another color for dark mode, turn off **Use the light color in dark mode**. Long-press text in the preview to check the handles.
+![Set colors for system controls and selected webpage text](../screenshots/accent.jpg)
+
+In **Edit Common Config → Display**, turn on **System control accent**. Tap **Light Mode** to choose a preset or enter a color such as `#DC195D`. To choose another color for dark mode, turn off **Use the light color in dark mode**. Long-press text in the preview to check the handles.
 
 Android WebView uses this accent for themed controls such as selection handles and date pickers. Android 10 and earlier use the nearest preset. The accent does not change the keyboard, GeckoView controls, Custom Tabs or Trusted Web Activities.
 

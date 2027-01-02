@@ -1,6 +1,6 @@
 # Device Disguise
 
-In the [project editor](/guide/app-actions/edit-common-config/), open **Extensions & Network → Device Disguise**.
+In the [project editor](/guide/app-actions/edit-common-config/), open **Browser → Device Disguise**.
 
 ![Select a device profile for the project](../../screenshots/device.jpg)
 

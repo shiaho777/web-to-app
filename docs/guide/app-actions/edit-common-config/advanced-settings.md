@@ -1,6 +1,6 @@
 # Advanced Settings
 
-Open the [project editor](./). Under **Extensions & Network → Advanced Settings**, choose the group for your task.
+Open the [project editor](./). Under **Browser → Advanced Settings**, choose the group for your task.
 
 ![Advanced settings grouped by browser feature](../../../../.github/assets/screenshots/11-editor-advanced.jpg)
 
@@ -16,7 +16,7 @@ Open the [project editor](./). Under **Extensions & Network → Advanced Setting
 
 ## Find a setting by name
 
-Search for Webpage Text Size and follow the [font exercise](/guide/config/). For navigation problems, change one setting under Navigation and Interaction, then try an internal and external link. Record the original value before saving.
+Search for Webpage Text Size and follow the [font exercise](./search-settings). For navigation problems, change one setting under Navigation and Interaction, then try an internal and external link. Record the original value before saving.
 
 ## User agent & rendering
 
@@ -39,7 +39,7 @@ Choosing a viewport clears fixed zoom. Choosing zoom clears the fixed width. Res
 
 **Allow manual zoom** controls zoom gestures or shortcuts after launch. **Webpage Text Size** adjusts text independently from 50% to 200% in 5% steps. Neither setting changes the layout choice.
 
-![Adjust Webpage Text Size under Page layout](../../screenshots/text-size.jpg "mark:16,496,328,49")
+![Adjust Webpage Text Size under Page layout](../../screenshots/text-size.jpg "mark:14,541,332,56")
 
 Windows, macOS and Linux recalculate fixed-width zoom when the window changes width. The scale stays between 25% and 500%, so very narrow or very wide windows may miss the target width. Canvas fitting and desktop text sizing require JavaScript. Android also uses JavaScript for custom viewport widths and GeckoView initial zoom.
 
@@ -51,7 +51,7 @@ Change these under **Engine & Display**. The HTML editor, common settings and bu
 
 ## Navigation & Interaction
 
-Changes made on the APK or desktop build screen also update the project. Choose the button position under [Toolbar](/guide/app-actions/edit-common-config/browser-toolbar).
+Changes made on the APK or desktop build screen also update the project. Choose the button position under [Toolbar](/guide/app-actions/edit-common-config/browser-toolbar). With the toolbar off, enable **Floating Back Button** under **Navigation & Interaction → Controls**.
 
 | Back Button Behavior | Action |
 | --- | --- |
@@ -88,7 +88,7 @@ Use **Hosts** to override a single domain. For a proxy, select a fixed server or
 
 ## Related settings
 
-- [Custom DNS](./custom-dns) is a separate section under **Extensions & Network**.
+- [Custom DNS](./custom-dns) is a separate section under **Browser**.
 - Find third-party cookies under **Special Settings → Browsing**. Camera, microphone and location controls are under **Special Settings → System Bridge**.
 - Backup URLs, mixed content and cross-origin settings are under **Special Settings → Site Compatibility**. See [Special Settings](./special-settings).
 - To adjust the status or navigation bar, open [Fullscreen Mode](./fullscreen).

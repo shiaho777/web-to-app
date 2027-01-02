@@ -1,6 +1,6 @@
 # Ad Blocking
 
-In the [project editor](/guide/app-actions/edit-common-config/), open **Extensions & Network → Ad Blocking**.
+In the [project editor](/guide/app-actions/edit-common-config/), open **Features → Ad Blocking**.
 
 ![Add filter lists or write blocking rules](../../../../.github/assets/screenshots/10-editor-more.jpg)
 

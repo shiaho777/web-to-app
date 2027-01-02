@@ -1,6 +1,6 @@
 # Fullscreen Mode
 
-Open **Browsing → Fullscreen Mode** in [Edit Common Config](/guide/app-actions/edit-common-config/). Enable fullscreen to control the system bars and the space between the page and the edges of the screen.
+Open **Display → Fullscreen Mode** in [Edit Common Config](/guide/app-actions/edit-common-config/). Enable fullscreen to control the system bars and the space between the page and the edges of the screen.
 
 ![Fullscreen Mode with status and navigation bars hidden](../../../../.github/assets/screenshots/07-editor-fullscreen.jpg)
 

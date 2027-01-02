@@ -170,14 +170,29 @@ If your backend is already hosted and the phone only needs its URL, choose Web. 
 
 For a Web project, tap **⋯ → Edit** on the card. For other projects, use [Edit Core Config](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-core-config) to replace files, media or startup options. Use [Edit Common Config](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/) for appearance, networking, permissions and export settings.
 
-In **Search settings**, try **Webpage Text Size**, **Proxy Password** or **Camera**. Selecting a result reveals the control and leaves the switches unchanged. To compare configurations, [duplicate the project](https://shiaho777.github.io/web-to-app/guide/main-screen/my-apps) first. The copy gets a new package name.
+Scroll through **Basic, Display, Features, Browser and Export** on one page. The top row tracks your position. Tap a section to jump to it. To compare two configurations, [duplicate the project](https://shiaho777.github.io/web-to-app/guide/main-screen/my-apps) first. The copy gets a new package name.
+
+| Goal | Where to go |
+| --- | --- |
+| Enlarge webpage text | Open [Search settings](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/search-settings) in the top bar, type **Webpage Text Size** and tap the result |
+| Choose Embedded, TWA or Custom Tabs | In a Web project, tap the globe between Search and Templates to [compare modes](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/web-launch-mode) |
+| Customize icons and controls | Select an icon under **Basic** to reveal its styles. Under **Display**, turn on **Toolbar** to choose its buttons |
+| Receive website messages | Enable [Smart notifications](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/smart-notifications) under **Features** and choose background delivery and tap behavior |
+| Configure the browser | Under **Browser**, expand [Advanced Settings](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/advanced-settings) for page layout and proxies or [Special Settings](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/special-settings) for system integration and sharing |
+| Prepare an APK | Under **Export**, open [App & build](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/app-build) for package name, version and signing. Open [Runtime & permissions](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/runtime-permissions) for logs, network trust, performance and permissions |
 
 <table>
   <tr>
-    <td align="center" width="25%"><a href=".github/assets/screenshots/05-editor-basic.jpg"><img src=".github/assets/screenshots/05-editor-basic.jpg" width="210" alt="Name and URL"></a><br><sub><b>Name and URL</b></sub></td>
+    <td align="center" width="25%"><a href=".github/assets/screenshots/05-editor-basic.jpg"><img src=".github/assets/screenshots/05-editor-basic.jpg" width="210" alt="Icon style"></a><br><sub><b>Icon style</b></sub></td>
     <td align="center" width="25%"><a href=".github/assets/screenshots/07-editor-fullscreen.jpg"><img src=".github/assets/screenshots/07-editor-fullscreen.jpg" width="210" alt="Fullscreen"></a><br><sub><b>Fullscreen</b></sub></td>
     <td align="center" width="25%"><a href=".github/assets/screenshots/08-editor-floating.jpg"><img src=".github/assets/screenshots/08-editor-floating.jpg" width="210" alt="Floating Window"></a><br><sub><b>Floating Window</b></sub></td>
     <td align="center" width="25%"><a href=".github/assets/screenshots/09-editor-toggles.jpg"><img src=".github/assets/screenshots/09-editor-toggles.jpg" width="210" alt="Splash Screen"></a><br><sub><b>Splash Screen</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="25%"><a href="docs/guide/screenshots/launch-mode.jpg"><img src="docs/guide/screenshots/launch-mode.jpg" width="210" alt="Web launch mode"></a><br><sub><b>Web launch mode</b></sub></td>
+    <td align="center" width="25%"><a href="docs/guide/screenshots/notifications.jpg"><img src="docs/guide/screenshots/notifications.jpg" width="210" alt="Smart notifications"></a><br><sub><b>Smart notifications</b></sub></td>
+    <td align="center" width="25%"><a href="docs/guide/screenshots/export-groups.jpg"><img src="docs/guide/screenshots/export-groups.jpg" width="210" alt="Browser and Export"></a><br><sub><b>Browser and Export</b></sub></td>
+    <td align="center" width="25%"><a href="docs/guide/screenshots/apk.jpg"><img src="docs/guide/screenshots/apk.jpg" width="210" alt="Export settings"></a><br><sub><b>Export settings</b></sub></td>
   </tr>
 </table>
 
@@ -201,10 +216,10 @@ In **Search settings**, try **Webpage Text Size**, **Proxy Password** or **Camer
 | Goal | Suggested settings |
 | --- | --- |
 | Use scripts, plugins or ad blocking | Choose embedded browsing. System WebView is the default. Editions with GeckoView let you install and select it in [Browser Kernel](https://shiaho777.github.io/web-to-app/guide/more-features/browser-kernel) |
-| Reuse a browser session | Choose [Custom Tabs](https://shiaho777.github.io/web-to-app/guide/app-types/web) and use the same browser and profile |
-| Hide browser controls on a site you own | Select [TWA](https://shiaho777.github.io/web-to-app/guide/app-types/web). Configure `assetlinks.json` for the package and signing certificate. Preview uses Custom Tabs, so verify the installed app too |
+| Reuse a browser session | Choose [Custom Tabs](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/web-launch-mode) and use the same browser and profile |
+| Hide browser controls on a site you own | Select [TWA](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/web-launch-mode). Configure `assetlinks.json` for the package and signing certificate. Preview uses Custom Tabs, so verify the installed app too |
 | Open dashboard links in a browser | Choose to open only external links in the browser. For pop-up sign-in, check that the child window can return its result to the original page |
-| Show something useful while the site loads | Import [public native launch content](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/apk-export#public-native-launch-content) for a Web or Multi-Site app so users can follow links during startup |
+| Show something useful while the site loads | Import [public native launch content](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/app-build#public-native-launch-content) for a Web or Multi-Site app so users can follow links during startup |
 
 The [builder interface](https://shiaho777.github.io/web-to-app/guide/main-screen/language) supports 中文, English, العربية, Português, Español, Français, Deutsch, Русский, 日本語 and 한국어. Arabic uses a right-to-left layout. Configure [webpage translation](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/translate) separately for the content of a generated app.
 
@@ -212,10 +227,10 @@ The [builder interface](https://shiaho777.github.io/web-to-app/guide/main-screen
 
 - **Connections.** Set [Custom DNS](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/custom-dns), DoH, HTTP, HTTPS, SOCKS5 or PAC proxies per project. You can also configure host overrides, backup URLs and offline caching. See [network settings](https://shiaho777.github.io/web-to-app/guide/config/network) for browser differences and ECH.
 - **Filtering.** Manage subscriptions in [Hosts Blocking](https://shiaho777.github.io/web-to-app/guide/more-features/hosts-adblock), then choose [ad blocking rules](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/ad-blocking) for each project. Standalone APKs carry the rules compiled at build time. Rebuild after updating subscriptions.
-- **Privacy and isolation.** Configure storage isolation, browser fingerprint settings and resource encryption per project. Review [privacy options](https://shiaho777.github.io/web-to-app/guide/config/privacy) and check the permissions under [APK Export Config](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/apk-export).
+- **Privacy and isolation.** Configure storage isolation, browser fingerprint settings and resource encryption per project. Review [privacy options](https://shiaho777.github.io/web-to-app/guide/config/privacy) and check the permissions under [Runtime & permissions](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/runtime-permissions).
 - **Downloads and printing.** Use the system Downloads folder, private storage, a selected directory or a prompt for each download. A page can use `window.print()` to open Android printing or save a PDF.
-- **Directory sharing.** [File provider](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/apk-export#file-provider) lets a file manager access selected app directories. Sharing starts read-only and you can revoke access. For a page that needs a user-selected directory, see the [Native Bridge](https://shiaho777.github.io/web-to-app/extensions/native-bridge).
-- **Notifications and background tasks.** Enable Smart Notifications and configure reminders, deep links and [auto-start](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/auto-start). Media sessions can put playback controls in notifications and on the lock screen.
+- **Directory sharing.** [File provider](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/runtime-permissions#file-provider) lets a file manager access selected app directories. Sharing starts read-only and you can revoke access. For a page that needs a user-selected directory, see the [Native Bridge](https://shiaho777.github.io/web-to-app/extensions/native-bridge).
+- **Notifications and background tasks.** Enable [Smart notifications](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/smart-notifications) and configure reminders, deep links and [auto-start](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/auto-start). Media sessions can put playback controls in notifications and on the lock screen.
 
 ### Activation and access
 
@@ -320,7 +335,7 @@ Changed the icon or fullscreen settings but still see the old app? Standalone AP
 ### Project management and migration
 
 - In My Apps, filter by type, category or enabled features. Select projects across categories to move, back up or delete them. [Usage Stats](https://shiaho777.github.io/web-to-app/guide/more-features/usage-stats) shows time spent, response times and site health checks.
-- Reuse browser settings with [Config Templates](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/config-templates). Applying one replaces all common settings. The project retains its entry file, runtime dependencies and APK export settings.
+- Reuse browser settings with [Config Templates](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/config-templates). Applying a template replaces the browser configuration, including toolbar, network and privacy options. The project keeps its name, URL, icon, entry file, runtime dependencies and APK export settings.
 - Use [Data Backup](https://shiaho777.github.io/web-to-app/guide/more-features/data-backup) to move a workspace. Review duplicates and select the projects to restore. Save a copy off the phone before switching editions or uninstalling.
 - [Export source](https://shiaho777.github.io/web-to-app/guide/app-actions/export-apk) creates a starter Android Studio project. The complete ZIP also restores one project. Before sharing, review the plain-text configuration for credentials and check `TRUNCATED.txt` for omitted files.
 - For shortcuts or repackaging an app you maintain, check the scope and signing limitations in [App Modifier](https://shiaho777.github.io/web-to-app/guide/more-features/app-modifier).

@@ -1,6 +1,6 @@
 # Long Press Menu
 
-In the [project editor](/guide/app-actions/edit-common-config/), open **Browsing → Long Press Menu**.
+In the [project editor](/guide/app-actions/edit-common-config/), open **Display → Long Press Menu**.
 
 ![Choose a long-press menu and preview its actions](../../screenshots/long.jpg)
 

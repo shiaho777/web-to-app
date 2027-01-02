@@ -1,8 +1,8 @@
 # 启动画面
 
-在[编辑通用配置](/zh/guide/app-actions/edit-common-config/)中打开 **启动画面**。选择图片、视频或 Lottie 动画后，可以在卡片内预览。素材会随应用打包，导出为 APK 时也可以加密。
+在[编辑通用配置](/zh/guide/app-actions/edit-common-config/)中打开 **基本 → 启动画面**。选择图片、视频或 Lottie 动画后，可以在卡片内预览。素材会随应用打包，导出为 APK 时也可以加密。
 
-![预览启动画面并设置显示时长](../../../../../.github/assets/screenshots/zh/09-editor-toggles.jpg "mark:20,384,319,95")
+![预览启动画面并设置显示时长](../../../../../.github/assets/screenshots/zh/09-editor-toggles.jpg "mark:22,435,313,53")
 
 ## 测试跳过按钮和倒计时
 

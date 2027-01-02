@@ -1,6 +1,6 @@
 # 激活码
 
-在[项目编辑器](/zh/guide/app-actions/edit-common-config/)打开 **扩展网络 → 激活码**。
+在[项目编辑器](/zh/guide/app-actions/edit-common-config/)打开 **功能 → 激活码**。
 
 ![本地激活码和验证方式](../../../../../.github/assets/screenshots/zh/06-editor-activation.jpg)
 

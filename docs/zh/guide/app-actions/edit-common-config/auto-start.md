@@ -1,6 +1,6 @@
 # 自启动设置
 
-在[项目编辑器](/zh/guide/app-actions/edit-common-config/)打开**扩展网络 → 自启动设置**。
+在[项目编辑器](/zh/guide/app-actions/edit-common-config/)打开**功能 → 自启动设置**。
 
 ![选择开机自启或定时启动](../../screenshots/autostart.jpg)
 

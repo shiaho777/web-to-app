@@ -2,7 +2,7 @@
 
 用内嵌 WebView 或设备上已安装的浏览器打开网站。
 
-![填写应用名称和完整网址](../../../../.github/assets/screenshots/zh/23-web-form.jpg "mark:71,154,263,58|23,214,311,55|241,723,102,42")
+![填写应用名称和完整网址](../../../../.github/assets/screenshots/zh/23-web-form.jpg "mark:84,163,250,55|25,225,310,55|248,714,94,48")
 
 ## 创建第一个网页项目
 
@@ -12,29 +12,17 @@
 
 ## 网页运行模式
 
-新建或编辑「网页」应用，点右上角搜索与配置模板之间的地球图标，打开**网页运行模式**。也可以搜索「TWA」进入。切换模式时，对比表会突出显示所选列。返回编辑页后点**保存**。
-
-已有项目默认使用「内嵌」。选择 **Custom Tabs** 可复用浏览器登录状态并显示工具栏。自己管理的网站还可以选择 **TWA**（受信任的 Web Activity），验证通过后可隐藏浏览器工具栏。
-
-要在多个应用中复用登录，请选择同一浏览器和同一用户配置。网站仍需接入同一登录服务或使用有效的共享 Cookie 作用域，各域名的 Cookie 权限不变。脚本注入、广告拦截、插件和会话隔离等内嵌设置会保存在项目中，切回「内嵌」后重新生效。
+在编辑器右上角点地球图标。**内嵌** 可使用插件和广告拦截，**Custom Tabs** 沿用浏览器登录状态。管理自有 HTTPS 网站时还可以用 **TWA** 隐藏浏览器工具栏。查看[三种模式的对比和切换方法](../app-actions/edit-common-config/web-launch-mode)。
 
 ### 配置 TWA
 
-1. 填写完整的 HTTPS 起始网址，在「应用与构建」中确定包名和签名方式。若尚未生成证书，先构建一次 APK，再打开编辑页。
-2. 选择 **TWA**。可以指定浏览器、填写 `#RRGGBB` 主题色、设置启动画面和方向，或开启沉浸式全屏。需要验证其他自有站点时，每行填写一个 HTTPS 来源，例如 `https://login.example.com`，不带路径。显示效果取决于浏览器支持。
-3. 展开「检查网站关联」。通过 Google Play 分发时，填入 Play Console 中的**应用签名证书** SHA-256 指纹。只填写上传证书无法识别由 Play 签名的安装包。
-4. 复制或导出 `assetlinks.json`，核对包名和每个要授权的证书。将声明部署到**每个来源**的 `/.well-known/assetlinks.json`。已有文件请合并到原有 JSON 数组。使用 HTTPS 直接返回状态码 200 和 `Content-Type: application/json`，避免重定向。
-5. 点击「检查网站关联」逐站核对。更换包名或签名后请更新网站文件。预览使用 Custom Tabs。要验证实际效果，请安装导出的 APK 或通过 AAB 分发的应用。
-
-浏览器会独立验证各个来源。默认策略下，未通过验证的页面会显示浏览器工具栏。也可以选择「外部浏览器」或「提示错误」，此时应用会在启动前检查 TWA 支持情况和主站关联。打开后跳转到未验证的来源，浏览器仍可能显示工具栏。设备不支持 Custom Tabs 时，应用会尝试使用普通浏览器。
-
-参考 [Chrome TWA 指南](https://developer.chrome.com/docs/android/trusted-web-activity/quick-start)和[多来源验证](https://developer.chrome.com/docs/android/trusted-web-activity/multi-origin)。
+先核对包名、签名证书和网站域名，再按[网站关联步骤](../app-actions/edit-common-config/web-launch-mode#配置-twa)部署验证文件。预览使用 Custom Tabs，请安装导出的应用验证 TWA。
 
 ## 内嵌模式设置
 
 网页项目把网址和通用设置放在同一个编辑器中。点 **⋯ → 编辑**，核对 **基本** 下的应用名称、网站地址和图标，再按需要打开 **浏览器 → 高级设置**。
 
-![选择网站图标，核对名称与网址](../../../../.github/assets/screenshots/zh/05-editor-basic.jpg "mark:74,346,154,85")
+![选好图标后展开应用图标，选择图标样式](../../../../.github/assets/screenshots/zh/05-editor-basic.jpg "mark:24,286,312,53|24,475,312,48")
 
 | 想实现的效果 | 在高级设置里怎么做 |
 | --- | --- |
@@ -46,4 +34,4 @@
 
 如果网站依靠弹窗登录，先检查 **导航与交互** 中的弹窗拦截与 JavaScript 窗口策略。完成授权后，确认原页面能收到登录结果。
 
-还可以[导入公开原生首屏](../app-actions/edit-common-config/apk-export#公开原生首屏)、[组合多个站点](./multi-web)或[保存离线副本](./offline-pack)。
+还可以[导入公开原生首屏](../app-actions/edit-common-config/app-build#公开原生首屏)、[组合多个站点](./multi-web)或[保存离线副本](./offline-pack)。

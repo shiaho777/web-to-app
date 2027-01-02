@@ -59,8 +59,8 @@ For an update, verify the original package and key, then increase the version co
 - **Resource encryption** — PBKDF2 + AES-256-GCM for packaged config/HTML/media/BGM, with an optional custom password. Enabling it activates runtime hardening (anti-debug, anti-Frida, DEX-tamper) and always forces a full rebuild. An encrypted HTML site stays ciphertext in the APK and is decrypted in memory for each request, so the plaintext site folder is not kept.
 - **Isolation** — per-app isolation of storage, WebRTC, Canvas, Audio, WebGL, fonts, headers, and IP. Generated fingerprints identify as a phone (Android Chrome, Edge, Firefox, Samsung Internet, or iPhone Safari), and the request User-Agent matches the client hints. A saved desktop fingerprint is replaced on the next launch. A custom User-Agent, desktop mode, and a desktop kernel flavor stay as you set them.
 - **Background run** — keep the app's service alive in the background.
-- **Smart Notifications** shares the editor setting for web notifications, reminders and background delivery. See [special settings](/guide/app-actions/edit-common-config/special-settings).
-- Under **App features**, enable [File provider](/guide/app-actions/edit-common-config/apk-export#file-provider) to let file managers such as MT Manager access selected app folders without root. Choose read-only or read/write access, or revoke existing grants.
+- **Smart Notifications** shares the editor setting for web notifications, reminders and background delivery. See [Smart notifications](./edit-common-config/smart-notifications).
+- Under **App features**, enable [File provider](/guide/app-actions/edit-common-config/runtime-permissions#file-provider) to let file managers such as MT Manager access selected app folders without root. Choose read-only or read/write access, or revoke existing grants.
 - **Force full rebuild** — skip incremental caching.
 - **Version code** Check **Auto-bump version** in App & build. For an update, confirm a higher version code in the build summary and keep the existing package name and signing key.
 

@@ -2,6 +2,8 @@
 
 Tap the magnifying glass on [My Apps](/guide/main-screen/my-apps). **All** groups results by app, app setting, tool, WebToApp setting, creation shortcut and plugin. Choose a category to see only those results. With an empty search field, you can browse a category or use quick access.
 
+Already editing a project? Use [Search settings in the editor](../app-actions/edit-common-config/search-settings) to see only options that apply to that project.
+
 ## Search by URL
 
 If you forgot the name of [Example Site](/guide/getting-started), tap the magnifying glass, enter `example.com` and look under Apps. For an empty result, return to All categories and remove active filters.

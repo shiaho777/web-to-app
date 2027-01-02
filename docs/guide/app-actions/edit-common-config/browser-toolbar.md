@@ -1,8 +1,8 @@
 # Browser toolbar
 
-Open **Toolbar** in [Edit Common Config](/guide/app-actions/edit-common-config/). The APK and desktop build screens also let you edit these project settings under **Navigation & Interaction**.
+In the [project editor](./), turn on **Display → Toolbar** to see the back button position, toolbar preview and button choices. To keep a floating back button with the toolbar off, go to **Browser → Advanced Settings → Navigation & Interaction → Controls → Floating Back Button**.
 
-![Preview the toolbar and choose its buttons](../../screenshots/toolbar.jpg "mark:14,277,332,134")
+![Preview the toolbar and choose its buttons](../../screenshots/toolbar.jpg "mark:21,292,316,213")
 
 ## Move the back button onto the page
 

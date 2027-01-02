@@ -1,8 +1,8 @@
 # Plugins
 
-Open **Extensions & Network → Plugins** in the [project editor](./). Install or import a plugin in [Manage Plugins](../../more-features/extension-modules), then choose where it runs.
+Open **Features → Plugins** in the [project editor](./). Install or import a plugin in [Manage Plugins](../../more-features/extension-modules), then choose where it runs.
 
-![Choose which plugins run in this project](../../screenshots/plugins.jpg "mark:224,245,118,42")
+![Choose which plugins run in this project](../../screenshots/plugins.jpg "mark:201,227,135,47")
 
 | Project setting | Result |
 | --- | --- |

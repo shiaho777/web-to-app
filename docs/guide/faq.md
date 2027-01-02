@@ -85,11 +85,11 @@ Check the report on the Google Play screen. Node.js, PHP, Python, Go and WordPre
 
 ### What targetSdk do generated apps use?
 
-Regular APKs target API 35 by default. [App & build](/guide/app-actions/edit-common-config/apk-export) offers 28, 31, 33, 34, 35 and 36. Server projects use a fixed target of 28. The minimum defaults to 23 and can be raised up to the target. AAB export sets the target to 36.
+Regular APKs target API 35 by default. [App & build](/guide/app-actions/edit-common-config/app-build) offers 28, 31, 33, 34, 35 and 36. Server projects use a fixed target of 28. The minimum defaults to 23 and can be raised up to the target. AAB export sets the target to 36.
 
 ### How do I sign with my own key?
 
-Create or import a keystore (PKCS12, PFX, JKS or BKS) and choose the signature schemes (V1, V2 or V3) in [App & build](/guide/app-actions/edit-common-config/apk-export). Keep the original package name and signing key for updates.
+Create or import a keystore (PKCS12, PFX, JKS or BKS) and choose the signature schemes (V1, V2 or V3) in [App & build](/guide/app-actions/edit-common-config/app-build). Keep the original package name and signing key for updates.
 
 ### Where are build outputs stored?
 
@@ -113,15 +113,15 @@ Large HTTPS downloads can use multiple connections when the server supports rang
 
 ### Can I show an introduction while a page loads?
 
-Web and Multi-Site projects can [import public native launch content](/guide/app-actions/edit-common-config/apk-export#public-native-launch-content). Add text, images and links that people can use while the website loads. This content ships with the APK, so keep it public.
+Web and Multi-Site projects can [import public native launch content](/guide/app-actions/edit-common-config/app-build#public-native-launch-content). Add text, images and links that people can use while the website loads. This content ships with the APK, so keep it public.
 
 ### How can I preview a private HTTPS site with my own CA?
 
-Check that the trusted CA certificate for the site is installed on your phone. In **Runtime & permissions → [Network trust](/guide/app-actions/edit-common-config/apk-export#network-trust)**, enable **Trust User-installed CA**, save and preview the original URL with System WebView. Other projects keep their own settings. The certificate must still be valid for the site’s hostname.
+Check that the trusted CA certificate for the site is installed on your phone. In **Runtime & permissions → [Network trust](/guide/app-actions/edit-common-config/runtime-permissions#network-trust)**, enable **Trust User-installed CA**, save and preview the original URL with System WebView. Other projects keep their own settings. The certificate must still be valid for the site’s hostname.
 
 ### Why does my exported APK reject my private HTTPS site?
 
-With **System WebView**, use **APK Export → Network Trust → Import Custom CA** to import the root CA that issued the site’s certificate, then rebuild the APK. The server should send its leaf certificate and any intermediates. The URL must match a Subject Alternative Name (SAN) in the leaf certificate. For `https://192.168.1.20`, the SAN must contain `192.168.1.20` as an IP address entry. Check the certificate validity and the device clock as well. [Network trust settings](/guide/app-actions/edit-common-config/apk-export#network-trust)
+With **System WebView**, use **Export → Runtime & permissions → Network Trust → Trust sources → Import Custom CA** to import the root CA that issued the site’s certificate, then rebuild the APK. The server should send its leaf certificate and any intermediates. The URL must match a Subject Alternative Name (SAN) in the leaf certificate. For `https://192.168.1.20`, the SAN must contain `192.168.1.20` as an IP address entry. Check the certificate validity and the device clock as well. [Network trust settings](/guide/app-actions/edit-common-config/runtime-permissions#network-trust)
 
 For **GeckoView**, install the root CA in Android and enable **Trust User-installed CA** in the project before rebuilding. [Browser kernel support](/guide/more-features/browser-kernel)
 

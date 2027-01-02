@@ -37,15 +37,15 @@ GitHub 版和 Google Play 版分别保存项目。更新时请沿用原渠道，
 
 看到「创建应用」后先看分组。这个例子选择最上面的「网页」。如果想跟着本地文件练习，可改做[离线清单](/zh/guide/offline-checklist)。
 
-![填写应用名称和完整网址](../../../.github/assets/screenshots/zh/23-web-form.jpg "mark:71,154,263,58|23,214,311,55|241,723,102,42")
+![填写应用名称和完整网址](../../../.github/assets/screenshots/zh/23-web-form.jpg "mark:84,163,250,55|25,225,310,55|248,714,94,48")
 ![点卡片预览，点右侧菜单编辑或构建](screenshots/saved.jpg "mark:299,162,49,43")
 
 ## 3. 预览和调整
 
-点「示例网站」卡片。使用上面的网址时，页面会说明该域名用于文档示例。换成自己的网站后，试试登录、打开链接和返回上一页。要调整设置，回到「我的应用」，点卡片上的 **⋯ → 编辑**。可以试着在[编辑器](/zh/guide/app-actions/edit-common-config/)中搜索「网页字体大小」，修改后保存，再次预览。
+点「示例网站」卡片。使用上面的网址时，页面会说明该域名用于文档示例。换成自己的网站后，试试登录、打开链接和返回上一页。要调整设置，回到「我的应用」，点卡片上的 **⋯ → 编辑**。可以试着在[编辑器](./app-actions/edit-common-config/search-settings)中搜索「网页字体大小」，修改后保存，再次预览。
 
 ![构建前在 WebToApp 中预览](screenshots/preview.jpg)
-![在编辑器中搜索「网页字体大小」](screenshots/editor-search.jpg "mark:10,103,340,60")
+![在编辑器中搜索「网页字体大小」](screenshots/editor-search.jpg "mark:11,114,338,64")
 
 ## 4. 构建并安装
 

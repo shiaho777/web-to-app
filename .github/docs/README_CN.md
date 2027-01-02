@@ -170,14 +170,29 @@ dist/
 
 网页项目点 **卡片 ⋯ → 编辑**。其他项目用[编辑核心配置](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-core-config)更换文件、媒体或启动参数，用[编辑通用配置](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/)调整外观、网络、权限和导出选项。
 
-在顶部的「搜索设置」中输入「网页字体大小」「代理密码」或「相机」。点结果会展开对应分组，保留原有开关状态。想比较两套方案，可以先[创建副本](https://shiaho777.github.io/web-to-app/zh/guide/main-screen/my-apps)，副本会获得独立包名。
+**基本、显示、功能、浏览器、导出** 在同一页。上下滑动时顶部分类会跟着变化，点分类名即可跳到对应位置。想对比两套配置，先[复制项目](https://shiaho777.github.io/web-to-app/zh/guide/main-screen/my-apps)，副本会使用新包名。
+
+| 想做什么 | 在哪里改 |
+| --- | --- |
+| 调大网页文字 | 点顶栏的[搜索设置](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/search-settings)，输入「网页字体大小」，点结果直接定位 |
+| 选择内嵌、TWA 或 Custom Tabs | 在网页项目中，点搜索和模板之间的地球图标，[对比三种模式](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/web-launch-mode) |
+| 调整图标和工具栏 | **基本** 中选好图标后可改样式。在 **显示** 中开启 **工具栏** 后可选按钮 |
+| 接收网页消息 | 在 **功能** 中开启[智能通知](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/smart-notifications)，设置后台接收和点击跳转 |
+| 配置浏览器 | 在 **浏览器** 底部展开[高级设置](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/advanced-settings)调整字号或代理，展开[特殊设置](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/special-settings)管理系统桥接或接收分享 |
+| 准备导出 APK | 在 **导出** 中展开[应用与构建](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/app-build)核对包名、版本和签名，展开[运行与权限](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/runtime-permissions)检查日志、网络信任、性能和权限 |
 
 <table>
   <tr>
-    <td align="center" width="25%"><a href="../assets/screenshots/zh/05-editor-basic.jpg"><img src="../assets/screenshots/zh/05-editor-basic.jpg" width="210" alt="名称和网址"></a><br><sub><b>名称和网址</b></sub></td>
+    <td align="center" width="25%"><a href="../assets/screenshots/zh/05-editor-basic.jpg"><img src="../assets/screenshots/zh/05-editor-basic.jpg" width="210" alt="图标样式"></a><br><sub><b>图标样式</b></sub></td>
     <td align="center" width="25%"><a href="../assets/screenshots/zh/07-editor-fullscreen.jpg"><img src="../assets/screenshots/zh/07-editor-fullscreen.jpg" width="210" alt="全屏模式"></a><br><sub><b>全屏模式</b></sub></td>
     <td align="center" width="25%"><a href="../assets/screenshots/zh/08-editor-floating.jpg"><img src="../assets/screenshots/zh/08-editor-floating.jpg" width="210" alt="悬浮小窗"></a><br><sub><b>悬浮小窗</b></sub></td>
     <td align="center" width="25%"><a href="../assets/screenshots/zh/09-editor-toggles.jpg"><img src="../assets/screenshots/zh/09-editor-toggles.jpg" width="210" alt="启动画面"></a><br><sub><b>启动画面</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="25%"><a href="../../docs/zh/guide/screenshots/launch-mode.jpg"><img src="../../docs/zh/guide/screenshots/launch-mode.jpg" width="210" alt="网页运行模式"></a><br><sub><b>网页运行模式</b></sub></td>
+    <td align="center" width="25%"><a href="../../docs/zh/guide/screenshots/notifications.jpg"><img src="../../docs/zh/guide/screenshots/notifications.jpg" width="210" alt="智能通知"></a><br><sub><b>智能通知</b></sub></td>
+    <td align="center" width="25%"><a href="../../docs/zh/guide/screenshots/export-groups.jpg"><img src="../../docs/zh/guide/screenshots/export-groups.jpg" width="210" alt="浏览器与导出"></a><br><sub><b>浏览器与导出</b></sub></td>
+    <td align="center" width="25%"><a href="../../docs/zh/guide/screenshots/apk.jpg"><img src="../../docs/zh/guide/screenshots/apk.jpg" width="210" alt="两组导出设置"></a><br><sub><b>两组导出设置</b></sub></td>
   </tr>
 </table>
 
@@ -201,10 +216,10 @@ dist/
 | 使用场景 | 建议设置 |
 | --- | --- |
 | 需要网页脚本、插件或广告拦截 | 选内嵌模式。默认使用系统 WebView，支持 GeckoView 的版本可在[浏览器内核](https://shiaho777.github.io/web-to-app/zh/guide/more-features/browser-kernel)中安装并切换 |
-| 希望沿用浏览器里的登录状态 | 选 [Custom Tabs](https://shiaho777.github.io/web-to-app/zh/guide/app-types/web)，确认使用的是同一浏览器和用户配置 |
-| 自己管理网站，想隐藏浏览器工具栏 | 选 [TWA](https://shiaho777.github.io/web-to-app/zh/guide/app-types/web)，按包名和签名证书配置 `assetlinks.json`。预览使用 Custom Tabs，安装后再验证 |
+| 希望沿用浏览器里的登录状态 | 选 [Custom Tabs](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/web-launch-mode)，确认使用的是同一浏览器和用户配置 |
+| 自己管理网站，想隐藏浏览器工具栏 | 选 [TWA](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/web-launch-mode)，按包名和签名证书配置 `assetlinks.json`。预览使用 Custom Tabs，安装后再验证 |
 | 仪表盘里的外链要单独打开 | 在「链接打开方式」里选择仅外部链接用浏览器打开。登录依赖弹窗时，确认子窗口能把结果传回原页面 |
-| 网站加载较慢 | 为网页或多站点项目导入[公开原生首屏](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/apk-export#公开原生首屏)，让用户在等待网页期间先看到可点击的内容 |
+| 网站加载较慢 | 为网页或多站点项目导入[公开原生首屏](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/app-build#公开原生首屏)，让用户在等待网页期间先看到可点击的内容 |
 
 [界面语言](https://shiaho777.github.io/web-to-app/zh/guide/main-screen/language)支持中文、English、العربية、Português、Español、Français、Deutsch、Русский、日本語和 한국어。阿拉伯语使用从右到左布局。要翻译应用里的网页内容，请单独设置[网页自动翻译](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/translate)。
 
@@ -212,10 +227,10 @@ dist/
 
 - **网络连接**　为每个项目选择[自定义 DNS](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/custom-dns)、DoH、HTTP、HTTPS、SOCKS5 或 PAC 代理。还可以设置主机映射、备用网址和离线缓存策略。内核差异和 ECH 配置见[网络设置](https://shiaho777.github.io/web-to-app/zh/guide/config/network)。
 - **内容过滤**　在 [Hosts 拦截](https://shiaho777.github.io/web-to-app/zh/guide/more-features/hosts-adblock)中管理订阅，再为项目选择[广告拦截规则](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/ad-blocking)。独立 APK 带有构建时的规则，更新订阅后要重新构建。
-- **隐私和隔离**　按项目设置存储隔离、浏览器指纹和资源加密。通过[隐私设置](https://shiaho777.github.io/web-to-app/zh/guide/config/privacy)了解作用范围，再到[APK 导出配置](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/apk-export)核对实际声明的权限。
+- **隐私和隔离**　按项目设置存储隔离、浏览器指纹和资源加密。通过[隐私设置](https://shiaho777.github.io/web-to-app/zh/guide/config/privacy)了解作用范围，再到[运行与权限](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/runtime-permissions)核对实际声明的权限。
 - **下载与打印**　下载可保存到系统目录、应用私有目录、指定文件夹，或每次询问保存位置。网页调用 `window.print()` 时可以交给 Android 打印或保存为 PDF。
-- **目录共享**　用[文件提供器](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/apk-export#文件提供器)让文件管理器访问选定的应用目录。首次开启默认只读，读写授权可撤销。要让网页访问用户选择的目录，请查看[原生桥](https://shiaho777.github.io/web-to-app/zh/extensions/native-bridge)。
-- **通知与后台**　开启智能通知，按需配置提醒、点击跳转和[自启动](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/auto-start)。媒体会话可把播放控制放到系统通知和锁屏上。
+- **目录共享**　用[文件提供器](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/runtime-permissions#文件提供器)让文件管理器访问选定的应用目录。首次开启默认只读，读写授权可撤销。要让网页访问用户选择的目录，请查看[原生桥](https://shiaho777.github.io/web-to-app/zh/extensions/native-bridge)。
+- **通知与后台**　开启[智能通知](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/smart-notifications)，按需配置提醒、点击跳转和[自启动](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/auto-start)。媒体会话可把播放控制放到系统通知和锁屏上。
 
 ### 激活与访问限制
 
@@ -320,7 +335,7 @@ Agent 可以查看项目、修改配置、构建 APK 和管理运行时。执行
 ### 项目管理与迁移
 
 - 在「我的应用」按类型、分类或已开启的功能筛选，跨分类多选后移动、备份或删除。用[使用统计](https://shiaho777.github.io/web-to-app/zh/guide/more-features/usage-stats)查看使用时长、站点响应时间和健康检测记录。
-- 用[配置模板](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/config-templates)复用浏览设置。套用时会整体替换目标应用的通用配置，入口文件、运行时依赖和 APK 导出设置仍由项目管理。
+- 用[配置模板](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/config-templates)复用浏览设置。套用时会替换浏览器配置，包括工具栏、网络和隐私设置。项目名称、网址、图标、入口文件、运行时依赖和 APK 导出设置保持不变。
 - 用[数据备份](https://shiaho777.github.io/web-to-app/zh/guide/more-features/data-backup)迁移工作区，导入前查看重复项并选择要恢复的项目。切换安装渠道或卸载前，先把备份保存到手机以外。
 - [导出源码](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/export-apk)得到可供 Android Studio 打开的基础工程。完整 ZIP 也能恢复单个项目。分享前检查明文配置中的凭据，以及 `TRUNCATED.txt` 是否列出了未导出的文件。
 - 需要另设快捷方式或重新打包自己维护的应用时，可查看[应用修改器](https://shiaho777.github.io/web-to-app/zh/guide/more-features/app-modifier)的适用范围和签名限制。

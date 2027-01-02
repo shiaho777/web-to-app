@@ -24,16 +24,23 @@ const t = {
     cc: {
       title: 'Common Config',
       basicInfo: 'Basic',
-      browserUi: 'Browsing',
-      mediaInteraction: 'Startup & Content',
-      extensionsNetwork: 'Extensions & Network',
+      display: 'Display',
+      features: 'Features',
+      browser: 'Browser',
+      toolbarActions: 'Top bar',
+      searchSettings: 'Search settings',
+      webLaunch: 'Web launch mode',
+      smartNotifications: 'Smart notifications',
+      controlAccent: 'System control accent',
+      appBuild: 'App & build',
+      runtimePermissions: 'Runtime & permissions',
       exportSection: 'Export',
       appIcon: 'App Icon',
       appName: 'App Name',
       configTemplates: 'Config Templates',
       urlWebpage: 'Website URL and PWA analysis',
       activation: 'Activation Code',
-      browserToolbar: 'Browser Toolbar',
+      browserToolbar: 'Toolbar',
       fullscreen: 'Fullscreen Mode',
       orientation: 'Screen Orientation',
       keepScreenOn: 'Screen Always On',
@@ -50,8 +57,7 @@ const t = {
       deviceDisguise: 'Device Disguise',
       autoStart: 'Auto Start Settings',
       advancedSettings: 'Advanced Settings',
-      specialSettings: 'Special Settings',
-      apkExport: 'APK Export Config'
+      specialSettings: 'Special Settings'
     },
     guide: {
       start: 'Start',
@@ -151,16 +157,23 @@ const t = {
     cc: {
       title: '通用配置',
       basicInfo: '基本',
-      browserUi: '浏览显示',
-      mediaInteraction: '启动内容',
-      extensionsNetwork: '扩展网络',
+      display: '显示',
+      features: '功能',
+      browser: '浏览器',
+      toolbarActions: '顶部工具',
+      searchSettings: '搜索设置',
+      webLaunch: '网页运行模式',
+      smartNotifications: '智能通知',
+      controlAccent: '系统控件强调色',
+      appBuild: '应用与构建',
+      runtimePermissions: '运行与权限',
       exportSection: '导出',
       appIcon: '应用图标',
       appName: '应用名称',
       configTemplates: '配置模板',
       urlWebpage: '网站地址与 PWA 分析',
       activation: '激活码',
-      browserToolbar: '浏览器工具栏',
+      browserToolbar: '工具栏',
       fullscreen: '全屏模式',
       orientation: '屏幕方向',
       keepScreenOn: '屏幕常亮',
@@ -177,8 +190,7 @@ const t = {
       deviceDisguise: '设备伪装',
       autoStart: '自启动设置',
       advancedSettings: '高级设置',
-      specialSettings: '特殊设置',
-      apkExport: 'APK 导出配置'
+      specialSettings: '特殊设置'
     },
     guide: {
       start: '开始',
@@ -355,44 +367,45 @@ function sidebar(lang: Lang, prefix: string) {
             collapsed: false,
             items: [
               { text: s.cc.appIcon, link: `${prefix}/guide/app-actions/edit-common-config/app-icon` },
-              { text: s.cc.configTemplates, link: `${prefix}/guide/app-actions/edit-common-config/config-templates` },
               { text: s.cc.appName, link: `${prefix}/guide/app-actions/edit-common-config/app-name` },
-              { text: s.cc.urlWebpage, link: `${prefix}/guide/app-actions/edit-common-config/url-webpage` }
+              { text: s.cc.urlWebpage, link: `${prefix}/guide/app-actions/edit-common-config/url-webpage` },
+              { text: s.cc.splash, link: `${prefix}/guide/app-actions/edit-common-config/splash` },
+              { text: s.cc.bgm, link: `${prefix}/guide/app-actions/edit-common-config/bgm` },
+              { text: s.cc.announcement, link: `${prefix}/guide/app-actions/edit-common-config/announcement` }
             ]
           },
           {
-            text: s.cc.browserUi,
+            text: s.cc.display,
             collapsed: false,
             items: [
               { text: s.cc.browserToolbar, link: `${prefix}/guide/app-actions/edit-common-config/browser-toolbar` },
               { text: s.cc.fullscreen, link: `${prefix}/guide/app-actions/edit-common-config/fullscreen` },
               { text: s.cc.orientation, link: `${prefix}/guide/app-actions/edit-common-config/orientation` },
               { text: s.cc.keepScreenOn, link: `${prefix}/guide/app-actions/edit-common-config/keep-screen-on` },
+              { text: s.cc.controlAccent, link: `${prefix}/guide/config/appearance#control-accent` },
               { text: s.cc.virtualController, link: `${prefix}/guide/app-actions/edit-common-config/virtual-controller` },
               { text: s.cc.floatingWindow, link: `${prefix}/guide/app-actions/edit-common-config/floating-window` },
               { text: s.cc.longPressMenu, link: `${prefix}/guide/app-actions/edit-common-config/long-press-menu` }
             ]
           },
           {
-            text: s.cc.mediaInteraction,
+            text: s.cc.features,
             collapsed: false,
             items: [
-              { text: s.cc.splash, link: `${prefix}/guide/app-actions/edit-common-config/splash` },
-              { text: s.cc.bgm, link: `${prefix}/guide/app-actions/edit-common-config/bgm` },
-              { text: s.cc.announcement, link: `${prefix}/guide/app-actions/edit-common-config/announcement` },
-              { text: s.cc.translate, link: `${prefix}/guide/app-actions/edit-common-config/translate` }
-            ]
-          },
-          {
-            text: s.cc.extensionsNetwork,
-            collapsed: false,
-            items: [
+              { text: s.cc.translate, link: `${prefix}/guide/app-actions/edit-common-config/translate` },
               { text: s.cc.extensionModules, link: `${prefix}/guide/app-actions/edit-common-config/extension-modules` },
               { text: s.cc.adBlocking, link: `${prefix}/guide/app-actions/edit-common-config/ad-blocking` },
               { text: s.cc.activation, link: `${prefix}/guide/app-actions/edit-common-config/activation` },
+              { text: s.cc.autoStart, link: `${prefix}/guide/app-actions/edit-common-config/auto-start` },
+              { text: s.cc.smartNotifications, link: `${prefix}/guide/app-actions/edit-common-config/smart-notifications` }
+            ]
+          },
+          {
+            text: s.cc.browser,
+            collapsed: false,
+            items: [
               { text: s.cc.customDns, link: `${prefix}/guide/app-actions/edit-common-config/custom-dns` },
               { text: s.cc.deviceDisguise, link: `${prefix}/guide/app-actions/edit-common-config/device-disguise` },
-              { text: s.cc.autoStart, link: `${prefix}/guide/app-actions/edit-common-config/auto-start` },
               { text: s.cc.advancedSettings, link: `${prefix}/guide/app-actions/edit-common-config/advanced-settings` },
               { text: s.cc.specialSettings, link: `${prefix}/guide/app-actions/edit-common-config/special-settings` }
             ]
@@ -401,7 +414,17 @@ function sidebar(lang: Lang, prefix: string) {
             text: s.cc.exportSection,
             collapsed: false,
             items: [
-              { text: s.cc.apkExport, link: `${prefix}/guide/app-actions/edit-common-config/apk-export` }
+              { text: s.cc.appBuild, link: `${prefix}/guide/app-actions/edit-common-config/app-build` },
+              { text: s.cc.runtimePermissions, link: `${prefix}/guide/app-actions/edit-common-config/runtime-permissions` }
+            ]
+          },
+          {
+            text: s.cc.toolbarActions,
+            collapsed: false,
+            items: [
+              { text: s.cc.searchSettings, link: `${prefix}/guide/app-actions/edit-common-config/search-settings` },
+              { text: s.cc.webLaunch, link: `${prefix}/guide/app-actions/edit-common-config/web-launch-mode` },
+              { text: s.cc.configTemplates, link: `${prefix}/guide/app-actions/edit-common-config/config-templates` }
             ]
           }
         ]

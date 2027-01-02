@@ -1,8 +1,8 @@
 # 弹窗公告
 
-在[项目编辑器](/zh/guide/app-actions/edit-common-config/)打开**启动内容 → 弹窗公告**。
+在[项目编辑器](/zh/guide/app-actions/edit-common-config/)打开**基本 → 弹窗公告**。
 
-![编辑公告内容并预览弹窗](../../screenshots/announcement.jpg "mark:21,367,318,115")
+![编辑公告内容并预览弹窗](../../screenshots/announcement.jpg "mark:24,316,312,205")
 
 ## 发布一条首次启动公告
 

@@ -1,6 +1,6 @@
 # 全屏模式
 
-打开[编辑通用配置](/zh/guide/app-actions/edit-common-config/)中的「浏览显示 → 全屏模式」。启用后可以分别设置顶部状态栏、底部导航栏，以及网页与屏幕边缘之间的距离。
+打开[编辑通用配置](/zh/guide/app-actions/edit-common-config/)中的「显示 → 全屏模式」。启用后可以分别设置顶部状态栏、底部导航栏，以及网页与屏幕边缘之间的距离。
 
 ![隐藏状态栏和导航栏的全屏模式](../../../../../.github/assets/screenshots/zh/07-editor-fullscreen.jpg)
 

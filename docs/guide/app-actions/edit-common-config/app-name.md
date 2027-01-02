@@ -4,7 +4,7 @@ The display name of your app, shown in the app list and on the device launcher a
 
 In the [project editor](./), find **App Name** under **Basic**.
 
-![Enter a name and the full website URL](../../../../.github/assets/screenshots/23-web-form.jpg "mark:71,154,263,58|23,214,311,55|241,723,102,42")
+![Enter a name and the full website URL](../../../../.github/assets/screenshots/23-web-form.jpg "mark:84,163,250,55|25,225,310,55|248,714,94,48")
 
 ## Check the new name
 

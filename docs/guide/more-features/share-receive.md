@@ -2,7 +2,7 @@
 
 Use Android’s share sheet to send images, text or URLs from a gallery, chat app or browser into your app. To send content from the page to another app, use `navigator.share`.
 
-In [Edit Common Config](/guide/app-actions/edit-common-config/), open **Extensions & Network → Special Settings → Links & Downloads → Sharing**. Under **Receive shared content**, select **Image**, **Text & links** or **Both**. Save, rebuild and install the APK to register it in the Android share sheet.
+In [Edit Common Config](/guide/app-actions/edit-common-config/), open **Browser → Special Settings → Links & Downloads → Sharing**. Under **Receive shared content**, select **Image**, **Text & links** or **Both**. Save, rebuild and install the APK to register it in the Android share sheet.
 
 ![Receive images, text and links in the exported app](../screenshots/receive.jpg)
 

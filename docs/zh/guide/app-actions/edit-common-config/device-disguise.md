@@ -1,6 +1,6 @@
 # 设备伪装
 
-在[项目编辑器](/zh/guide/app-actions/edit-common-config/)打开**扩展网络 → 设备伪装**。
+在[项目编辑器](/zh/guide/app-actions/edit-common-config/)打开**浏览器 → 设备伪装**。
 
 ![为项目选择设备类型](../../screenshots/device.jpg)
 
