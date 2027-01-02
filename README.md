@@ -309,6 +309,8 @@ Plan mode proposes steps for approval before execution. To use the tools from a 
 | Use Android Studio or move one project | [Export source](https://shiaho777.github.io/web-to-app/guide/app-actions/export-apk) creates a ZIP with a starter project and project data. It excludes the full runtime and signing keys |
 | Move to another phone and keep shipping updates | Use [Data Backup](https://shiaho777.github.io/web-to-app/guide/more-features/data-backup) and keep your signing keys. Updates need the original package name and signature |
 
+To keep a copy of a launcher APK, a ZIP of launchers or a desktop archive, tap **Save** on the result screen and choose a location in Android. To send it to another app, tap **Share**.
+
 Changed the icon or fullscreen settings but still see the old app? Standalone APKs use the settings saved at build time. Rebuild and install the update. Find earlier APKs in **Toolbox → [File Manager](https://shiaho777.github.io/web-to-app/guide/more-features/file-manager)** in the top bar.
 
 ### Package names, signing and updates

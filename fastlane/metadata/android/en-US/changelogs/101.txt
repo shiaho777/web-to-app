@@ -1,0 +1,4 @@
+- Upload or replace an app icon directly in the editor. Find APK build and runtime settings in separate groups.
+- Save launcher APKs and desktop archives with the Android file picker. Shared files no longer include internal build IDs.
+- Fix copy buttons on websites in Android WebView and Gecko. Keep controls clear of system bars and cutouts.
+- Load the project list earlier and move startup work off the main thread.

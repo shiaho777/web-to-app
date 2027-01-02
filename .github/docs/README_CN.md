@@ -309,6 +309,8 @@ Agent 可以查看项目、修改配置、构建 APK 和管理运行时。执行
 | 在 Android Studio 继续开发，或迁移单个项目 | [导出源码](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/export-apk)生成 ZIP，内含基础工程和项目数据，不含完整运行时或签名密钥 |
 | 换手机，继续维护已发布的应用 | 用[数据备份](https://shiaho777.github.io/web-to-app/zh/guide/more-features/data-backup)迁移项目，记得保留签名密钥。更新同一个应用要沿用原包名和签名 |
 
+想保留轻入口 APK、批量导出的入口 ZIP 或桌面归档，点结果页的 **保存**，在系统文件选择器中选好位置。要直接发送到其他应用，点 **分享**。
+
 改了图标或全屏设置，桌面上的应用没变？独立 APK 使用构建时的配置。请重新构建并覆盖安装。之前的安装包可以在 **工具箱 → [文件管理](https://shiaho777.github.io/web-to-app/zh/guide/more-features/file-manager)** 找到。
 
 ### 包名、签名和更新

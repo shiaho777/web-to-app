@@ -17,7 +17,7 @@ You can turn a saved project into a Windows, macOS or Linux app on your Android 
 
 ## Export the checklist for three platforms
 
-Try the [updated checklist](/guide/update-app). Keep the system engine and expand your target below. The first template download needs a connection. The suffix in the filename can vary. Check the platform, architecture and extension.
+Try the [updated checklist](/guide/update-app). Keep the system engine and expand your target below. The first template download needs a connection. The archive name includes the app name, version, platform and architecture. For example, `Checklist-1.0.0-Windows-x64.zip` is the Windows build. If you export it twice, **My files** keeps both copies and adds ` (1)` before the extension of the second one.
 
 ::: details Windows x64 · ZIP
 Choose **Windows → WebView2 → Export Windows**. Once **Saved to My files** appears, use **Save** to choose a destination or **Share** to transfer the ZIP.
