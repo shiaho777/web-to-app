@@ -46,6 +46,12 @@ python3 scripts/check_release_optimization.py app/build/outputs/bundle/gplayRele
 
 对比同一设备、同一份工程和同一渠道的签名包，交替安装，每组先预热一次。分别记录 `speed` 和安装基准配置后的 `speed-profile` 结果。用 `am start -W` 核对进程冷启动和首帧时间，另记首页项目卡片可见时间，并在相同时间点用 `dumpsys meminfo` 记录主进程的 PSS 和 RSS。保留原始样本并报告中位数。
 
+## 隔离 Robolectric 测试
+
+JVM 测试默认使用 SDK 33 和普通的 `android.app.Application`。需要其他应用类时，用 `@Config(application = …)` 单独指定。测试服务时，直接创建所需的服务并传入依赖。释放资源前，先取消测试启动的协程并等待它们结束。
+
+如果 `runTest` 一开始就抛出 `UncaughtExceptionsBeforeTest`，请打开 `app/build/test-results/testStandardDebugUnitTest/` 下的 Gradle XML 报告，查看 `Suppressed` 中的原始异常。前面的测试可能已经结束，但它启动的协程还在运行。例如，宿主启动时如果测试提前关闭全局 Koin，正在创建健康监控器的协程就可能取不到 Android 上下文。验证修复时，把之前的测试和报错的测试放在一起运行。
+
 ## 评审改动
 
 实现放在负责该行为的模块中。用命名明确的小函数表达意图，解释写在 PR 或文档里。保留取消信号，在能处理错误的位置报告失败。网页桥接要校验来源与能力授权。示例和公开产物中不得出现凭据、私人文件或本机路径。

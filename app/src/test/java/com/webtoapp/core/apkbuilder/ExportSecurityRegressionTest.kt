@@ -33,9 +33,6 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [33])
 class ExportSecurityRegressionTest {
 
-    @Rule @JvmField
-    val koinRule = com.webtoapp.util.KoinCleanupRule()
-
     @get:Rule
     val temp = TemporaryFolder()
 

@@ -8,7 +8,6 @@ import com.google.common.truth.Truth.assertThat
 import com.webtoapp.core.notification.NotificationClick
 import com.webtoapp.core.shell.ShellConfig
 import org.json.JSONObject
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -18,9 +17,6 @@ import org.robolectric.Shadows.shadowOf
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class ShellNotificationNavigationTest {
-    @get:Rule
-    val koinRule = com.webtoapp.util.KoinCleanupRule()
-
     private val config = ShellConfig(
         targetUrl = "https://example.org/app?source=start#section",
         notificationEnabled = true,
