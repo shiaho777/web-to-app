@@ -613,7 +613,6 @@ fun CreatePythonAppScreen(
                         downloadCancelled = true
                         PythonDependencyManager.cancelDownload()
                         showDownloadDialog = false
-                        isCreating = false
                     }
                 ) { Text(Strings.btnCancel) }
             }

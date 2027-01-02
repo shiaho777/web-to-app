@@ -5,6 +5,7 @@ import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.logging.AppLogger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -38,9 +39,14 @@ object DependencyDownloadEngine {
 
     private const val STALL_TIMEOUT_MS = 30_000L
 
-    enum class Outcome { SUCCESS, FAILED, SOURCE_REJECTED, SLOW, CORRUPT }
+    enum class Outcome { SUCCESS, FAILED, SOURCE_REJECTED, SLOW, CORRUPT, CANCELLED }
 
-    private val activeCall = AtomicReference<Call?>()
+    internal class Transfer {
+        val cancelled = AtomicBoolean(false)
+        val call = AtomicReference<Call?>()
+    }
+
+    private val activeTransfer = AtomicReference<Transfer?>()
 
     val DEFAULT_TASK: TaskId = "__default__"
 
@@ -177,11 +183,11 @@ object DependencyDownloadEngine {
         emit(taskId, State.Idle)
     }
 
-    private val _cancelled = AtomicBoolean(false)
-
     fun cancel(taskId: TaskId = DEFAULT_TASK) {
-        _cancelled.set(true)
-        activeCall.get()?.cancel()
+        activeTransfer.get()?.let {
+            it.cancelled.set(true)
+            it.call.get()?.cancel()
+        }
         _paused.set(false)
         emit(taskId, State.Idle)
         _states.value = _states.value - taskId
@@ -197,8 +203,12 @@ object DependencyDownloadEngine {
         expectedSha256: String? = null,
         switchWhenSlow: Boolean = false,
         client: OkHttpClient = httpClient,
+        transfer: Transfer = Transfer(),
     ): Outcome = withContext(Dispatchers.IO) {
         downloadMutex.withLock {
+            if (transfer.cancelled.get()) return@withLock Outcome.CANCELLED
+            activeTransfer.set(transfer)
+            val activeCall = transfer.call
             val fileName = url.substringAfterLast("/")
             val tempFile = File(destFile.parentFile, "${destFile.name}.tmp")
             val startTime = System.currentTimeMillis()
@@ -209,7 +219,6 @@ object DependencyDownloadEngine {
             val lastProgressAt = java.util.concurrent.atomic.AtomicLong(startTime)
 
             _paused.set(false)
-            _cancelled.set(false)
 
             try {
 
@@ -217,7 +226,7 @@ object DependencyDownloadEngine {
                     try {
                         while (!watchdogDone.get()) {
                             Thread.sleep(SLOW_POLL_MS)
-                            if (watchdogDone.get() || _paused.get() || _cancelled.get()) continue
+                            if (watchdogDone.get() || _paused.get() || transfer.cancelled.get()) continue
                             val now = System.currentTimeMillis()
                             if (now - lastProgressAt.get() > STALL_TIMEOUT_MS) {
                                 slowAbort.set(true)
@@ -255,11 +264,11 @@ object DependencyDownloadEngine {
                         client, listOf(url), destFile, expectedSha256, partial = tempFile, attempts = 1,
                         onCall = { activeCall.set(it) },
                         checkActive = {
-                            while (_paused.get() && !_cancelled.get()) {
+                            while (_paused.get() && !transfer.cancelled.get()) {
                                 lastProgressAt.set(System.currentTimeMillis())
                                 delay(PAUSE_CHECK_MS)
                             }
-                            if (_cancelled.get()) throw kotlinx.coroutines.CancellationException()
+                            if (transfer.cancelled.get()) throw kotlinx.coroutines.CancellationException()
                             if (slowAbort.get()) throw IOException("Slow source")
                         },
                         verifying = { emit(taskId, State.Verifying(displayName)) }
@@ -287,9 +296,14 @@ object DependencyDownloadEngine {
             } catch (e: kotlinx.coroutines.CancellationException) {
                 AppLogger.i(TAG, "$displayName 被取消,保留临时文件以便断点续传 [task=$taskId]")
                 _states.value = _states.value - taskId
-                throw e
+                coroutineContext.ensureActive()
+                if (!transfer.cancelled.get()) throw e
+                Outcome.CANCELLED
             } catch (e: Exception) {
-                if (e is ArtifactDownload.Corrupt) {
+                coroutineContext.ensureActive()
+                if (transfer.cancelled.get()) {
+                    Outcome.CANCELLED
+                } else if (e is ArtifactDownload.Corrupt) {
                     Outcome.CORRUPT
                 } else if (e is ArtifactDownload.HttpFailure && e.permanent) {
                     if (!switchWhenSlow) emit(taskId, State.Error(e.message.orEmpty()))
@@ -316,6 +330,7 @@ object DependencyDownloadEngine {
         expectedSha256For: ((url: String) -> String?)? = null,
         fetch: (suspend (url: String, sourceName: String) -> Outcome)? = null,
     ): Boolean {
+        val transfer = Transfer()
         if (urls.isNotEmpty() && !RuntimeDownloadConsent.allowed(displayName)) {
             publishState(State.Idle)
             return false
@@ -335,11 +350,14 @@ object DependencyDownloadEngine {
 
             var attempt = 0
             while (true) {
+                if (transfer.cancelled.get()) return false
                 val lastOutcome = fetch?.invoke(url, sourceName) ?: downloadFileEx(
                     url, destFile, sourceName, context,
                     expectedSha256 = expectedSha256For?.invoke(url),
-                    switchWhenSlow = hasMoreSources
+                    switchWhenSlow = hasMoreSources,
+                    transfer = transfer
                 )
+                if (transfer.cancelled.get() || lastOutcome == Outcome.CANCELLED) return false
                 if (lastOutcome == Outcome.SUCCESS) return true
 
                 if (lastOutcome == Outcome.SOURCE_REJECTED) {
@@ -384,7 +402,7 @@ object DependencyDownloadEngine {
                 if (++attempt < maxRetryPerUrl) {
                     AppLogger.i(TAG, "$sourceName download failed, retrying in ${retryDelayMs / 1000}s ($attempt/$maxRetryPerUrl)")
                     delay(retryDelayMs)
-                    if (_cancelled.get()) throw kotlinx.coroutines.CancellationException()
+                    if (transfer.cancelled.get()) return false
                     publishState(State.Idle)
                 } else {
                     if (hasMoreSources) {

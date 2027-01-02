@@ -283,6 +283,33 @@ class DownloadFallbackPolicyTest {
     }
 
     @Test
+    fun cancelDuringTransferStopsFallbackAndAllowsANewRequest() = withDownloadApproval {
+        val (file, _) = dest()
+        var requests = 0
+        val client = OkHttpClient.Builder().addInterceptor {
+            requests++
+            engine().cancel()
+            throw java.io.IOException("Canceled")
+        }.build()
+        val result = engine().downloadFileWithFallback(
+            listOf("https://first/pkg", "https://second/pkg"), file, "Unit", retryDelayMs = 0,
+            fetch = { url, name -> engine().downloadFileEx(url, file, name, client = client) }
+        )
+        assertThat(result).isFalse()
+        assertThat(requests).isEqualTo(1)
+        assertThat(engine().state.value).isEqualTo(DependencyDownloadEngine.State.Idle)
+        assertThat(file.exists()).isFalse()
+        val retry = OkHttpClient.Builder().addInterceptor {
+            Response.Builder().request(it.request()).protocol(Protocol.HTTP_1_1)
+                .code(200).message("OK").body("retry".toResponseBody()).build()
+        }.build()
+        assertThat(engine().downloadFileEx("https://first/pkg", file, "Unit", client = retry))
+            .isEqualTo(DependencyDownloadEngine.Outcome.SUCCESS)
+        assertThat(file.readText()).isEqualTo("retry")
+        engine().reset()
+    }
+
+    @Test
     fun `sha256Of computes the streaming digest`() {
         val f = tmp.newFile("hash.bin")
         f.writeBytes("abc".toByteArray(Charsets.US_ASCII))

@@ -804,7 +804,6 @@ fun CreateNodeJsAppScreen(
                         downloadCancelled = true
                         NodeDependencyManager.cancelDownload()
                         showDownloadDialog = false
-                        isCreating = false
                     }
                 ) { Text(Strings.btnCancel) }
             }

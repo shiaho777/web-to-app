@@ -612,7 +612,6 @@ fun CreatePhpAppScreen(
                         downloadCancelled = true
                         WordPressDependencyManager.cancelDownload()
                         showDownloadDialog = false
-                        isCreating = false
                     }
                 ) { Text(Strings.btnCancel) }
             }
