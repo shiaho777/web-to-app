@@ -101,7 +101,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-      - name: Compile F-Droid variant
+      - name: Compile and test F-Droid variant
         run: |
           ./gradlew --no-daemon --no-configuration-cache \
             -Dkotlin.compiler.execution.strategy=in-process \
@@ -110,7 +110,12 @@ jobs:
             :app:compileStandardReleaseKotlin \
             :shell:compileReleaseKotlin \
             :app:processStandardReleaseManifest \
-            :shell:processReleaseManifest
+            :shell:processReleaseManifest \
+            :app:testStandardDebugUnitTest \
+            --tests 'com.webtoapp.core.download.*' \
+            --tests '*FdroidReviewTest' \
+            --tests '*FdroidUpdateChannelGateTest' \
+            --tests '*ReleaseVersionParityTest'
 
   desktop-pages:
     needs: check

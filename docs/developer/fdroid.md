@@ -2,10 +2,10 @@
 
 WebToApp ships one source tree for GitHub, Play, and F-Droid. The F-Droid build is a Gradle property, not a long-lived git branch.
 
-Install the Android NDK and Rust with the four Android targets before building. The F-Droid build compiles the macOS signing library from source. The ordinary build continues to use the existing ARM64 library.
+Install the Android NDK and rustup. Run the first command from the repository root to check the signing library’s pinned Rust 1.98.0 toolchain. Its `rust-toolchain.toml` lists all four Android targets. The F-Droid build compiles the macOS signing library from source. The ordinary build continues to use the existing ARM64 library.
 
 ```bash
-rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+(cd desktop-shell/signer && rustup show active-toolchain)
 ./gradlew :app:assembleStandardRelease -Pfdroid=true
 ```
 
@@ -13,7 +13,7 @@ Output: `app/build/outputs/apk/standard/release/app-standard-release-unsigned.ap
 
 ## What users see
 
-The F-Droid build uses the system font and still allows imported fonts. It omits the bundled MiSans files. When a feature needs a missing executable component, the app asks before starting the download. Canceling leaves the download unstarted. A cached runtime needs no new download. The app fetches these components directly, outside F-Droid’s checks.
+The F-Droid build uses the system font and still allows imported fonts. It omits the bundled MiSans files. When a feature needs a missing executable component, the app asks before starting the download. Download progress appears only after approval. When several components are missing, each prompt appears separately. Canceling leaves that component unstarted and retrying asks again. A cached runtime needs no new download. The app fetches these components directly, outside F-Droid’s checks.
 
 The optional Plugin Market can list proprietary Chrome Web Store extensions. Opening it may contact GitHub through gh-proxy.com, gh.zwy.one or gh.llkk.cc. The metadata declares NonFreeAdd.
 
@@ -35,23 +35,28 @@ Use a full data backup and choose **Back up with keys**. Keep the password separ
 
 ## CI
 
-The `check` job compiles this flavor in a **second** Gradle invocation so the flag cannot contaminate the normal build:
+The `check` job uses a separate Gradle invocation to compile the F-Droid variant and test download consent, source fallback, update channels and release metadata. Tests that depend on the Gecko SDK live in `app/src/testGecko/java` and run in the ordinary test suite.
 
 ```text
 ./gradlew -PskipShellTemplateSync=true -Pfdroid=true \
   :app:compileStandardReleaseKotlin \
   :shell:compileReleaseKotlin \
   :app:processStandardReleaseManifest \
-  :shell:processReleaseManifest
+  :shell:processReleaseManifest \
+  :app:testStandardDebugUnitTest \
+  --tests 'com.webtoapp.core.download.*' \
+  --tests '*FdroidReviewTest' \
+  --tests '*FdroidUpdateChannelGateTest' \
+  --tests '*ReleaseVersionParityTest'
 ```
 
 ## Store listing copy
 
 Fastlane files live at `fastlane/metadata/android/<locale>/`. F-Droid reads those from this repository.
 
-Copy the full [build recipe](https://github.com/shiaho777/web-to-app/blob/main/metadata/com.webtoapp.yml) into the [fdroiddata merge request](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/60050). Before submitting, verify that the pinned commit contains the fixes and matches the host version. A tag that predates the changes will still build the old code.
+Copy the full [build recipe](https://github.com/shiaho777/web-to-app/blob/main/metadata/com.webtoapp.yml) into the [fdroiddata merge request](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/60050). Replace the version tag in `commit` with its full commit hash, keep only the latest build and run `fdroid rewritemeta` and `fdroid lint`. Verify that the commit contains the fixes and matches the host version. A tag that predates the changes will still build the old code.
 
-The recipe removes the prebuilt signer, MiSans and development fixtures before the source scan. It installs Rust and builds the signer for all four Android ABIs. Keep using the original installation channel for updates so the Android signing certificate stays the same.
+The recipe removes the prebuilt signer, MiSans, downloadable documentation examples and development fixtures before the source scan. It installs Rust and builds the signer for all four Android ABIs. Keep using the original installation channel for updates so the Android signing certificate stays the same.
 
 ## Do not mix templates
 

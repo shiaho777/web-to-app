@@ -6,6 +6,7 @@ dest="${2:?JNI output directory required}"
 toolchain=("$ndk"/toolchains/llvm/prebuilt/*/bin)
 export CARGO_TARGET_DIR="$PWD/build/desktop/fdroid-signer"
 export CARGO_PROFILE_RELEASE_DEBUG=0
+cd desktop-shell/signer
 build_signer() {
     local target="$1" abi="$2" compiler="$3"
     local suffix="${target//-/_}"
@@ -16,7 +17,7 @@ build_signer() {
     export "AR_$suffix=$toolchain/llvm-ar"
     export "CARGO_TARGET_${upper}_LINKER=$toolchain/${compiler}24-clang"
     export "CARGO_TARGET_${upper}_RUSTFLAGS=--remap-path-prefix=$HOME=/build -C link-arg=-Wl,-z,max-page-size=16384"
-    cargo build --locked --manifest-path desktop-shell/signer/Cargo.toml --target "$target" --release -j "${CARGO_BUILD_JOBS:-4}"
+    cargo build --locked --target "$target" --release -j "${CARGO_BUILD_JOBS:-4}"
     mkdir -p "$dest/$abi"
     cp "$CARGO_TARGET_DIR/$target/release/libwta_macos_sign.so" "$dest/$abi/"
 }

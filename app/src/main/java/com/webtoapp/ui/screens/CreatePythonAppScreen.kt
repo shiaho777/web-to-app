@@ -105,6 +105,7 @@ fun CreatePythonAppScreen(
     var downloadCancelled by remember { mutableStateOf(false) }
 
     suspend fun downloadRuntime() = RuntimeDownloadConsent.runDownload(
+        onProgress = { showDownloadDialog = it },
         onDeclined = {
             downloadCancelled = true
             errorMessage = null
@@ -293,10 +294,8 @@ fun CreatePythonAppScreen(
                         }
 
                         if (!PythonDependencyManager.isPythonReady(context)) {
-                            showDownloadDialog = true
                             creationPhase = Strings.preparingPythonEnv
                             val success = downloadRuntime()
-                            showDownloadDialog = false
                             if (!success) {
                                 if (!downloadCancelled) errorMessage = Strings.pythonRuntimeDownloadFailed
                                 downloadCancelled = false
@@ -464,10 +463,8 @@ fun CreatePythonAppScreen(
                                         projectId = newProjectId
                                         localProjectDir = importedDir.absolutePath
                                         if (!PythonDependencyManager.isPythonReady(context)) {
-                                            showDownloadDialog = true
                                             creationPhase = Strings.preparingPythonEnv
                                             val success = downloadRuntime()
-                                            showDownloadDialog = false
                                             if (!success) {
                                                 if (!downloadCancelled) errorMessage = Strings.pythonRuntimeDownloadFailed
                                                 downloadCancelled = false
@@ -616,7 +613,6 @@ fun CreatePythonAppScreen(
                         downloadCancelled = true
                         PythonDependencyManager.cancelDownload()
                         showDownloadDialog = false
-                        isCreating = false
                     }
                 ) { Text(Strings.btnCancel) }
             }

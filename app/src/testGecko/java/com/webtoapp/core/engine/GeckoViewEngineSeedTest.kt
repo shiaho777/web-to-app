@@ -49,7 +49,6 @@ class GeckoViewEngineSeedTest {
 
         assertSame(first, org.mozilla.gecko.util.ThreadUtils.sGeckoHandler)
 
-        // The ON_RESUME dispatch does exactly this before native boots; must not throw.
         org.mozilla.gecko.util.ThreadUtils.sGeckoHandler!!.post {}
     }
 }

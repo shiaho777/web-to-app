@@ -79,8 +79,8 @@ android {
         minSdk = 24
 
         targetSdk = 36
-        versionCode = 101
-        versionName = "3.2.2"
+        versionCode = 102
+        versionName = "3.2.3"
         buildConfigField("boolean", "SHELL_RUNTIME_ONLY", "false")
         buildConfigField("boolean", "FDROID", isFdroidBuild.toString())
 
@@ -237,6 +237,9 @@ android {
     }
 
     sourceSets {
+        if (!isFdroidBuild) {
+            getByName("test").java.srcDir("src/testGecko/java")
+        }
         getByName("main") {
             if (isFdroidBuild) {
                 java.srcDir("src/fdroid/java")
@@ -640,6 +643,7 @@ abstract class BuildFdroidSigner : Exec() {
 val fdroidSigner = if (isFdroidBuild) tasks.register<BuildFdroidSigner>("buildFdroidSigner") {
     val script = rootProject.file("scripts/desktop/build-fdroid-signer.sh")
     val signer = rootProject.file("desktop-shell/signer")
+    inputs.file(signer.resolve("rust-toolchain.toml"))
     inputs.files(script, signer.resolve("Cargo.lock"), signer.resolve("Cargo.toml"), signer.resolve("src"))
     inputs.file(android.ndkDirectory.resolve("source.properties"))
     output.set(layout.buildDirectory.dir("generated/fdroidSigner"))

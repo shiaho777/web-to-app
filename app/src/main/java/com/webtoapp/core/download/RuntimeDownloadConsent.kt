@@ -43,17 +43,28 @@ internal object RuntimeDownloadConsent : Application.ActivityLifecycleCallbacks 
     override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
     override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
 
-    private class Request : AbstractCoroutineContextElement(Key) {
+    private class Request(val progress: (Boolean) -> Unit) : AbstractCoroutineContextElement(Key) {
         companion object Key : CoroutineContext.Key<Request>
         var declined = false
     }
 
-    suspend fun runDownload(onDeclined: () -> Unit, download: suspend () -> Boolean): Boolean {
-        if (!BuildConfig.FDROID) return download()
-        val request = Request()
-        val result = withContext(request) { download() }
-        if (request.declined) onDeclined()
-        return result && !request.declined
+    suspend fun runDownload(
+        onDeclined: () -> Unit,
+        onProgress: (Boolean) -> Unit = {},
+        download: suspend () -> Boolean
+    ): Boolean {
+        try {
+            if (!BuildConfig.FDROID) {
+                onProgress(true)
+                return download()
+            }
+            val request = Request(onProgress)
+            val result = withContext(request) { download() }
+            if (request.declined) onDeclined()
+            return result && !request.declined
+        } finally {
+            onProgress(false)
+        }
     }
 
     suspend fun requireDownload(component: String) {
@@ -62,8 +73,11 @@ internal object RuntimeDownloadConsent : Application.ActivityLifecycleCallbacks 
 
     suspend fun allowed(component: String, required: Boolean = BuildConfig.FDROID): Boolean {
         if (!required) return true
-        val granted = withContext(Dispatchers.Main.immediate) {
-            queue.withLock {
+        val request = coroutineContext[Request]
+        if (request?.declined == true) return false
+        return withContext(Dispatchers.Main.immediate) {
+            request?.progress?.invoke(false)
+            val granted = queue.withLock {
                 val activity = foreground.get() ?: return@withLock false
                 if (activity.isFinishing || activity.isDestroyed) return@withLock false
                 suspendCancellableCoroutine { pending ->
@@ -89,8 +103,9 @@ internal object RuntimeDownloadConsent : Application.ActivityLifecycleCallbacks 
                     }
                 }
             }
+            if (granted) request?.progress?.invoke(true)
+            else request?.declined = true
+            granted
         }
-        if (!granted) coroutineContext[Request]?.declined = true
-        return granted
     }
 }

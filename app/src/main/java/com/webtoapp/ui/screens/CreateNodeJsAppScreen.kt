@@ -141,6 +141,7 @@ fun CreateNodeJsAppScreen(
     var downloadCancelled by remember { mutableStateOf(false) }
 
     suspend fun downloadRuntime() = RuntimeDownloadConsent.runDownload(
+        onProgress = { showDownloadDialog = it },
         onDeclined = {
             downloadCancelled = true
             errorMessage = null
@@ -307,9 +308,7 @@ fun CreateNodeJsAppScreen(
                         }
 
                         if (buildMode != NodeJsBuildMode.STATIC && !NodeDependencyManager.isNodeReady(context)) {
-                            showDownloadDialog = true
                             val success = downloadRuntime()
-                            showDownloadDialog = false
                             if (!success) {
                                 if (!downloadCancelled) errorMessage = Strings.njsDownloadFailed
                                 downloadCancelled = false
@@ -565,9 +564,7 @@ fun CreateNodeJsAppScreen(
                                         appName = sample.name
 
                                         if (!NodeDependencyManager.isNodeReady(context)) {
-                                            showDownloadDialog = true
                                             val success = downloadRuntime()
-                                            showDownloadDialog = false
                                             if (!success) {
                                                 if (!downloadCancelled) errorMessage = Strings.njsDownloadFailed
                                                 downloadCancelled = false
@@ -807,7 +804,6 @@ fun CreateNodeJsAppScreen(
                         downloadCancelled = true
                         NodeDependencyManager.cancelDownload()
                         showDownloadDialog = false
-                        isCreating = false
                     }
                 ) { Text(Strings.btnCancel) }
             }

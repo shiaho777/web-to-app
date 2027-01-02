@@ -108,6 +108,7 @@ fun CreateWordPressAppScreen(
     var downloadCancelled by remember { mutableStateOf(false) }
 
     suspend fun downloadRuntime() = RuntimeDownloadConsent.runDownload(
+        onProgress = { showDownloadDialog = it },
         onDeclined = {
             downloadCancelled = true
             errorMessage = null
@@ -128,9 +129,7 @@ fun CreateWordPressAppScreen(
                 try {
 
                     if (!WordPressDependencyManager.isAllReady(context)) {
-                        showDownloadDialog = true
                         val success = downloadRuntime()
-                        showDownloadDialog = false
                         if (!success) {
                             if (!downloadCancelled) errorMessage = Strings.wpDownloadFailed
                             downloadCancelled = false
@@ -182,9 +181,7 @@ fun CreateWordPressAppScreen(
             try {
 
                 if (!WordPressDependencyManager.isAllReady(context)) {
-                    showDownloadDialog = true
                     val success = downloadRuntime()
-                    showDownloadDialog = false
                     if (!success) {
                         if (!downloadCancelled) errorMessage = Strings.wpDownloadFailed
                         downloadCancelled = false
@@ -317,9 +314,7 @@ fun CreateWordPressAppScreen(
                                 try {
 
                                     if (!WordPressDependencyManager.isAllReady(context)) {
-                                        showDownloadDialog = true
                                         val success = downloadRuntime()
-                                        showDownloadDialog = false
                                         if (!success) {
                                             if (!downloadCancelled) errorMessage = Strings.wpDownloadFailed
                                             downloadCancelled = false
@@ -504,7 +499,6 @@ fun CreateWordPressAppScreen(
                         downloadCancelled = true
                         WordPressDependencyManager.cancelDownload()
                         showDownloadDialog = false
-                        isCreating = false
                     }
                 ) { Text(Strings.btnCancel) }
             }
