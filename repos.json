@@ -5,7 +5,7 @@
     "stargazers_count": 237,
     "forks_count": 51,
     "language": "Python",
-    "pushed_at": "2026-12-27T13:05:04Z",
+    "pushed_at": "2027-01-02T04:13:14Z",
     "html_url": "https://github.com/shiaho777/WebToApp"
   },
   {
@@ -29,10 +29,10 @@
   {
     "name": "qsyy",
     "description": "汽水音乐第三方 Web 播放器 · 全端可用 · 本地缓存直读 / 在线播放 / 逐字歌词 / 音效 / 下载",
-    "stargazers_count": 32,
+    "stargazers_count": 33,
     "forks_count": 5,
     "language": "JavaScript",
-    "pushed_at": "2027-01-01T13:40:50Z",
+    "pushed_at": "2027-01-02T12:13:00Z",
     "html_url": "https://github.com/shiaho777/qsyy"
   },
   {
@@ -273,7 +273,7 @@
     "name": "web-to-app-runtimes",
     "description": "Android runtime binaries for WebToApp (PHP, and future runtimes). Versioned releases with sha256 pins; consumed by https://github.com/shiaho777/web-to-app",
     "stargazers_count": 0,
-    "forks_count": 0,
+    "forks_count": 1,
     "language": null,
     "pushed_at": "2026-12-24T09:51:48Z",
     "html_url": "https://github.com/shiaho777/web-to-app-runtimes"
