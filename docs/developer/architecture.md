@@ -28,6 +28,12 @@ AppNavigation → editor → WebAppRepository → Room
 
 AAB is an Android distribution format. A home screen widget runs on Android. Neither is a desktop target.
 
+## Updating an open preview
+
+`WebViewActivity` checks saved settings when the same project opens again. A database observer also covers returning through Recents. `PreviewSettings.kt` lists the orientation, brightness, keep-awake and pull-to-refresh settings that can change in place. New settings recreate the preview when it returns to the foreground by default. Add a setting to the live list only when all consumers can receive the update.
+
+Web, media, gallery and shell activities share `projectOrientation`. Keep the Android 16 large-screen compatibility property on activities that control orientation. Retest large windows before targeting API 37, when [Android stops honoring the property](https://developer.android.com/about/versions/16/behavior-changes-16).
+
 ## Choose the right code path
 
 1. **Edit and save.** `ui/navigation/AppNavigation.kt` routes by project type. `CreateAppScreen.kt` hosts common settings. Keep draft state, persisted project settings and options for a single build separate. Loading an old project must preserve explicit choices.

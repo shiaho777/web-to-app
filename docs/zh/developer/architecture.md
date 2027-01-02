@@ -28,6 +28,12 @@ AppNavigation → 编辑器 → WebAppRepository → Room
 
 AAB 是 Android 的分发格式。「桌面小组件」运行在 Android 主屏幕上。二者都不属于电脑端导出目标。
 
+## 更新已打开的预览
+
+同一项目再次打开时，`WebViewActivity` 会检查最新保存的配置。从最近任务切回时，数据库监听也会触发检查。`PreviewSettings.kt` 列出了可直接更新的方向、亮度、常亮和下拉刷新设置。新增设置默认会在预览回到前台时重建页面。只有所有使用方都能接收新值时，才将设置加入直接更新的列表。
+
+网页、媒体、画廊和 Shell 共用 `projectOrientation`。Android 16 的大屏兼容属性只放在需要控制方向的 Activity 上。升级到目标 API 37 前，需重新验证大屏窗口行为，届时[系统不再接受该属性](https://developer.android.com/about/versions/16/behavior-changes-16)。
+
 ## 沿着功能找到代码
 
 1. **编辑与保存。** `ui/navigation/AppNavigation.kt` 按项目类型选择编辑器，`CreateAppScreen.kt` 承载通用配置。区分编辑草稿、已保存的项目设置和一次构建的临时选项。加载旧项目时保留用户已明确选择的值。
