@@ -11,7 +11,7 @@
   {
     "name": "LogSleuth",
     "description": "A modern, powerful and intuitive Android log viewer",
-    "stargazers_count": 54,
+    "stargazers_count": 55,
     "forks_count": 7,
     "language": "Kotlin",
     "pushed_at": "2026-12-29T01:44:19Z",
@@ -20,7 +20,7 @@
   {
     "name": "turn-mcp",
     "description": "Achieve infinite conversation turns in a single API request via turn-mcp.             Self-hosted MCP server with browser console for human-in-the-loop AI agents.",
-    "stargazers_count": 33,
+    "stargazers_count": 34,
     "forks_count": 8,
     "language": "TypeScript",
     "pushed_at": "2026-10-13T13:29:04Z",
@@ -32,7 +32,7 @@
     "stargazers_count": 32,
     "forks_count": 5,
     "language": "JavaScript",
-    "pushed_at": "2027-01-01T12:22:33Z",
+    "pushed_at": "2027-01-01T13:40:50Z",
     "html_url": "https://github.com/shiaho777/qsyy"
   },
   {
@@ -47,7 +47,7 @@
   {
     "name": "pneuma-android",
     "description": "Pneuma · 一部会呼吸的 AI 虚拟手机：拟真桌面、聊天、朋友圈、查手机、地图定位、语音/视频通话、日记日历。AI 角色有作息、日程、位置和长期记忆，会主动发消息、发帖互动。数据全在设备本地，联网只调你自己配置的 LLM/生图/语音 API。",
-    "stargazers_count": 19,
+    "stargazers_count": 20,
     "forks_count": 34,
     "language": "TypeScript",
     "pushed_at": "2026-11-12T10:06:27Z",
@@ -189,6 +189,15 @@
     "html_url": "https://github.com/shiaho777/stratum"
   },
   {
+    "name": "WeChat-AI",
+    "description": "WeChat AI 角色市场 · 分享角色、多人世界与人物关系",
+    "stargazers_count": 2,
+    "forks_count": 0,
+    "language": "TypeScript",
+    "pushed_at": "2027-01-01T11:14:01Z",
+    "html_url": "https://github.com/shiaho777/WeChat-AI"
+  },
+  {
     "name": "my-skill",
     "description": "All the agent skills I use.",
     "stargazers_count": 2,
@@ -214,15 +223,6 @@
     "language": null,
     "pushed_at": "2026-08-19T02:15:54Z",
     "html_url": "https://github.com/shiaho777/zcode-exports"
-  },
-  {
-    "name": "WeChat-AI",
-    "description": "WeChat AI 角色市场 · 分享角色、多人世界与人物关系",
-    "stargazers_count": 1,
-    "forks_count": 0,
-    "language": "TypeScript",
-    "pushed_at": "2027-01-01T11:14:01Z",
-    "html_url": "https://github.com/shiaho777/WeChat-AI"
   },
   {
     "name": "andos",
