@@ -12415,6 +12415,19 @@ object StringsA {
         AppLanguage.KOREAN -> "저장하고 사용"
     }
 
+    val changeAppIcon: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "更换图标"
+        AppLanguage.ENGLISH -> "Change Icon"
+        AppLanguage.ARABIC -> "تغيير الأيقونة"
+        AppLanguage.PORTUGUESE -> "Alterar ícone"
+        AppLanguage.SPANISH -> "Cambiar icono"
+        AppLanguage.FRENCH -> "Changer d’icône"
+        AppLanguage.GERMAN -> "Symbol ändern"
+        AppLanguage.RUSSIAN -> "Сменить значок"
+        AppLanguage.JAPANESE -> "アイコンを変更"
+        AppLanguage.KOREAN -> "아이콘 변경"
+    }
+
     val iconLibrary: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "图标库"
         AppLanguage.ENGLISH -> "Icon Library"

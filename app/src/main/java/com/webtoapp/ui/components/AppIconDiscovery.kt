@@ -133,8 +133,9 @@ internal suspend fun AppIconDiscovery.outputIcon(context: Context, directory: St
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun AppIconControls(discovery: AppIconDiscovery) {
+internal fun AppIconControls(discovery: AppIconDiscovery, chooseIcon: @Composable () -> Unit) {
     WtaToggleRow(
         title = Strings.autoAppIcon,
         checked = discovery.automatic,
@@ -143,7 +144,11 @@ internal fun AppIconControls(discovery: AppIconDiscovery) {
             ?: Strings.autoAppIconHint.ifDescriptionsShown(),
         modifier = Modifier.wtaSettingAnchor(Strings.autoAppIcon)
     )
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        itemVerticalAlignment = Alignment.CenterVertically
+    ) {
+        chooseIcon()
         TextButton(
             enabled = discovery.source != null && !discovery.busy,
             onClick = {

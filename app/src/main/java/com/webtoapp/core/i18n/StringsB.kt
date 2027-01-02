@@ -188,7 +188,7 @@ object StringsB {
     }
 
     val selectIcon: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "Select icon"
+        AppLanguage.CHINESE -> "选择图标"
         AppLanguage.ENGLISH -> "Select Icon"
         AppLanguage.ARABIC -> "اختيار أيقونة"
         AppLanguage.PORTUGUESE -> "Selecionar Ícone"

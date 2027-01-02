@@ -1196,6 +1196,7 @@ object Strings {
     val days: String get() = StringsA.days
     val hours: String get() = StringsA.hours
     val times: String get() = StringsA.times
+    val changeAppIcon: String get() = StringsA.changeAppIcon
     val iconLibrary: String get() = StringsA.iconLibrary
     val createLibraryIcon: String get() = StringsA.createLibraryIcon
     val iconEditorSymbol: String get() = StringsA.iconEditorSymbol

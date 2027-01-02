@@ -38,6 +38,20 @@ class EditorSettingsSearchTest {
     }
 
     @Test
+    fun iconSelectionAndUploadLeadToTheLibraryInEveryLanguage() {
+        for (language in AppLanguage.entries) {
+            Strings.setLanguage(language)
+            for (type in listOf(AppType.WEB, AppType.IMAGE)) {
+                val catalog = EditorSettingsSearch(editorSettingsCatalog(type, hasAudioMixing = true))
+                for (query in listOf(Strings.uploadToLibrary, Strings.selectIcon, Strings.changeAppIcon, "上传图标", "upload icon")) {
+                    val entry = catalog.find(query).single { it.title == Strings.iconLibrary }
+                    assertThat(entry.path).containsExactly(Strings.labelAppName, Strings.labelIcon, Strings.iconLibrary).inOrder()
+                }
+            }
+        }
+    }
+
+    @Test
     fun faviconSearchRevealsIconControlsInEveryLanguage() {
         for (language in AppLanguage.entries) {
             Strings.setLanguage(language)
