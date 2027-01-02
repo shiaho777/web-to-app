@@ -102,7 +102,7 @@ internal fun rememberDocumentSaver(onSourceRefresh: () -> Unit): (DocumentSource
             onDismissRequest = {},
             title = Strings.saving,
             content = {
-                Text(status.source.file.name)
+                Text(status.source.displayName)
                 val total = status.source.bytes
                 if (total > 0) {
                     LinearProgressIndicator(progress = { status.bytes.toFloat() / total }, modifier = Modifier.fillMaxWidth())
@@ -117,7 +117,7 @@ internal fun rememberDocumentSaver(onSourceRefresh: () -> Unit): (DocumentSource
                 onDismissRequest = model::dismiss,
                 title = Strings.saveFailed,
                 icon = Icons.Outlined.SaveAlt,
-                text = listOf(status.source.file.name, status.reason, Strings.fileSaveIncomplete).joinToString("\n"),
+                text = listOf(status.source.displayName, status.reason, Strings.fileSaveIncomplete).joinToString("\n"),
                 confirmButton = {
                     WtaButton(onClick = model::dismiss, text = Strings.close, variant = WtaButtonVariant.Text)
                 }
@@ -131,7 +131,7 @@ internal fun rememberDocumentSaver(onSourceRefresh: () -> Unit): (DocumentSource
                 launcher.launch(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
                     type = source.file.mime()
-                    putExtra(Intent.EXTRA_TITLE, source.file.name)
+                    putExtra(Intent.EXTRA_TITLE, source.displayName)
                 })
             } catch (error: Exception) {
                 pending = null

@@ -24,7 +24,7 @@ class BuildWorkspaceTest {
 
     @Test
     fun historyMatchesFilenameVersionOrCodeAndExcludesMissingAndEmptyFiles() {
-        val apk = directory.newFile("Guide.apk").apply { writeText("apk") }
+        val apk = directory.newFile("Guide_v2.3_a5ca82b2-f36c-4fa7-bc52-98be82f8625c.APK").apply { writeText("apk") }
         val entry = BuildHistoryEntry(
             apkFileName = apk.name, apkPath = apk.path, metadataPath = null,
             appName = "Guide", packageName = "org.example.guide",
@@ -36,6 +36,10 @@ class BuildWorkspaceTest {
         val empty = BuildHistoryItem(entry.copy(apkPath = directory.newFile().path))
         val removed = BuildHistoryItem(entry.copy(apkExists = false, apkPath = null))
         val history = listOf(existing, empty, removed)
+        assertThat(existing.document?.displayName).isEqualTo("Guide_v2.3.apk")
+        assertThat(removed.displayName).isEqualTo("Guide_v2.3.apk")
+        assertThat(history.matchingBuilds("Guide_v2.3.apk", false)).containsExactlyElementsIn(history)
+        assertThat(history.matchingBuilds("a5ca82b2", true)).containsExactly(existing)
         for (term in listOf(" GUide ", "2.3", "514", "")) {
             assertThat(history.matchingBuilds(term, true)).containsExactly(existing)
         }

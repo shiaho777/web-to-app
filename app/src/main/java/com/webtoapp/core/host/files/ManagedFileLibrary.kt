@@ -20,10 +20,10 @@ internal data class LibraryEntry(
     val directory: Boolean,
     val bytes: Long,
     val modified: Long,
-    val containedFiles: Int? = null
+    val containedFiles: Int? = null,
+    val name: String = file.name
 ) {
     val path get() = file.path
-    val name get() = file.name
 }
 
 internal data class LibraryUsage(val area: LibraryArea, val files: Int, val bytes: Long)
@@ -39,6 +39,10 @@ internal class ManagedFileLibrary(filesDir: File, externalDir: File?, private va
 
     private val internal = filesDir.canonicalFile
     private val external = externalDir?.canonicalFile
+    private val aliases = buildMap {
+        if (filesDir != internal) put(filesDir, internal)
+        if (externalDir != null && external != null && externalDir != external) put(externalDir, external)
+    }
     val personalRoot = File(internal, "file_library")
     private val roots = buildMap<File, LibraryArea> {
         fun output(name: String, area: LibraryArea, fallback: File? = null) {
@@ -78,7 +82,7 @@ internal class ManagedFileLibrary(filesDir: File, externalDir: File?, private va
             for (item in entries) {
                 if (Thread.currentThread().isInterrupted) throw InterruptedException()
                 if (item.directory) pending.addLast(item)
-                else if (item.name.contains(term, ignoreCase = true)) {
+                else if (item.name.contains(term, ignoreCase = true) || item.file.name.contains(term, ignoreCase = true)) {
                     matches.add(item)
                     if (matches.size > FILE_SEARCH_LIMIT) return
                 }
@@ -109,7 +113,12 @@ internal class ManagedFileLibrary(filesDir: File, externalDir: File?, private va
         }
     }
 
-    fun entry(file: File): LibraryEntry {
+    fun entry(path: File): LibraryEntry {
+        val alias = aliases.entries.firstOrNull { path.startsWith(it.key) }
+        val file = if (alias == null) path else {
+            if (path != path.normalize()) fail(FileProblem.LOCATION, path)
+            File(alias.value, path.relativeTo(alias.key).path)
+        }
         checkPath(file)
         val root = roots.keys.firstOrNull { file != it && file.startsWith(it) } ?: fail(FileProblem.LOCATION, file)
         val area = roots.getValue(root)
@@ -140,8 +149,17 @@ internal class ManagedFileLibrary(filesDir: File, externalDir: File?, private va
         }
     }
 
-    private fun describe(file: File, area: LibraryArea) =
-        LibraryEntry(file, area, file.isDirectory, if (file.isFile) file.length() else 0, file.lastModified())
+    private fun displayName(file: File, area: LibraryArea): String = when {
+        area == LibraryArea.APK -> ExportNames.apk(file.name)
+        area == LibraryArea.PERSONAL && file.parentFile == personalRoot -> ExportNames.legacyDesktop(file.name)
+        else -> file.name
+    }
+
+    private fun describe(file: File, area: LibraryArea): LibraryEntry {
+        val directory = file.isDirectory
+        return LibraryEntry(file, area, directory, if (file.isFile) file.length() else 0, file.lastModified(),
+            name = if (directory) file.name else displayName(file, area))
+    }
 
     fun relativePath(entry: LibraryEntry): String =
         entry.file.relativeTo(roots.keys.first { entry.file.startsWith(it) }.parentFile!!).path
@@ -169,10 +187,15 @@ internal class ManagedFileLibrary(filesDir: File, externalDir: File?, private va
         val source = if (move) requirePersonal(file) else entry(file)
         val folder = personalDirectory(destination)
         if (folder.startsWith(file)) fail(FileProblem.LOCATION, folder)
-        val target = target(folder, file.name)
         if (move) {
-            publish(file, folder, file.name)
-        } else stage(target) { container ->
+            publish(file, folder, source.name, numberConflicts = source.name != file.name)
+            return
+        }
+        if (!source.directory && (source.area == LibraryArea.APK || source.name != file.name)) {
+            importExport(folder, source.name) { file.inputStream() }
+            return
+        }
+        stage(target(folder, file.name)) { container ->
             if (source.directory) {
                 for (child in file.walkTopDown().onEnter { checkPath(it); true }.onFail { _, error -> throw error }) {
                     checkPath(child)
@@ -187,26 +210,46 @@ internal class ManagedFileLibrary(filesDir: File, externalDir: File?, private va
     }
 
     fun importFile(destination: File, name: String, open: () -> InputStream) {
-        val target = target(personalDirectory(destination), name)
-        stage(target) { output -> open().use { input -> output.outputStream().use { input.copyTo(it) } } }
+        importContent(target(personalDirectory(destination), name), false, open)
     }
 
-    private fun stage(target: File, write: (File) -> Unit) {
-        if (!scratch.isDirectory && !scratch.mkdirs()) fail(FileProblem.IO, scratch)
+    fun importExport(destination: File, name: String, open: () -> InputStream): File {
+        val folder = personalDirectory(destination)
+        validateName(folder, name)
+        return importContent(File(folder, name), true, open)
+    }
+
+    private fun importContent(target: File, numberConflicts: Boolean, open: () -> InputStream): File =
+        stage(target, numberConflicts) { output ->
+            open().use { input -> output.outputStream().use { input.copyTo(it) } }
+        }
+
+    private fun stage(target: File, numberConflicts: Boolean = false, write: (File) -> Unit): File {
+        if (!scratch.isDirectory && !scratch.mkdirs() && !scratch.isDirectory) fail(FileProblem.IO, scratch)
         val staging = File.createTempFile("file-library-", ".tmp", scratch)
         try {
             if (!staging.delete() || !staging.mkdir()) fail(FileProblem.IO, staging)
             val content = File(staging, "content")
             write(content)
-            publish(content, target.parentFile!!, target.name)
+            return publish(content, target.parentFile!!, target.name, numberConflicts)
         } finally {
             staging.deleteRecursively()
         }
     }
 
-    private fun publish(source: File, parent: File, name: String) = synchronized(publicationLock) {
-        val destination = target(parent, name)
+    private fun publish(source: File, parent: File, name: String, numberConflicts: Boolean = false): File = synchronized(publicationLock) {
+        val output = if (numberConflicts) {
+            val existing = parent.list() ?: fail(FileProblem.IO, parent)
+            val names = ExportNameSet(existing.asIterable())
+            if (parent == personalRoot) existing.forEach {
+                val legacy = ExportNames.legacyDesktop(it)
+                if (legacy != it) names.reserve(legacy)
+            }
+            names.reserve(name)
+        } else name
+        val destination = target(parent, output)
         if (!source.renameTo(destination)) fail(FileProblem.IO, destination)
+        destination
     }
 
     fun delete(expected: LibraryEntry) {
@@ -288,10 +331,14 @@ internal class ManagedFileLibrary(filesDir: File, externalDir: File?, private va
         return folder
     }
 
-    private fun target(parent: File, name: String): File {
+    private fun validateName(parent: File, name: String) {
         if (name.isBlank() || name == "." || name == ".." || name.any { it == '/' || it == '\\' || it.isISOControl() }) {
             fail(FileProblem.INVALID_NAME, parent)
         }
+    }
+
+    private fun target(parent: File, name: String): File {
+        validateName(parent, name)
         val file = File(parent, name)
         if (name in (parent.list() ?: fail(FileProblem.IO, parent))) fail(FileProblem.CONFLICT, file)
         checkPath(file)
@@ -315,7 +362,8 @@ internal fun List<LibraryEntry>.visibleEntries(query: String, sort: LibrarySort)
         LibrarySort.SMALLEST -> compareBy<LibraryEntry> { it.bytes }.then(names)
         LibrarySort.LARGEST -> compareByDescending<LibraryEntry> { it.bytes }.then(names)
     }
-    return filter { it.name.contains(query.trim(), ignoreCase = true) }.sortedWith(order)
+    val term = query.trim()
+    return filter { it.name.contains(term, true) || it.file.name.contains(term, true) }.sortedWith(order)
 }
 
 internal fun List<LibraryEntry>.knownBytes(): Long? =

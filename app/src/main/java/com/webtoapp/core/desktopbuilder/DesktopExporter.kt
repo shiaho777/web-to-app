@@ -47,9 +47,8 @@ internal class DesktopExporter(private val context: Context) {
                 }
                 currentCoroutineContext().ensureActive()
                 val extension = target.archive.substringAfter('.')
-                val name = "${project.name}-${project.version}-${target.platform}-${target.architecture}-${token.take(8)}.$extension"
-                library.importFile(library.personalRoot, name) { result.inputStream() }
-                DocumentSource(File(library.personalRoot, name))
+                val name = "${project.name}-${project.version}-${target.platform}-${target.architecture}.$extension"
+                DocumentSource(library.importExport(library.personalRoot, name) { result.inputStream() })
             }
         } finally {
             work.deleteRecursively()

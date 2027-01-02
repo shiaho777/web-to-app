@@ -11,7 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.core.content.FileProvider
+import com.webtoapp.core.host.files.exportShareIntent
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.webtoapp.core.host.files.FileLibraryDocumentsProvider
@@ -116,21 +116,14 @@ internal class FileLibraryModel(app: Application) : AndroidViewModel(app) {
 }
 
 internal fun Context.sendFiles(library: ManagedFileLibrary, files: List<File>, share: Boolean) {
-    val uris = ArrayList(files.map { file ->
-        val entry = library.entry(file)
-        if (share) FileProvider.getUriForFile(this, "${packageName}.fileprovider", file)
-        else DocumentsContract.buildDocumentUri(FileLibraryDocumentsProvider.authority(this), library.documentKey(entry))
-    })
-    val mime = files.map { it.mime() }.distinct().singleOrNull() ?: "*/*"
-    val intent = when {
-        !share -> Intent(Intent.ACTION_VIEW).setDataAndType(uris.single(), mime)
-        uris.size == 1 -> Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, uris.single())
-        else -> Intent(Intent.ACTION_SEND_MULTIPLE).setType(mime).putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+    val intent = if (share) exportShareIntent(files, library) else {
+        val entry = library.entry(files.single())
+        val uri = DocumentsContract.buildDocumentUri(FileLibraryDocumentsProvider.authority(this), library.documentKey(entry))
+        Intent(Intent.ACTION_VIEW).setDataAndType(uri, entry.file.mime()).apply {
+            clipData = ClipData.newRawUri(entry.name, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
     }
-    intent.clipData = ClipData.newRawUri(files.first().name, uris.first()).apply {
-        uris.drop(1).forEach { addItem(ClipData.Item(it)) }
-    }
-    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     startActivity(Intent.createChooser(intent, if (share) Strings.share else Strings.agentFileOpenWith))
 }
 

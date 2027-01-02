@@ -1,5 +1,6 @@
 package com.webtoapp.core.agent.tool.builtin
 
+import com.webtoapp.core.host.files.ExportNames
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.webtoapp.core.agent.tool.BuiltApkInfo
@@ -35,7 +36,7 @@ class BuildApkTool : Tool {
         return when (val result = builder.buildApk(app, force)) {
             is BuildResult.Success -> {
                 val sizeKb = result.apkFile.length() / 1024
-                val versionName = extractVersionFromName(result.apkFile.name) ?: "1.0.0"
+                val versionName = extractVersionFromName(ExportNames.apk(result.apkFile.name)) ?: "1.0.0"
                 val info = BuiltApkInfo(
                     appId = appId,
                     apkName = result.apkFile.name,

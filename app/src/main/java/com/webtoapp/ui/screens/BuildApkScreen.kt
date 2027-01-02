@@ -1,5 +1,6 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.core.host.files.exportShareIntent
 import com.webtoapp.ui.design.wtaFlingBehavior
 import com.webtoapp.ui.design.WtaPanel
 import androidx.compose.runtime.CompositionLocalProvider
@@ -812,7 +813,7 @@ private fun BuildApkContent(
             icon = Icons.Outlined.DeleteSweep,
             title = Strings.btnDelete,
             text = listOf(
-                entry.apkFileName,
+                item.displayName,
                 if (entry.apkExists) Strings.buildHistoryDeleteConfirm else Strings.buildHistoryRecordOnly
             ).joinToString("\n"),
             confirmButton = {
@@ -1164,15 +1165,7 @@ internal fun BuildSummaryRow(label: String, value: String) {
 
 internal fun openApkWithChooser(context: android.content.Context, apkFile: java.io.File) {
     try {
-        val uri = androidx.core.content.FileProvider.getUriForFile(
-            context, "${context.packageName}.fileprovider", apkFile
-        )
-        val sendIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-            type = if (apkFile.extension == "zip") "application/zip" else "application/vnd.android.package-archive"
-            putExtra(android.content.Intent.EXTRA_STREAM, uri)
-            clipData = android.content.ClipData.newRawUri(apkFile.name, uri)
-            addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
+        val sendIntent = context.exportShareIntent(listOf(apkFile))
         val chooser = android.content.Intent.createChooser(sendIntent, Strings.buildSummaryOpenWith)
         chooser.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(chooser)
@@ -1375,7 +1368,7 @@ internal fun BuildHistoryRow(
         Spacer(Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
-                text = entry.apkFileName,
+                text = item.displayName,
                 style = MaterialTheme.typography.titleSmall.copy(textDirection = TextDirection.ContentOrLtr),
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = contentAlpha),
                 maxLines = 1,
@@ -1425,7 +1418,7 @@ internal fun BuildHistoryRow(
             WtaIconButton(
                 onClick = { expanded = true },
                 icon = Icons.Outlined.MoreVert,
-                contentDescription = "${Strings.moreOptions} · ${entry.apkFileName}"
+                contentDescription = "${Strings.moreOptions} · ${item.displayName}"
             )
             WtaDropdownMenu(expanded, { expanded = false }) {
                 if (document != null) {

@@ -8,7 +8,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.FileProvider
+import com.webtoapp.core.host.files.exportShareIntent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -150,13 +150,9 @@ internal fun HomeApkShareStatus(model: HomeApkShareViewModel, snackbar: Snackbar
 }
 
 private fun openShareChooser(context: Context, share: HomeShareState.Ready) {
-    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", share.apk.apkFile)
     val title = Strings.shareApkTitle.replace("%s", share.app.name)
-    val intent = Intent(Intent.ACTION_SEND).apply {
-        type = "application/vnd.android.package-archive"
-        putExtra(Intent.EXTRA_STREAM, uri)
+    val intent = context.exportShareIntent(listOf(share.apk.apkFile)).apply {
         putExtra(Intent.EXTRA_SUBJECT, title)
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
     context.startActivity(Intent.createChooser(intent, title))
 }

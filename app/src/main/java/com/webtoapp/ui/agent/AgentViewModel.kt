@@ -1,5 +1,6 @@
 package com.webtoapp.ui.agent
 
+import com.webtoapp.core.host.files.exportUri
 import android.app.Application
 import android.content.ComponentName
 import android.content.Context
@@ -734,9 +735,8 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         runCatching {
-            val uri = androidx.core.content.FileProvider.getUriForFile(
-                ctx, ctx.packageName + ".fileprovider", file
-            )
+            val uri = if (path.startsWith("apk:")) ctx.exportUri(file)
+                else androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".fileprovider", file)
             val mime = if (path.startsWith("apk:")) "application/vnd.android.package-archive"
                        else getMimeType(file.name)
             val intent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {

@@ -1,5 +1,7 @@
 package com.webtoapp.ui.agent.components
 
+import com.webtoapp.core.host.files.ExportNames
+import com.webtoapp.core.host.files.exportShareIntent
 import com.webtoapp.ui.design.WtaDropdownMenu
 import com.webtoapp.ui.design.WtaSectionDivider
 import android.annotation.SuppressLint
@@ -191,7 +193,8 @@ private fun PreviewToolbar(
                 horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Tiny)
             ) {
                 Text(
-                    text = previewFile ?: Strings.agentPreviewNoFile,
+                    text = if (previewFile?.startsWith("apk:") == true) ExportNames.apk(previewFile.removePrefix("apk:"))
+                        else previewFile ?: Strings.agentPreviewNoFile,
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Medium,
@@ -450,7 +453,7 @@ private fun ApkInfoCard(
         }
         Spacer(Modifier.height(WtaSpacing.Medium))
         Text(
-            text = info.apkName,
+            text = ExportNames.apk(info.apkName),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface
@@ -459,7 +462,7 @@ private fun ApkInfoCard(
 
         ApkInfoRow(label = Strings.agentApkSize, value = info.formatSize())
         info.packageName?.let { ApkInfoRow(label = Strings.agentApkPackage, value = it) }
-        ApkInfoRow(label = Strings.agentApkVersion, value = info.versionName ?: "-")
+        ApkInfoRow(label = Strings.agentApkVersion, value = ExportNames.apkVersion(info.apkName, info.versionName) ?: "-")
         ApkInfoRow(label = Strings.agentApkBuildMode, value = info.buildMode)
 
         Spacer(Modifier.height(WtaSpacing.ExtraLarge))
@@ -494,19 +497,11 @@ private fun ApkInfoCard(
         Spacer(Modifier.height(WtaSpacing.Small))
         androidx.compose.material3.FilledTonalButton(
             onClick = {
-                val uri = androidx.core.content.FileProvider.getUriForFile(
-                    context,
-                    context.packageName + ".fileprovider",
-                    File(info.apkPath)
-                )
-                val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                    type = "application/vnd.android.package-archive"
-                    putExtra(android.content.Intent.EXTRA_STREAM, uri)
-                    addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
                 runCatching {
+                    val intent = context.exportShareIntent(listOf(File(info.apkPath)))
                     context.startActivity(android.content.Intent.createChooser(intent, Strings.agentApkShare))
+                }.onFailure {
+                    android.widget.Toast.makeText(context, Strings.apkShareFailed, android.widget.Toast.LENGTH_SHORT).show()
                 }
             },
             modifier = Modifier.fillMaxWidth(),

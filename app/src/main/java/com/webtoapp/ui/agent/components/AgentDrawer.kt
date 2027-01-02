@@ -1,5 +1,6 @@
 package com.webtoapp.ui.agent.components
 
+import com.webtoapp.core.host.files.ExportNames
 import com.webtoapp.ui.design.WtaPanel
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
@@ -156,7 +157,7 @@ fun AgentDrawer(
                     listState = fileList,
                     files = remember(state.projectFiles, query) { filterFiles(state.projectFiles, query) },
                     builtApks = remember(state.builtApks, query) {
-                        state.builtApks.filter { it.apkName.contains(query, ignoreCase = true) }
+                        state.builtApks.filter { ExportNames.apk(it.apkName).contains(query, ignoreCase = true) || it.apkName.contains(query, ignoreCase = true) }
                     },
                     isSearching = query.isNotEmpty(),
                     onPick = onPickFile,
@@ -554,7 +555,7 @@ private fun FilesTab(
             items(builtApks, key = { "apk_${it.appId}_${it.apkName}" }) { apk ->
                 val apkVirtualPath = "apk:${apk.apkName}"
                 FileEntryRow(
-                    title = apk.apkName,
+                    title = ExportNames.apk(apk.apkName),
                     subtitle = "${apk.formatSize()} · ${apk.buildMode}",
                     icon = Icons.Outlined.Android,
                     onOpen = { onPickApk(apk.apkName) },

@@ -5,9 +5,9 @@ import java.io.File
 import java.io.OutputStream
 import java.io.Serializable
 
-internal data class DocumentSource(val file: File, val bytes: Long, val modified: Long) : Serializable {
-    constructor(file: File) : this(file, file.length(), file.lastModified())
-    constructor(entry: LibraryEntry) : this(entry.file, entry.bytes, entry.modified)
+internal data class DocumentSource(val file: File, val bytes: Long, val modified: Long, val displayName: String = file.name) : Serializable {
+    constructor(file: File, displayName: String = file.name) : this(file, file.length(), file.lastModified(), displayName)
+    constructor(entry: LibraryEntry) : this(entry.file, entry.bytes, entry.modified, entry.name)
 
     fun matchesFile(): Boolean = file.isFile && file.length() == bytes && file.lastModified() == modified
 

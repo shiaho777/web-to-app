@@ -258,7 +258,8 @@ internal fun List<BuildHistoryItem>.matchingBuilds(query: String, availableOnly:
     return filter { item ->
         val entry = item.entry
         (!availableOnly || item.document != null) && (
-            entry.apkFileName.contains(term, ignoreCase = true) ||
+            item.displayName.contains(term, ignoreCase = true) ||
+                entry.apkFileName.contains(term, ignoreCase = true) ||
                 entry.versionName?.contains(term, ignoreCase = true) == true ||
                 entry.versionCode?.toString()?.contains(term) == true
             )
