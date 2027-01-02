@@ -3,11 +3,13 @@ package com.webtoapp.ui.components
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
@@ -26,6 +28,7 @@ import com.webtoapp.ui.animation.CardCollapseTransition
 import com.webtoapp.ui.animation.CardExpandTransition
 import com.webtoapp.ui.design.LocalWtaSettingReveal
 import com.webtoapp.ui.design.WtaAlertDialog
+import com.webtoapp.ui.design.WtaChangingIcon
 import com.webtoapp.ui.design.WtaChoiceRow
 import com.webtoapp.ui.design.WtaSectionDivider
 import com.webtoapp.ui.design.WtaSpacing
@@ -36,6 +39,8 @@ import com.webtoapp.ui.design.wtaPressScale
 import com.webtoapp.ui.design.wtaSettingAnchor
 import com.webtoapp.ui.theme.ifDescriptionsShown
 import java.io.File
+
+private enum class IconPickerPage { LIBRARY, OPTIONS }
 
 private fun iconSource(uri: Uri?, path: String?): Any? =
     uri?.takeIf { it.toString().isNotBlank() } ?: path?.takeIf { it.isNotBlank() }?.let(::File)
@@ -57,15 +62,20 @@ fun IconPickerWithLibrary(
     onSelectFromLibrary: (String) -> Unit
 ) {
     var showBackgroundPicker by rememberSaveable { mutableStateOf(false) }
-
-    var showOptions by rememberSaveable { mutableStateOf(false) }
-    val hasIcon = iconSource(iconUri, iconPath) != null
+    var page by rememberSaveable { mutableStateOf<IconPickerPage?>(null) }
+    val iconModel = iconSource(iconUri, iconPath)
+    val hasIcon = iconModel != null
+    val openLibrary = { page = IconPickerPage.LIBRARY }
+    val iconAction = if (hasIcon) Strings.changeAppIcon else Strings.selectIcon
     val hasOptions = iconDiscovery != null || onIconBackgroundColorChange != null
     val offerDefaults = identityField != null && !hasIcon && hasOptions
     val reveal = LocalWtaSettingReveal.current
     LaunchedEffect(reveal) {
-        if (offerDefaults && reveal?.revealsChildren(Strings.labelIcon) == true && !reveal.contains(Strings.appIconStyle)) {
-            showOptions = true
+        if (reveal?.revealsChildren(Strings.labelIcon) == true) {
+            when {
+                reveal.contains(Strings.iconLibrary) || (!hasIcon && reveal.contains(Strings.appIconStyle)) -> openLibrary()
+                offerDefaults -> page = IconPickerPage.OPTIONS
+            }
         }
     }
     val showAdaptivePreview = hasIcon && onIconBackgroundColorChange != null && !preserveIconShape
@@ -91,13 +101,9 @@ fun IconPickerWithLibrary(
                 iconBackgroundColor = iconBackgroundColor,
                 modifier = if (identityField == null) iconModifier.size(72.dp)
                     else iconModifier.size(56.dp).wtaSettingAnchor(Strings.labelIcon),
-                iconUri = iconUri,
-                iconPath = iconPath,
-                onIconSelected = {
-                    iconDiscovery?.manual?.invoke()
-                    onSelectFromLibrary(it)
-                },
-                onOptions = if (offerDefaults) ({ showOptions = true }) else null,
+                iconModel = iconModel,
+                action = iconAction,
+                onClick = openLibrary,
                 showAdaptivePreview = showAdaptivePreview,
                 plateFill = plateFill
             )
@@ -116,10 +122,20 @@ fun IconPickerWithLibrary(
         }
         addressField?.invoke()
 
+        val chooseIcon: @Composable () -> Unit = {
+            TextButton(onClick = openLibrary) {
+                Icon(Icons.Outlined.AddPhotoAlternate, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(WtaSpacing.Tiny))
+                Text(iconAction)
+            }
+        }
         val appearance: @Composable () -> Unit = {
             if (hasIcon && onPreserveIconShapeChange != null) {
-                Spacer(modifier = Modifier.height(12.dp))
-                AppIconStyleSelector(preserveIconShape, onPreserveIconShapeChange)
+                if (iconDiscovery != null) Spacer(Modifier.height(WtaSpacing.Medium))
+                AppIconStyleSelector(
+                    preserveIconShape, onPreserveIconShapeChange,
+                    trailingAction = if (iconDiscovery == null) chooseIcon else null
+                )
             }
 
             if (onIconBackgroundColorChange != null && !preserveIconShape) {
@@ -168,7 +184,7 @@ fun IconPickerWithLibrary(
             }
         }
         if (identityField == null) {
-            if (iconDiscovery != null) AppIconControls(iconDiscovery)
+            if (iconDiscovery != null) AppIconControls(iconDiscovery, chooseIcon)
             appearance()
         } else if (hasOptions || onPreserveIconShapeChange != null) {
             if (onIconBackgroundColorChange != null) Spacer(Modifier.height(WtaSpacing.Small))
@@ -177,7 +193,7 @@ fun IconPickerWithLibrary(
                 Column {
                     WtaSectionDivider()
                     WtaChoiceRow(
-                        title = if (iconDiscovery != null) Strings.labelIcon else Strings.appIconStyle,
+                        title = Strings.labelIcon,
                         value = when {
                             preserveIconShape -> Strings.preserveAppIcon
                             iconBackgroundColor != null -> iconBackgroundColor.uppercase()
@@ -190,7 +206,7 @@ fun IconPickerWithLibrary(
                     AnimatedVisibility(expanded, enter = CardExpandTransition, exit = CardCollapseTransition) {
                         Column(Modifier.fillMaxWidth()) {
                             if (iconDiscovery != null) {
-                                AppIconControls(iconDiscovery)
+                                AppIconControls(iconDiscovery, chooseIcon)
                                 WtaSectionDivider()
                             }
                             Column(inset.padding(bottom = WtaSpacing.Small)) { appearance() }
@@ -198,23 +214,35 @@ fun IconPickerWithLibrary(
                     }
                 }
             }
-            if (showOptions) {
+            if (page == IconPickerPage.OPTIONS) {
                 WtaAlertDialog(
                     title = Strings.labelIcon,
                     icon = Icons.Outlined.Palette,
-                    onDismissRequest = { showOptions = false },
+                    onDismissRequest = { page = null },
                     confirmButton = {
-                        TextButton(onClick = { showOptions = false }) { Text(Strings.done) }
+                        TextButton(onClick = { page = null }) { Text(Strings.done) }
                     },
                     content = {
                         Column(Modifier.verticalScroll(rememberScrollState())) {
-                            if (iconDiscovery != null) AppIconControls(iconDiscovery)
+                            if (iconDiscovery != null) AppIconControls(iconDiscovery, chooseIcon)
                             appearance()
                         }
                     }
                 )
             }
         }
+    }
+
+    if (page == IconPickerPage.LIBRARY) {
+        IconLibraryDialog(
+            onDismiss = { page = null },
+            onOptions = if (offerDefaults) ({ page = IconPickerPage.OPTIONS }) else null,
+            onSelectIcon = { path ->
+                iconDiscovery?.manual?.invoke()
+                onSelectFromLibrary(path)
+                page = null
+            }
+        )
     }
 
     if (showBackgroundPicker && onIconBackgroundColorChange != null && !preserveIconShape) {
@@ -230,65 +258,54 @@ fun IconPickerWithLibrary(
 }
 
 @Composable
-internal fun IconLibraryButton(
+private fun IconLibraryButton(
     appName: String,
-    iconBackgroundColor: String? = null,
-    onIconSelected: (String) -> Unit,
-    modifier: Modifier = Modifier.size(72.dp),
-    iconUri: Uri? = null,
-    iconPath: String? = null,
-    onOptions: (() -> Unit)? = null,
-    showAdaptivePreview: Boolean = false,
-    plateFill: Modifier = Modifier
+    iconBackgroundColor: String?,
+    modifier: Modifier,
+    iconModel: Any?,
+    action: String,
+    onClick: () -> Unit,
+    showAdaptivePreview: Boolean,
+    plateFill: Modifier
 ) {
-    var showLibraryDialog by rememberSaveable { mutableStateOf(false) }
     val interaction = remember { MutableInteractionSource() }
-    val iconModel = iconSource(iconUri, iconPath)
-    val hasIcon = iconModel != null
-    val shape = MaterialTheme.shapes.medium
-    val reveal = LocalWtaSettingReveal.current
-    LaunchedEffect(reveal) {
-        if (!hasIcon && reveal?.contains(Strings.appIconStyle) == true) showLibraryDialog = true
+    val colors = MaterialTheme.colorScheme
+    val preview = when {
+        iconModel == null -> Modifier.clip(MaterialTheme.shapes.medium).background(colors.surfaceVariant)
+        showAdaptivePreview -> Modifier.clip(MaterialTheme.shapes.medium).then(plateFill)
+        else -> Modifier
     }
-
-    Surface(
+    Box(
         modifier = modifier
             .wtaPressScale(interaction, 0.96f)
-            .then(
-                if (hasIcon && !showAdaptivePreview) Modifier else Modifier
-                    .clip(shape)
-                    .then(if (showAdaptivePreview) plateFill else Modifier)
-            )
-            .clickable(interactionSource = interaction, indication = ripple(), role = Role.Button, onClickLabel = Strings.iconLibrary) {
-                showLibraryDialog = true
-            },
-        color = if (hasIcon) Color.Transparent else MaterialTheme.colorScheme.surfaceVariant
+            .clickable(interactionSource = interaction, indication = ripple(), role = Role.Button, onClickLabel = action, onClick = onClick)
     ) {
-        if (iconModel != null) {
-            AppIconImage(
-                model = iconModel,
-                contentDescription = Strings.labelIcon,
-                modifier = Modifier.fillMaxSize().padding(if (showAdaptivePreview) 12.dp else 0.dp),
-                crossfade = true
-            )
-        } else {
-            GeneratedAppIcon(appName, iconBackgroundColor, Strings.labelIcon)
-        }
-    }
-
-    if (showLibraryDialog) {
-        IconLibraryDialog(
-            onDismiss = { showLibraryDialog = false },
-            onOptions = onOptions?.let { open ->
-                {
-                    showLibraryDialog = false
-                    open()
-                }
-            },
-            onSelectIcon = { path ->
-                onIconSelected(path)
-                showLibraryDialog = false
+        Box(Modifier.matchParentSize().then(preview)) {
+            if (iconModel != null) {
+                AppIconImage(
+                    model = iconModel,
+                    contentDescription = Strings.labelIcon,
+                    modifier = Modifier.fillMaxSize().padding(if (showAdaptivePreview) 12.dp else 0.dp),
+                    crossfade = true
+                )
+            } else {
+                GeneratedAppIcon(appName, iconBackgroundColor, Strings.labelIcon)
             }
-        )
+        }
+        Box(
+            Modifier.align(Alignment.BottomEnd)
+                .offset(x = 2.dp, y = 2.dp)
+                .size(22.dp)
+                .background(colors.primary, CircleShape)
+                .border(2.dp, colors.surfaceContainer, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            WtaChangingIcon(
+                icon = if (iconModel == null) Icons.Outlined.Add else Icons.Outlined.Edit,
+                description = null,
+                size = 14.dp,
+                tint = colors.onPrimary
+            )
+        }
     }
 }

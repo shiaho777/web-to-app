@@ -308,18 +308,16 @@ fun CreateGalleryAppScreenV2(
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     WtaSettingCard(contentPadding = PaddingValues(vertical = WtaSpacing.Medium)) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal),
-                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            IconLibraryButton(
-                                appName = appName,
-                                iconBackgroundColor = existingApp?.apkExportConfig?.iconBackgroundColor,
-                                iconPath = appIconPath,
-                                modifier = Modifier.size(56.dp),
-                                onIconSelected = { appIconPath = it }
-                            )
-                            AppNameTextField(appName, { appName = it }, Modifier.weight(1f),
-                                placeholder = Strings.galleryApp, imeAction = ImeAction.Done)
-                        }
+                        IconPickerWithLibrary(
+                            appName = appName,
+                            iconBackgroundColor = existingApp?.apkExportConfig?.iconBackgroundColor,
+                            iconPath = appIconPath,
+                            identityField = {
+                                AppNameTextField(appName, { appName = it }, Modifier.fillMaxWidth(),
+                                    placeholder = Strings.galleryApp, imeAction = ImeAction.Done)
+                            },
+                            onSelectFromLibrary = { appIconPath = it }
+                        )
                     }
                     if (singleAvailable) {
                         com.webtoapp.ui.design.WtaSegmentedRow(
