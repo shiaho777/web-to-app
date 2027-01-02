@@ -1,5 +1,6 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.core.host.files.ExportNames
 import com.webtoapp.data.model.SharedBrowserSettings
 import com.webtoapp.data.model.NotificationAccess
 import com.webtoapp.data.model.hasProjectProxy
@@ -47,14 +48,15 @@ internal class BuildOutput(
     val packageName: String?,
     val version: String?
 ) {
-    val document = DocumentSource(result.apkFile)
+    val document = DocumentSource(result.apkFile, ExportNames.apk(result.apkFile.name))
     val size get() = document.bytes
 
     fun available(): Boolean = size > 0 && document.matchesFile()
 }
 
 internal class BuildHistoryItem(val entry: BuildHistoryEntry) {
-    val snapshot = entry.apkPath?.let { DocumentSource(java.io.File(it)) }
+    val displayName = ExportNames.apk(entry.apkFileName)
+    val snapshot = entry.apkPath?.let { DocumentSource(java.io.File(it), displayName) }
         ?.takeIf { entry.apkExists && it.file.isFile }
     val document = snapshot?.takeIf { it.bytes > 0 }
 }

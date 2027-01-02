@@ -1,5 +1,7 @@
 package com.webtoapp.core.lightentry
 
+import com.webtoapp.core.host.files.ExportNames
+import com.webtoapp.core.host.files.ExportNameSet
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -45,7 +47,8 @@ internal object EntryOutput {
 
     fun owns(cache: File, file: File): Boolean {
         val work = file.parentFile ?: return false
-        if (work.parentFile != cache || !work.name.startsWith(PREFIX)) return false
+        if (!work.name.startsWith(PREFIX)) return false
+        if (work.parentFile != cache && work.parentFile != cache.canonicalFile) return false
         if (EntryIdentity.validId(work.name.removePrefix(PREFIX)) == null) return false
         val apk = file.extension == "apk" &&
             EntryIdentity.validId(file.nameWithoutExtension.substringAfterLast('_', "")) != null
@@ -77,9 +80,10 @@ internal class EntryBuilder(private val context: Context, private val repository
             val result = if (files.size == 1) files.single() else {
                 File(work, EntryOutput.ARCHIVE).also { archive ->
                     ZipOutputStream(archive.outputStream().buffered()).use { zip ->
+                        val names = ExportNameSet()
                         for (file in files) {
                             currentCoroutineContext().ensureActive()
-                            zip.putNextEntry(ZipEntry(file.name))
+                            zip.putNextEntry(ZipEntry(names.reserve(ExportNames.launcher(file))))
                             file.inputStream().use { it.copyTo(zip) }
                             zip.closeEntry()
                             file.delete()
@@ -100,8 +104,7 @@ internal class EntryBuilder(private val context: Context, private val repository
         check(pkg != ApkBuilder.resolvePackageName(app)) { Strings.entryConflict }
         val identity = PerAppSigningIdentity.identityFor(context, pkg, expectedFingerprint = app.entrySigner)
         val unsigned = File(work, "unsigned.apk")
-        val safeName = app.name.replace(Regex("[^\\p{L}\\p{N}._ -]"), "_").trim('.',' ').take(48)
-        val output = File(work, "${safeName}_${app.entryId}.apk")
+        val output = File(work, ExportNames.launcherFile(app.name, version.name, app.entryId))
         fun asset(name: String) = context.assets.open("light_entry/$name").use { it.readBytes() }
         val manifest = AxmlRebuilder().expandAndModifyFull(
             asset("AndroidManifest.xml.bin"), "dev.webtoapp.identity", pkg,

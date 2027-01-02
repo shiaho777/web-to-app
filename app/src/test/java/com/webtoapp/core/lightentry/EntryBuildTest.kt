@@ -103,10 +103,12 @@ class EntryBuildTest {
 
     @Test
     fun batchHasOneInstallableFilePerProject(): Unit = runBlocking {
-        val ids = repo.createWebApps(listOf(original, original.copy(name = "Two")))
+        val ids = repo.createWebApps(listOf(original, original.copy(url = "https://two.example")))
         val archive = EntryBuilder(context, repo).build(ids, null) { _, _ -> }
         ZipFile(archive).use { zip ->
             assertThat(zip.size()).isEqualTo(2)
+            assertThat(zip.entries().asSequence().map { it.name }.toList())
+                .containsExactly("One_v1.0.0.apk", "One_v1.0.0 (1).apk")
             val certs = zip.entries().asSequence().map { entry ->
                 val file = File(context.cacheDir, entry.name)
                 zip.getInputStream(entry).use { source -> file.outputStream().use { source.copyTo(it) } }

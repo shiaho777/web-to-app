@@ -1,5 +1,6 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.core.host.files.ExportNames
 import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -168,7 +169,7 @@ internal fun EntryBuildScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         WtaButton(onClick = { openApkWithChooser(context, result) }, text = Strings.share,
                             variant = WtaButtonVariant.Tonal, modifier = Modifier.weight(1f))
-                        WtaButton(onClick = { save(DocumentSource(result)) }, text = Strings.save,
+                        WtaButton(onClick = { save(DocumentSource(result, ExportNames.launcher(result))) }, text = Strings.save,
                             variant = if (result.extension == "apk") WtaButtonVariant.Text else WtaButtonVariant.Primary,
                             modifier = Modifier.weight(1f))
                         if (result.extension == "apk") {
@@ -192,7 +193,7 @@ internal fun EntryBuildScreen(
                 item {
                     WtaSettingCard {
                         WtaSettingRow(title = Strings.buildSummaryTitle, icon = Icons.Outlined.CheckCircle, subtitleMaxLines = 5,
-                            subtitle = "${output.name} · ${android.text.format.Formatter.formatFileSize(context, output.length())}")
+                            subtitle = "${ExportNames.launcher(output)} · ${android.text.format.Formatter.formatFileSize(context, output.length())}")
                     }
                 }
                 item {
