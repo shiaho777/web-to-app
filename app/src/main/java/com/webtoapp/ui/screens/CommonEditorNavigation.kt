@@ -1,5 +1,6 @@
 package com.webtoapp.ui.screens
 
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -39,30 +40,54 @@ import com.webtoapp.data.model.AppType
 import com.webtoapp.data.model.WebApp
 import com.webtoapp.ui.design.*
 
-internal fun EditorConfigSection.headerIndex(type: AppType, hasError: Boolean, external: Boolean = false): Int =
-    EditorConfigCard.entries.first { it.section == this && it.isVisible(type, external) }
-        .listIndex(type, hasError, external) - 1
+internal val LocalEditorNavigation = staticCompositionLocalOf<EditorSectionNavigation?> { null }
+
+internal class EditorSectionNavigation(val list: LazyListState) {
+    var requested by mutableStateOf<EditorConfigSection?>(null)
+    var scrollTarget by mutableStateOf<Int?>(null)
+
+    fun revealExpanded(card: EditorConfigCard) {
+        if (requested != card.section || list.isScrollInProgress) return
+        val layout = list.layoutInfo
+        val item = layout.visibleItemsInfo.firstOrNull { it.key == card } ?: return
+        if (item.offset > 0 && item.offset + item.size > layout.viewportEndOffset - layout.afterContentPadding) {
+            scrollTarget = item.index
+        }
+    }
+}
 
 @Composable
 internal fun CommonSectionBar(
-    list: LazyListState,
+    navigation: EditorSectionNavigation,
+    cards: List<EditorConfigCard>,
     onJump: (EditorConfigSection) -> Unit
 ) {
-    val sections = EditorConfigSection.entries
-    val active by remember(list) {
+    val list = navigation.list
+    val sections = remember(cards) { cards.map { it.section }.distinct() }
+    val dragging by list.interactionSource.collectIsDraggedAsState()
+    LaunchedEffect(dragging) { if (dragging) navigation.requested = null }
+    val active by remember(navigation, cards) {
         derivedStateOf {
-            val first = list.layoutInfo.visibleItemsInfo.firstOrNull {
-                it.index >= list.firstVisibleItemIndex && it.offset + it.size > 0
-            }
-            if (!list.canScrollForward && list.canScrollBackward) EditorConfigSection.EXPORT
-            else when (val key = first?.key) {
-                is EditorConfigCard -> key.section
-                is EditorConfigSection -> key
-                else -> EditorConfigSection.BASIC
+            val layout = list.layoutInfo
+            val visible = layout.visibleItemsInfo
+            val bottom = layout.viewportEndOffset - layout.afterContentPadding
+            val anchor = bottom * 2 / 5
+            val current = visible.lastOrNull { it.offset <= anchor && it.key is EditorConfigCard }
+            val target = navigation.requested
+            when {
+                target != null && visible.any {
+                    (it.key as? EditorConfigCard)?.section == target && it.offset < bottom && it.offset + it.size > 0
+                } -> target
+                !list.canScrollBackward -> sections.first()
+                !list.canScrollForward -> sections.last()
+                else -> (current?.key as? EditorConfigCard)?.section ?: sections.first()
             }
         }
     }
-    WtaCategoryTabs(sections.map { it.title }, active.ordinal) { onJump(sections[it]) }
+    WtaCategoryTabs(sections.map { it.title }, sections.indexOf(active)) {
+        navigation.requested = sections[it]
+        onJump(sections[it])
+    }
 }
 
 @Composable

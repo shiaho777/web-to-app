@@ -12,9 +12,9 @@
 
 | 现象 | 到哪里查 |
 | --- | --- |
-| 找不到域名 | **扩展网络 → [自定义 DNS](../app-actions/edit-common-config/custom-dns)**。先关闭自定义服务，对照系统解析结果 |
+| 找不到域名 | **浏览器 → [自定义 DNS](../app-actions/edit-common-config/custom-dns)**。先关闭自定义服务，对照系统解析结果 |
 | 使用代理后图片或脚本加载失败 | **高级设置 → 网络接入**。核对代理地址、认证、绕过规则和 Hosts 映射 |
-| 服务器要求客户端证书 | **[APK 导出配置](../app-actions/edit-common-config/apk-export) → 网络信任**。确认客户端证书与访问域名匹配，修改后重新构建 |
+| 服务器要求客户端证书 | **[运行与权限](../app-actions/edit-common-config/apk-export) → 网络信任**。确认客户端证书与访问域名匹配，修改后重新构建 |
 | 主站不可用时需要切换备用网址 | **[特殊设置](../app-actions/edit-common-config/special-settings) → 站点兼容 → 故障转移（备用网址）** |
 | 本机服务拒绝连接 | 检查[运行时和端口](./runtimes)，确认服务正在监听网页访问的端口 |
 

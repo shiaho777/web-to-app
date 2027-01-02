@@ -121,7 +121,7 @@ class GlobalSearchTest {
         val quick = quickSearchEntries(entries.groupBy { it.scope })
         assertThat(quick.single { it.title == title }.target).isEqualTo(SearchTarget.Tool(title))
         val export = quick.mapNotNull { it.target as? SearchTarget.Editor }.single()
-        assertThat(export.setting.card).isEqualTo(EditorConfigCard.EXPORT)
+        assertThat(export.setting.card).isEqualTo(EditorConfigCard.APP_BUILD)
         assertThat(export.setting.path).hasSize(1)
     }
 

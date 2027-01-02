@@ -56,12 +56,9 @@ internal fun ApkSaepPolicyRow(checked: Boolean, change: (Boolean) -> Unit) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun ApkExportSection(
+internal fun AppBuildSettings(
     config: ApkExportConfig,
-    antiCapture: Boolean,
     onConfigChange: (ApkExportConfig) -> Unit,
-    clientCertificateAuthEnabled: Boolean,
-    onClientCertificateAuthEnabledChange: (Boolean) -> Unit,
     appType: AppType,
     externalBrowser: Boolean = false
 ) {
@@ -74,10 +71,7 @@ fun ApkExportSection(
     val isPackageNameInvalid = packageName.isNotBlank() &&
         !packageName.matches(PACKAGE_NAME_REGEX)
 
-    val documentsSupported = appType != AppType.FRONTEND || config.engineType != GodotAndroidRuntime.engineType
-    val documents = documentsSupported && config.appDocuments.enabled
-    val logging = config.diagnosticLogMode.record
-    Column {
+    EditorDisclosureCard(Strings.editorAppBuild, EditorConfigCard.APP_BUILD) {
         WtaSection(
             title = Strings.apkIdentityBuildSection,
             icon = Icons.Outlined.Badge,
@@ -321,32 +315,46 @@ fun ApkExportSection(
             }
         }
 
-        WtaSection(
-            title = Strings.editorFilesLogs,
-            icon = Icons.Outlined.FolderOpen,
-            summary = when {
-                documents && logging -> Strings.editorOn
-                documents -> Strings.documentsProvider
-                logging -> Strings.apkLoggingTitle
-                else -> Strings.editorOff
-            },
-            headerStyle = WtaSectionHeaderStyle.Quiet,
-            collapsible = true,
-            initiallyExpanded = false
-        ) {
-            AppDocumentsSettings(config, appType, change = onConfigChange)
-        }
-
-        if (!externalBrowser) NetworkTrustConfigPanel(
-            config = config.networkTrustConfig,
-            clientCertificateAuthEnabled = clientCertificateAuthEnabled,
-            antiCapture = antiCapture,
-            onConfigChange = { onConfigChange(config.copy(networkTrustConfig = it)) },
-            onClientCertificateAuthEnabledChange = onClientCertificateAuthEnabledChange
-        )
-
         ApkSigningSettings()
     }
+}
+
+@Composable
+internal fun RuntimeFileAndNetworkSettings(
+    config: ApkExportConfig,
+    antiCapture: Boolean,
+    onConfigChange: (ApkExportConfig) -> Unit,
+    clientCertificateAuthEnabled: Boolean,
+    onClientCertificateAuthEnabledChange: (Boolean) -> Unit,
+    appType: AppType,
+    externalBrowser: Boolean
+) {
+    val documentsSupported = appType != AppType.FRONTEND || config.engineType != GodotAndroidRuntime.engineType
+    val documents = documentsSupported && config.appDocuments.enabled
+    val logging = config.diagnosticLogMode.record
+    WtaSection(
+        title = Strings.editorFilesLogs,
+        icon = Icons.Outlined.FolderOpen,
+        summary = when {
+            documents && logging -> Strings.editorOn
+            documents -> Strings.documentsProvider
+            logging -> Strings.apkLoggingTitle
+            else -> Strings.editorOff
+        },
+        headerStyle = WtaSectionHeaderStyle.Quiet,
+        collapsible = true,
+        initiallyExpanded = false
+    ) {
+        AppDocumentsSettings(config, appType, change = onConfigChange)
+    }
+
+    if (!externalBrowser) NetworkTrustConfigPanel(
+        config = config.networkTrustConfig,
+        clientCertificateAuthEnabled = clientCertificateAuthEnabled,
+        antiCapture = antiCapture,
+        onConfigChange = { onConfigChange(config.copy(networkTrustConfig = it)) },
+        onClientCertificateAuthEnabledChange = onClientCertificateAuthEnabledChange
+    )
 }
 
 @Composable

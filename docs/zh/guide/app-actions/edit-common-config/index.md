@@ -13,22 +13,22 @@
 
 ## 基本
 
-[应用图标](./app-icon) · [应用名称](./app-name) · 网页项目的[网站地址与 PWA 分析](./url-webpage)
+[应用图标](./app-icon) · [应用名称](./app-name) · 网页项目的[网站地址与 PWA 分析](./url-webpage) · [启动画面](./splash) · [背景音乐](./bgm) · [弹窗公告](./announcement)
 
-## 浏览显示
+## 显示
 
 [浏览器工具栏](./browser-toolbar) · [全屏模式](./fullscreen) · [屏幕方向](./orientation) · [屏幕常亮](./keep-screen-on) · [系统控件强调色](/zh/guide/config/appearance#control-accent) · [虚拟控制器](./virtual-controller) · [悬浮小窗](./floating-window) · [长按菜单](./long-press-menu)
 
-## 启动内容
+## 功能
 
-[启动画面](./splash) · [背景音乐](./bgm) · [弹窗公告](./announcement) · [自动翻译](./translate)
+[自动翻译](./translate) · [插件](./extension-modules) · [广告拦截](./ad-blocking) · [激活码](./activation) · [自启动设置](./auto-start) · [智能通知](./special-settings#智能通知)
 
-## 扩展网络
+## 浏览器
 
-[插件](./extension-modules) · [广告拦截](./ad-blocking) · [激活码](./activation) · [自定义 DNS](./custom-dns) · [设备伪装](./device-disguise) · [自启动设置](./auto-start) · [高级设置](./advanced-settings) · [特殊设置](./special-settings)
+[自定义 DNS](./custom-dns) · [设备伪装](./device-disguise) · [高级设置](./advanced-settings) · [特殊设置](./special-settings)
 
 ## 导出
 
-[APK 导出配置](./apk-export)
+[应用与构建](./apk-export#应用标识) · [运行与权限](./apk-export#运行时权限)
 
 修改后先保存，再预览。要更新已经安装的应用，请[重新构建 APK](/zh/guide/app-actions/build-apk) 并安装新版本。

@@ -1,8 +1,9 @@
 # APK Export Config
 
-In the [project editor](./), open **Export → APK Export Config**. Check the package name and version under app identity, then choose signing schemes under **Signing**.
+Tap **Export** at the top of the [project editor](./) to find two groups that expand independently.
 
-![Expand the APK export settings](../../screenshots/apk.jpg)
+- **App & build** contains App Identity, Build Options and Signing. Check the package name, version and signing key here before updating an app.
+- **Runtime & permissions** contains Files and logs, Network Trust, Performance Optimization and Permissions. With TWA or Custom Tabs, only Files and logs is available in this group.
 
 ## Check identity before updating
 
@@ -41,7 +42,7 @@ This list is the official set a **third-party app can declare and request**, fro
 
 ## File provider
 
-Let file managers such as MT Manager access selected app folders without root. In the editor, open **APK Export Config → File provider**. You can also enable it under **Standalone APK → App features → File provider**.
+Let file managers such as MT Manager access selected app folders without root. In the editor, open **Runtime & permissions → Files and logs → File provider**. You can also enable it under **Standalone APK → App features → File provider**.
 
 The file provider is off by default. When first enabled, it provides read-only access to Shared files. The storage name defaults to the app name. This feature applies to standalone APKs. Preview, launcher APKs and native Godot exports do not expose these folders.
 
@@ -60,7 +61,7 @@ Keep secrets and session data outside shared folders. Filename filters cannot id
 
 ## Static SAEP policy
 
-The optional **Static SAEP policy** switch is saved per app (`ApkExportConfig.saepEnabled`) in the export drawer and Build APK screen. It defaults to **OFF**, including for older saved configurations: OFF omits SAEP metadata, rather than declaring a deny policy. ON declares **no additional restrictions** through static policy metadata. It does not grant Android permissions, bypass authorization, or guarantee that an agent supports SAEP.
+The optional **Static SAEP policy** switch is saved per app (`ApkExportConfig.saepEnabled`) under **App & build → Build Options** and on the Build APK screen. It defaults to **OFF**, including for older saved configurations: OFF omits SAEP metadata, rather than declaring a deny policy. ON declares **no additional restrictions** through static policy metadata. It does not grant Android permissions, bypass authorization, or guarantee that an agent supports SAEP.
 
 This applies only to generated APKs, not the builder host. Export writes `com.obric.agentrobots.POLICY_JSON` as an Android resource reference, binds the policy to the final package name, and keeps it readable even with resource encryption enabled. Changing the switch forces a full rebuild. A newly built shell template is required; enabling SAEP with an older template fails explicitly instead of emitting a broken declaration. System/agent support and successful automation must still be verified on a compatible device. See the [official SAEP demo](https://github.com/bytedance/SAEP-demo).
 
@@ -74,7 +75,7 @@ This applies only to generated APKs, not the builder host. Export writes `com.ob
 
 ### Cleartext traffic policy
 
-Open **APK Export Config → Network Trust → Cleartext traffic policy** to choose which hosts may use HTTP. Rebuild and reinstall the app after changing this setting.
+Open **Runtime & permissions → Network Trust → Cleartext traffic policy** to choose which hosts may use HTTP. Rebuild and reinstall the app after changing this setting.
 
 | Policy | When to use it |
 | --- | --- |
@@ -109,7 +110,7 @@ Paths starting with `/` resolve from the site root. Absolute HTTP and HTTPS URLs
 
 ## Public native launch content
 
-For a Web App, open APK export settings and select **Import public native launch content**. For a multi-site app, use the same option in the multi-site editor. The imported content is packaged with the APK. Use content you intend every recipient to be able to read. The native screen is available while the configured browser loads the full site.
+For a Web App, open **App & build → Build Options** and select **Import public native launch content**. For a multi-site app, use the same option in the multi-site editor. The imported content is packaged with the APK. Use content you intend every recipient to be able to read. The native screen is available while the configured browser loads the full site.
 
 ```json
 {

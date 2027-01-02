@@ -13,22 +13,22 @@ Undo or redo edits, or restore just one group of settings in the change list. **
 
 ## Basic
 
-[App Icon](./app-icon) · [App Name](./app-name) · [Website URL and PWA analysis](./url-webpage) for Web projects
+[App Icon](./app-icon) · [App Name](./app-name) · [Website URL and PWA analysis](./url-webpage) for Web projects · [Splash Screen](./splash) · [Background Music](./bgm) · [Popup Announcement](./announcement)
 
-## Browsing
+## Display
 
 [Browser Toolbar](./browser-toolbar) · [Fullscreen Mode](./fullscreen) · [Screen Orientation](./orientation) · [Screen Always On](./keep-screen-on) · [System control accent](/guide/config/appearance#control-accent) · [Virtual controller](./virtual-controller) · [Floating Window](./floating-window) · [Long Press Menu](./long-press-menu)
 
-## Startup & Content
+## Features
 
-[Splash Screen](./splash) · [Background Music](./bgm) · [Popup Announcement](./announcement) · [Auto Translate](./translate)
+[Auto Translate](./translate) · [Plugins](./extension-modules) · [Ad Blocking](./ad-blocking) · [Activation Code](./activation) · [Auto Start Settings](./auto-start) · [Smart notifications](./special-settings#smart-notifications)
 
-## Extensions & Network
+## Browser
 
-[Plugins](./extension-modules) · [Ad Blocking](./ad-blocking) · [Activation Code](./activation) · [Custom DNS](./custom-dns) · [Device Disguise](./device-disguise) · [Auto Start Settings](./auto-start) · [Advanced Settings](./advanced-settings) · [Special Settings](./special-settings)
+[Custom DNS](./custom-dns) · [Device Disguise](./device-disguise) · [Advanced Settings](./advanced-settings) · [Special Settings](./special-settings)
 
 ## Export
 
-[APK Export Config](./apk-export)
+[App & build](./apk-export#app-identity) · [Runtime & permissions](./apk-export#runtime-permissions)
 
 Save your changes before previewing. To update an installed app, [rebuild the APK](/guide/app-actions/build-apk) and install the new version.

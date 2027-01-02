@@ -8,7 +8,7 @@
 | 网站地址 | 网页卡片 → [编辑](/zh/guide/app-actions/edit-common-config/url-webpage) | 重开项目，核对首页地址 |
 | HTML 文件、画廊素材或服务入口 | [编辑核心配置](/zh/guide/app-actions/edit-core-config) | 重新预览内容 |
 | 图标、网页字号、工具栏或权限 | [编辑通用配置](/zh/guide/app-actions/edit-common-config/) | 保存并预览，再重建独立应用 |
-| 包名、版本和签名 | [APK 导出配置](/zh/guide/app-actions/edit-common-config/apk-export) | 对照构建摘要和系统安装提示 |
+| 包名、版本和签名 | [应用与构建](/zh/guide/app-actions/edit-common-config/apk-export) | 对照构建摘要和系统安装提示 |
 
 ## 练习一次，调整网页字号
 

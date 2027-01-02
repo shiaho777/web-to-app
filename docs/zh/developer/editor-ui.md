@@ -8,12 +8,15 @@
 
 标题和分类共用一层主题背景，正文用相邻的表面色。长分类使用 `WtaCategoryTabs`，只突出当前项。构建模式、桌面目标等短选项参考 `WtaSelectionStrip`。保存与预览参考 `CreateAppScreen` 的悬浮工具栏，避免额外的整宽底色，给末项留出滚动空间。
 
+通用配置在同一条列表中依次展示基本、显示、功能、浏览器和导出。顶部分类跟随滚动高亮，点击分类可平滑滚动到该组。隐藏没有可用设置的分类。网页项目的运行模式入口位于搜索与保存模板之间，和搜索结果共用一个详情页。工具栏和智能通知等开关行只显示图标、标题和开关，子选项在行下方展开。
+
 展开后优先显示当前值和必要操作。将低频选项按用途分组，避免每一层都加卡片。输入框、弹窗、选中态和动画遵循[开发规范](/zh/developer/standards)。
 
 ## 先确定点击卡头的行为
 
 - **启用或关闭功能**时，参考 `FullscreenModeCard`。将 `WtaToggleRow` 的 `checked` 绑定到功能开关，由回调更新模型。
-- **展开更多设置**时，参考 `BrowserAdvancedConfigCard`。用 `rememberWtaSettingExpansion(title)` 保存展开状态，传给 `WtaChoiceRow` 的 `isExpanded`。
+- **展开少量选项**时，用 `rememberWtaSettingExpansion(title)` 保存展开状态，传给 `WtaChoiceRow` 的 `isExpanded`。
+- **高级设置、特殊设置、应用与构建、运行与权限**都用 `EditorDisclosureCard` 在原处展开。前两项在浏览器组，后两项在导出组。每项独立保存展开状态，使用 `WtaPersistentExpandedContent` 保留已加载的内容。搜索路径和更改记录要指向对应的卡片。
 
 卡头只放图标、标题和对应的操作控件。把说明放到需要解释的子项旁。条件内容使用 `AnimatedVisibility`，配合 `CardExpandTransition` 和 `CardCollapseTransition`。
 
@@ -55,7 +58,7 @@ WtaSettingCard {
 ## 让搜索定位到控件
 
 1. 在 `ui/screens/EditorSettingsCatalog.kt` 里按实际层级登记卡片、分组和设置行。复用界面中的[多语言标题](/zh/developer/i18n)，其他常用叫法可以加为搜索别名。
-2. 新增卡片时，确保 `EditorSettingsSearch.kt` 中 `EditorConfigCard` 的顺序与 `CreateAppScreen.kt` 中的 `editorCard` 一致，并核对不同应用类型下的可见性。滚动位置会计入可见卡片、分区标题和错误提示行。
+2. 在 `EditorSettingsSearch.kt` 的 `EditorConfigCard` 中按显示顺序登记卡片，指定所属分类和可见条件。搜索和顶部分类共用 `editorCards` 的顺序。定位时只计算可见卡片和额外的错误提示行。分类标题包含在组内第一项中，顶部运行模式入口单独定位。
 3. `WtaSettingRow` 会自动向 [WtaSettingReveal](https://github.com/shiaho777/web-to-app/blob/main/app/src/main/java/com/webtoapp/ui/design/WtaSettingReveal.kt) 登记标题。自定义控件用 `Modifier.wtaSettingAnchor(title)` 标记目标。上层折叠项用 `rememberWtaSettingExpansion`，受开关控制的子项用 `wtaSettingChildrenVisible`。
 4. 在 `EditorSettingsSearchTest` 中验证嵌套结果的完整路径，并检查会隐藏该设置的应用类型。影响导出应用的功能还要完成[导出检查](/zh/developer/config-drift)。
 

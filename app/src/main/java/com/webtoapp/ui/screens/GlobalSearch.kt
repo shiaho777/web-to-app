@@ -116,7 +116,7 @@ internal fun quickSearchEntries(groups: Map<SearchScope, List<SearchEntry>>): Li
     val tools = groups[SearchScope.TOOLS].orEmpty().associateBy { it.title }
     val export = groups[SearchScope.EDITOR].orEmpty().firstOrNull {
         val setting = (it.target as? SearchTarget.Editor)?.setting
-        setting?.card == EditorConfigCard.EXPORT && setting.path.size == 1
+        setting?.card == EditorConfigCard.APP_BUILD && setting.path.size == 1
     }
     return listOfNotNull(tools[Strings.menuBrowserKernel], tools[Strings.pluginsManageTitle], export,
         tools[Strings.dataBackupTitle], tools[Strings.multiWebAppearance], tools[Strings.menuAiSettings])
@@ -131,7 +131,7 @@ internal fun searchCatalog(
     val embedded = editorSettingsCatalog(AppType.WEB, true)
     val twa = editorSettingsCatalog(AppType.WEB, true, BrowserLaunchConfig.TWA)
     for (setting in (embedded + twa).distinctBy { it.key }) {
-        val path = (listOf(setting.card.section.title) + setting.path.dropLast(1)).joinToString(" › ")
+        val path = setting.location
         add(SearchEntry(SearchScope.EDITOR, setting.title, path, SearchTarget.Editor(setting), setting.aliases))
     }
     for (label in tools) {

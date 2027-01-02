@@ -51,17 +51,59 @@ class CommonEditorTest {
     }
 
     @Test
-    fun sectionHeadersAccountForMissingPwaAndValidationErrors() {
+    fun notificationChangeCanBeRestoredWithoutResettingOtherFeatures() {
+        val saved = EditState(appType = AppType.HTML)
+        val draft = saved.copy(
+            apkExportConfig = saved.apkExportConfig.copy(notificationEnabled = !saved.apkExportConfig.notificationEnabled)
+        )
+        val change = commonChanges(saved, draft).single()
+        assertThat(change.card).isEqualTo(EditorConfigCard.NOTIFICATIONS)
+        val edited = draft.copy(pluginsEnabled = true)
+        assertThat(change.restore(edited, saved)).isEqualTo(saved.copy(pluginsEnabled = true))
+    }
+
+    @Test
+    fun everyVisibleCardHasOneContinuousScrollDestination() {
         for (type in AppType.entries) {
-            val cards = EditorConfigCard.entries.filter { it.isVisible(type) }
-            for (error in listOf(true, false)) {
-                var index = if (error) 1 else 0
-                for (section in EditorConfigSection.entries) {
-                    assertThat(section.headerIndex(type, error)).isEqualTo(index)
-                    index += 1 + cards.count { it.section == section }
+            for (external in if (type == AppType.WEB) listOf(false, true) else listOf(false)) {
+                val cards = editorCards(type, external)
+                assertThat(cards).containsExactlyElementsIn(
+                    EditorConfigCard.entries.filter { it != EditorConfigCard.WEB_LAUNCH && it.isVisible(type, external) }
+                ).inOrder()
+                cards.forEachIndexed { index, card ->
+                    assertThat(card.listIndex(type, false, external)).isEqualTo(index)
+                    assertThat(card.listIndex(type, true, external)).isEqualTo(index + 1)
                 }
             }
         }
+    }
+
+    @Test
+    fun notificationSwitchFollowsAutoStartAndDisclosuresStayTogetherAtTheEnd() {
+        for (type in AppType.entries) {
+            val cards = editorCards(type)
+            assertThat(cards[cards.indexOf(EditorConfigCard.AUTO_START) + 1]).isEqualTo(EditorConfigCard.NOTIFICATIONS)
+            assertThat(cards.takeLast(4)).containsExactly(
+                EditorConfigCard.BROWSER_ADVANCED, EditorConfigCard.SPECIAL,
+                EditorConfigCard.APP_BUILD, EditorConfigCard.RUNTIME_PERMISSIONS
+            ).inOrder()
+        }
+    }
+
+    @Test
+    fun restoringBuildSettingsPreservesPermissionAndLogEdits() {
+        val saved = EditState(appType = AppType.WEB)
+        val runtime = saved.apkExportConfig.copy(
+            loggingEnabled = true,
+            runtimePermissions = saved.apkExportConfig.runtimePermissions.copy(camera = true)
+        )
+        val draft = saved.copy(apkExportConfig = runtime.copy(customPackageName = "org.example.demo"))
+        val changes = commonChanges(saved, draft)
+        val build = changes.single { it.card == EditorConfigCard.APP_BUILD }
+        assertThat(build.restore(draft, saved)).isEqualTo(saved.copy(apkExportConfig = runtime))
+        val restored = changes.filter { it.card == EditorConfigCard.RUNTIME_PERMISSIONS }
+            .fold(draft) { state, change -> change.restore(state, saved) }
+        assertThat(restored).isEqualTo(saved.copy(apkExportConfig = saved.apkExportConfig.copy(customPackageName = "org.example.demo")))
     }
 
     @Test

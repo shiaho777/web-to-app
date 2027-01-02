@@ -1,6 +1,8 @@
 package com.webtoapp.core.agent
 
 import com.webtoapp.ui.agent.components.parseMarkdownBlocks
+import com.webtoapp.ui.agent.components.tableColumnWidths
+import androidx.compose.ui.text.style.TextAlign
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -30,6 +32,21 @@ class MarkdownTableParseTest {
         val table = parseMarkdownBlocks(text).single() as com.webtoapp.ui.agent.components.MdBlock.Table
         assertEquals(listOf("A", "B"), table.header)
         assertEquals(listOf(listOf("1", "2")), table.rows)
+    }
+
+    @Test
+    fun `alignment and empty edge cells survive parsing`() {
+        val text = "|A|B|C|\n|:---|:---:|---:|\n||hello||"
+        val table = parseMarkdownBlocks(text).single() as com.webtoapp.ui.agent.components.MdBlock.Table
+        assertEquals(listOf(TextAlign.Start, TextAlign.Center, TextAlign.End), table.alignment)
+        assertEquals(listOf("", "hello", ""), table.rows.single())
+    }
+
+    @Test
+    fun `column widths fit available space and scroll only below the minimum`() {
+        assertEquals(listOf(100, 72, 84, 84), tableColumnWidths(listOf(100, 55, 84, 84), 340, 72))
+        assertEquals(listOf(72, 72, 72, 72), tableColumnWidths(listOf(145, 72, 55, 84), 260, 72))
+        assertEquals(listOf(128, 72, 80, 80), tableColumnWidths(listOf(255, 72, 80, 80), 360, 72))
     }
 
     @Test

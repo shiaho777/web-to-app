@@ -1,6 +1,6 @@
 # Special Settings
 
-Open the [project editor](./). Under **Extensions & Network → Special Settings**, choose the section for browsing, media, system integration, links, site compatibility or errors. For website notifications, open the separate **Smart notifications** section above Special Settings.
+Open the [project editor](./). Under **Browser → Special Settings**, choose the section for browsing, media, system integration, links, site compatibility or errors. For website notifications, open **Features → Smart notifications**.
 
 ![Find browsing, playback, bridge and sharing controls](../../screenshots/special.jpg)
 
@@ -198,4 +198,4 @@ Choose when to show an error for network failures, HTTP 4xx and HTTP 5xx respons
 - **Advanced Settings → Offline & Cache** covers reading position, offline resources and fresh sessions. Clearing browsing data on launch removes sign-in state and cannot be combined with PWA offline mode.
 - Adjust keyboard behavior under **Advanced Settings → Developer**. Test an input near the bottom of a page with the keyboard visible.
 - Set fullscreen video orientation and status bar behavior in the media playback section. Use [Screen Orientation](./orientation) for the page.
-- For resource compression, see performance optimization in [APK export settings](./apk-export).
+- For resource compression, see **Performance Optimization** in [Runtime & permissions](./apk-export).

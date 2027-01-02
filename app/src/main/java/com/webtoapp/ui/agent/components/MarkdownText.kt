@@ -10,12 +10,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,7 +48,8 @@ fun MarkdownText(
     text: String,
     color: Color,
     modifier: Modifier = Modifier,
-    showCaret: Boolean = false
+    showCaret: Boolean = false,
+    highlightedColumn: Int? = null
 ) {
     val blocks = remember(text) { parseMarkdownBlocks(text) }
     val codeBg = MaterialTheme.colorScheme.surfaceVariant
@@ -57,6 +68,7 @@ fun MarkdownText(
                     codeFg = codeFg,
                     linkColor = linkColor,
                     quoteBar = quoteBar,
+                    highlightedColumn = highlightedColumn,
                     showCaret = showCaret && index == blocks.lastIndex
                 )
             }
@@ -77,7 +89,8 @@ private fun RenderBlock(
     codeFg: Color,
     linkColor: Color,
     quoteBar: Color,
-    showCaret: Boolean = false
+    showCaret: Boolean = false,
+    highlightedColumn: Int? = null
 ) {
     when (block) {
         is MdBlock.Heading -> {
@@ -159,52 +172,106 @@ private fun RenderBlock(
             )
         }
 
-        is MdBlock.Table -> {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-            ) {
-                TableRow(cells = block.header, header = true, zebra = false, color = color, codeBg = codeBg, codeFg = codeFg, linkColor = linkColor)
-                Box(
-                    modifier = Modifier
-                        .height(1.dp)
-                        .background(quoteBar.copy(alpha = 0.6f))
-                        .fillMaxWidth()
-                )
-                block.rows.forEachIndexed { index, row ->
-                    TableRow(cells = row, header = false, zebra = index % 2 == 1, color = color, codeBg = codeBg, codeFg = codeFg, linkColor = linkColor)
-                }
-            }
+        is MdBlock.Table -> MarkdownTable(block, codeBg, codeFg, linkColor, highlightedColumn)
+    }
+}
+
+internal fun tableColumnWidths(preferred: List<Int>, available: Int, minimum: Int): List<Int> {
+    if (preferred.isEmpty()) return emptyList()
+    val widths = preferred.map { maxOf(minimum, it) }.toMutableList()
+    var remaining = available
+    var pending = widths.indices.toList()
+    while (pending.isNotEmpty()) {
+        val share = remaining / pending.size
+        val fixed = pending.filter { widths[it] <= share }
+        if (fixed.isEmpty()) {
+            pending.forEach { widths[it] = maxOf(minimum, share) }
+            break
         }
+        remaining -= fixed.sumOf { widths[it] }
+        pending = pending - fixed.toSet()
+    }
+    val extra = (available - widths.sum()).coerceAtLeast(0)
+    return widths.mapIndexed { index, width ->
+        width + extra / widths.size + if (index < extra % widths.size) 1 else 0
     }
 }
 
 @Composable
-private fun TableRow(
-    cells: List<String>,
-    header: Boolean,
-    zebra: Boolean,
-    color: Color,
+private fun MarkdownTable(
+    block: MdBlock.Table,
     codeBg: Color,
     codeFg: Color,
-    linkColor: Color
+    linkColor: Color,
+    highlightedColumn: Int?
 ) {
-    Row(
-        modifier = Modifier.background(
-            if (zebra) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f) else Color.Transparent
-        )
-    ) {
-        cells.forEach { cell ->
-            androidx.compose.material3.Text(
-                text = inlineAnnotated(cell, codeBg, codeFg, linkColor),
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = if (header) FontWeight.Bold else null,
-                color = color,
-                modifier = Modifier
-                    .widthIn(min = 64.dp, max = 260.dp)
-                    .padding(horizontal = 8.dp, vertical = 5.dp)
-            )
+    val colors = MaterialTheme.colorScheme
+    val style = MaterialTheme.typography.bodySmall
+    val header = style.copy(fontWeight = FontWeight.Bold)
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    val rows = remember(block, codeBg, codeFg, linkColor) {
+        (listOf(block.header) + block.rows).map { row ->
+            row.map { inlineAnnotated(it, codeBg, codeFg, linkColor) }
+        }
+    }
+    val preferred = remember(rows, style, measurer, density) {
+        with(density) {
+            val measuredRows = rows.indices.take(48)
+            block.header.indices.map { column ->
+                measuredRows.maxOf { index ->
+                    measurer.measure(rows[index][column], if (index == 0) header else style, softWrap = false).size.width
+                } + 18.dp.roundToPx()
+            }
+        }
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)) {
+        val minimum = with(density) { maxOf(64.dp, 60.dp * fontScale).roundToPx() }
+        val available = if (constraints.hasBoundedWidth) constraints.maxWidth else preferred.sum()
+        val widths = remember(preferred, available, minimum) { tableColumnWidths(preferred, available, minimum) }
+        val scroll = rememberScrollState()
+        LaunchedEffect(highlightedColumn, widths, available) {
+            val column = highlightedColumn?.takeIf { it in widths.indices } ?: return@LaunchedEffect
+            val start = widths.take(column).sum()
+            val end = start + widths[column]
+            when {
+                start < scroll.value -> scroll.scrollTo(start)
+                end > scroll.value + available -> scroll.scrollTo(end - available)
+                else -> Unit
+            }
+        }
+        Column(Modifier.horizontalScroll(scroll)) {
+            rows.forEachIndexed { index, cells ->
+                val background = when {
+                    index == 0 -> colors.surfaceContainerHighest
+                    index % 2 == 0 -> colors.surfaceContainerLow
+                    else -> colors.surfaceContainerLowest
+                }
+                Row(Modifier.height(IntrinsicSize.Min).background(background)) {
+                    cells.forEachIndexed { column, cell ->
+                        val active = highlightedColumn == column
+                        val fill = when {
+                            active && index == 0 -> colors.primary
+                            active -> colors.primary.copy(alpha = .12f)
+                            else -> Color.Transparent
+                        }
+                        Box(
+                            Modifier.width(with(density) { widths[column].toDp() }).fillMaxHeight()
+                                .background(fill).padding(horizontal = 8.dp, vertical = 9.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                cell, modifier = Modifier.fillMaxWidth().then(
+                                    if (index == 0) Modifier.semantics { heading() } else Modifier
+                                ),
+                                style = if (index == 0) header else style,
+                                textAlign = block.alignment[column],
+                                color = if (active && index == 0) colors.onPrimary else colors.onSurface
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -217,7 +284,11 @@ internal sealed class MdBlock {
     data class Quote(val text: String) : MdBlock()
     object Rule : MdBlock()
 
-    data class Table(val header: List<String>, val rows: List<List<String>>) : MdBlock()
+    data class Table(
+        val header: List<String>,
+        val rows: List<List<String>>,
+        val alignment: List<TextAlign>
+    ) : MdBlock()
 }
 
 private val ORDERED_LIST = Regex("^(\\s*)(\\d+)[.)]\\s+(.*)$")
@@ -233,7 +304,7 @@ private fun isTableRow(line: String): Boolean {
 }
 
 private fun splitTableRow(line: String): List<String> =
-    line.trim().trim('|').split('|').map { it.trim() }
+    line.trim().removePrefix("|").removeSuffix("|").split('|').map { it.trim() }
 
 internal fun parseMarkdownBlocks(text: String): List<MdBlock> {
     val trimmed = text.trim('\n')
@@ -268,7 +339,16 @@ internal fun parseMarkdownBlocks(text: String): List<MdBlock> {
                     rows += List(header.size) { idx -> cells.getOrElse(idx) { "" } }
                     j++
                 }
-                out += MdBlock.Table(header, rows)
+                val markers = splitTableRow(lines[i + 1])
+                val alignment = header.indices.map { column ->
+                    val marker = markers.getOrNull(column).orEmpty()
+                    when {
+                        marker.startsWith(':') && marker.endsWith(':') -> TextAlign.Center
+                        marker.endsWith(':') -> TextAlign.End
+                        else -> TextAlign.Start
+                    }
+                }
+                out += MdBlock.Table(header, rows, alignment)
                 i = j
                 continue
             }

@@ -34,6 +34,7 @@ import com.webtoapp.data.model.ApkArchitecture
 import com.webtoapp.data.model.ApkExportConfig
 import com.webtoapp.data.model.ApkRuntimePermissions
 import com.webtoapp.data.model.AppType
+import com.webtoapp.data.model.PermissionFeatureDefaults
 import com.webtoapp.data.model.WebViewConfig
 import com.webtoapp.ui.MainActivity
 import com.webtoapp.ui.design.LocalProjectControls
@@ -46,21 +47,23 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class EditorPanelLayoutTest {
-    private enum class Editor { EXPORT, BROWSER, SPECIAL, ANNOUNCEMENT }
+    private enum class Editor { BUILD, RUNTIME, BROWSER, SPECIAL, ANNOUNCEMENT }
     private data class Panel(val editor: Editor, val path: List<String>)
 
     private fun panels() = buildList {
         fun group(editor: Editor, title: String, vararg tabs: String) {
             val parent = when (editor) {
+                Editor.BUILD -> listOf(Strings.editorAppBuild)
+                Editor.RUNTIME -> listOf(Strings.editorRuntimePermissions)
                 Editor.BROWSER -> listOf(Strings.advancedSettings)
                 Editor.SPECIAL -> listOf(Strings.specialSettingsTitle)
                 else -> emptyList()
             }
             tabs.forEach { add(Panel(editor, parent + title + it)) }
         }
-        group(Editor.EXPORT, Strings.networkTrustTitle, Strings.editorTrustRoots, Strings.editorTrustClient, "HTTP")
-        group(Editor.EXPORT, Strings.apkIdentityBuildSection, Strings.editorPackage, Strings.editorCompatibility, Strings.editorDeepLinks)
-        group(Editor.EXPORT, Strings.signingSectionTitle, Strings.editorKeys, Strings.editorSignMethods)
+        group(Editor.RUNTIME, Strings.networkTrustTitle, Strings.editorTrustRoots, Strings.editorTrustClient, "HTTP")
+        group(Editor.BUILD, Strings.apkIdentityBuildSection, Strings.editorPackage, Strings.editorCompatibility, Strings.editorDeepLinks)
+        group(Editor.BUILD, Strings.signingSectionTitle, Strings.editorKeys, Strings.editorSignMethods)
         group(Editor.BROWSER, Strings.sectionWebEngine, Strings.menuBrowserKernel, pageLayoutTitle())
         group(Editor.BROWSER, Strings.sectionNavigation, Strings.editorRefreshControls, Strings.editorPopupControls, Strings.editorActionControls)
         group(Editor.BROWSER, Strings.download, Strings.editorDownloadFiles, Strings.editorDownloadWeb)
@@ -89,7 +92,10 @@ class EditorPanelLayoutTest {
             Column(Modifier.requiredWidth(if (rtl) 320.dp else 360.dp)
                 .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
                 when (panel.editor) {
-                    Editor.EXPORT -> ApkExportSection(ApkExportConfig(), false, {}, false, {}, AppType.WEB)
+                    Editor.BUILD -> AppBuildSettings(ApkExportConfig(), {}, AppType.WEB)
+                    Editor.RUNTIME -> RuntimePermissionSettings(
+                        false, ApkExportConfig(), {}, { _, _ -> }, {}, web, {}, null, false, AppType.WEB, PermissionFeatureDefaults()
+                    )
                     Editor.BROWSER -> BrowserAdvancedConfigCard(null, ApkArchitecture.UNIVERSAL, {}, {}, true,
                         DeviceDisguiseConfig(), IsolationConfig(), { _, _ -> }, web, {})
                     Editor.SPECIAL -> SpecialSettingsCard(null, web, {}, ApkRuntimePermissions(), {})

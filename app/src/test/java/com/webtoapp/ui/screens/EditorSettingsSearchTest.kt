@@ -7,6 +7,8 @@ import com.webtoapp.data.model.AppType
 import com.webtoapp.data.model.ExportPermissionCatalog
 import com.webtoapp.data.model.WebViewConfig
 import com.webtoapp.ui.design.WtaSettingReveal
+import com.webtoapp.ui.agent.components.MdBlock
+import com.webtoapp.ui.agent.components.parseMarkdownBlocks
 import org.junit.After
 import org.junit.Test
 
@@ -50,7 +52,7 @@ class EditorSettingsSearchTest {
             Strings.setLanguage(language)
             val entry = search().find("allowlist").single { it.title == Strings.cleartextHostsLabel }
             assertThat(entry.path).containsExactly(
-                Strings.apkExportConfig, Strings.networkTrustTitle, Strings.cleartextPolicyTitle, Strings.cleartextHostsLabel
+                Strings.editorRuntimePermissions, Strings.networkTrustTitle, Strings.cleartextPolicyTitle, Strings.cleartextHostsLabel
             ).inOrder()
             assertThat(search().find(Strings.cleartextTrafficAllowed).map { it.title }).contains(Strings.cleartextPolicyTitle)
         }
@@ -184,9 +186,37 @@ class EditorSettingsSearchTest {
         assertThat(image.map { it.card }.distinct()).doesNotContain(EditorConfigCard.PWA)
         assertThat(image.map { it.title }).containsNoneOf(Strings.labelUrl, Strings.resumeLastPageOnLaunchTitle, Strings.audioMixingTitle)
         assertThat(web.map { it.title }).containsAtLeast(Strings.webTextSize, Strings.autoRefreshIntervalLabel, Strings.fwLockPosition)
-        assertThat(EditorConfigCard.PWA.listIndex(AppType.WEB, hasError = false)).isEqualTo(2)
-        assertThat(EditorConfigCard.EXPORT.listIndex(AppType.WEB, hasError = false)).isEqualTo(28)
-        assertThat(EditorConfigCard.EXPORT.listIndex(AppType.IMAGE, hasError = true)).isEqualTo(25)
+        assertThat(EditorConfigCard.PWA.listIndex(AppType.WEB, hasError = false)).isEqualTo(1)
+        for (external in listOf(false, true)) {
+            assertThat(editorCards(AppType.WEB, external)).doesNotContain(EditorConfigCard.WEB_LAUNCH)
+            assertThat(EditorConfigCard.WEB_LAUNCH.listIndex(AppType.WEB, false, external)).isEqualTo(0)
+        }
+        assertThat(EditorConfigCard.APP_BUILD.listIndex(AppType.WEB, hasError = false)).isEqualTo(23)
+        assertThat(EditorConfigCard.APP_BUILD.listIndex(AppType.IMAGE, hasError = true)).isEqualTo(21)
+    }
+
+    @Test
+    fun exportGroupsMatchTheirVisibleControlsInEveryLanguage() {
+        for (language in AppLanguage.entries) {
+            Strings.setLanguage(language)
+            for (mode in listOf("EMBEDDED", "CUSTOM_TABS", "TWA")) {
+                val catalog = editorSettingsCatalog(AppType.WEB, true, mode)
+                val build = EditorConfigCard.APP_BUILD
+                val runtime = EditorConfigCard.RUNTIME_PERMISSIONS
+                fun groups(card: EditorConfigCard) = catalog.filter { it.card == card && it.path.size == 2 }.map { it.title }
+                assertThat(groups(build)).containsExactly(
+                    Strings.apkIdentityBuildSection, Strings.apkBuildOptionsSection, Strings.signingSectionTitle
+                ).inOrder()
+                val expected = if (mode == "EMBEDDED") listOf(
+                    Strings.editorFilesLogs, Strings.networkTrustTitle, Strings.performanceOptimization, Strings.capabilityPermissions
+                ) else listOf(Strings.editorFilesLogs)
+                assertThat(groups(runtime)).containsExactlyElementsIn(expected).inOrder()
+                val legacy = EditorSettingsSearch(catalog).find(Strings.apkExportConfig)
+                assertThat(legacy.filter { it.path.size == 1 }.map { it.card }).containsAtLeast(build, runtime)
+                assertThat(runtime.listIndex(AppType.WEB, false, mode != "EMBEDDED"))
+                    .isEqualTo(build.listIndex(AppType.WEB, false, mode != "EMBEDDED") + 1)
+            }
+        }
     }
 
     @Test
@@ -195,7 +225,7 @@ class EditorSettingsSearchTest {
         val index = search()
         ExportPermissionCatalog.entries.forEach { permission ->
             val expected = listOf(
-                Strings.apkExportConfig,
+                Strings.editorRuntimePermissions,
                 Strings.capabilityPermissions,
                 exportPermGroupTitle(permission.group),
                 exportPermissionTitle(permission.key)
@@ -224,15 +254,41 @@ class EditorSettingsSearchTest {
     }
 
     @Test
+    fun notificationOptionsBelongToTheirOwnFeatureSwitch() {
+        val sound = search().find(Strings.smartSound).single {
+            it.card == EditorConfigCard.NOTIFICATIONS && it.title == Strings.smartSound
+        }
+        assertThat(sound.card.section).isEqualTo(EditorConfigSection.FEATURES)
+        assertThat(sound.path).containsExactly(Strings.notificationConfigTitle, Strings.notificationAlerts, Strings.smartSound).inOrder()
+    }
+
+    @Test
+    fun launchComparisonHasThreeModesAndLocalizedRowsInEveryLanguage() {
+        for (language in AppLanguage.entries) {
+            Strings.setLanguage(language)
+            val table = parseMarkdownBlocks(webLaunchComparison()).single() as MdBlock.Table
+            assertThat(table.header).containsExactly(Strings.launchCompare, Strings.webLaunchEmbedded, "TWA", "Custom Tabs").inOrder()
+            assertThat(table.rows).hasSize(7)
+            assertThat(table.rows.flatten()).doesNotContain("")
+            assertThat(table.rows[3]).containsExactly(Strings.launchSiteCheck, Strings.launchNo, Strings.launchYes, Strings.launchNo).inOrder()
+        }
+    }
+
+    @Test
     fun browserLaunchUsesWebOnlyControlsAndKeepsVisibleIndices() {
         Strings.setLanguage(AppLanguage.ENGLISH)
         val twa = editorSettingsCatalog(AppType.WEB, true, "TWA")
         val cards = twa.map { it.card }.distinct()
+        val launch = twa.first { it.title == Strings.webLaunchMode }
+        assertThat(launch.location).isEqualTo(Strings.editorTopBar)
+        assertThat(twa.first { it.title == Strings.twaVerify }.location)
+            .isEqualTo(Strings.editorTopBar + " › " + Strings.webLaunchMode)
         assertThat(cards).containsExactly(
-            EditorConfigCard.BASIC_INFO, EditorConfigCard.WEB_LAUNCH, EditorConfigCard.ORIENTATION,
-            EditorConfigCard.SPLASH, EditorConfigCard.ANNOUNCEMENT, EditorConfigCard.ACTIVATION, EditorConfigCard.EXPORT
+            EditorConfigCard.BASIC_INFO, EditorConfigCard.WEB_LAUNCH, EditorConfigCard.SPLASH,
+            EditorConfigCard.ANNOUNCEMENT, EditorConfigCard.ORIENTATION, EditorConfigCard.ACTIVATION,
+            EditorConfigCard.APP_BUILD, EditorConfigCard.RUNTIME_PERMISSIONS
         ).inOrder()
-        assertThat(EditorConfigCard.EXPORT.listIndex(AppType.WEB, false, true)).isEqualTo(11)
+        assertThat(EditorConfigCard.APP_BUILD.listIndex(AppType.WEB, false, true)).isEqualTo(5)
         assertThat(EditorSettingsSearch(twa).find("assetlinks.json").first().title).isEqualTo(Strings.twaVerify)
         assertThat(EditorSettingsSearch(twa).find("SHA-256").map { it.title }).contains(Strings.twaPlayKey)
         assertThat(twa.map { it.title }).doesNotContain(Strings.networkTrustTitle)
@@ -273,10 +329,10 @@ class EditorSettingsSearchTest {
             Strings.setLanguage(language)
             val index = search()
             val provider = index.find("DocumentsProvider").single { it.title == Strings.documentsProvider }
-            assertThat(provider.path).containsExactly(Strings.apkExportConfig, Strings.editorFilesLogs, Strings.documentsProvider).inOrder()
+            assertThat(provider.path).containsExactly(Strings.editorRuntimePermissions, Strings.editorFilesLogs, Strings.documentsProvider).inOrder()
             val option = index.find(Strings.documentsDownloads).single { it.title == Strings.documentsDownloads }
             assertThat(option.path).containsExactly(
-                Strings.apkExportConfig, Strings.editorFilesLogs, Strings.documentsProvider, Strings.documentsDownloads
+                Strings.editorRuntimePermissions, Strings.editorFilesLogs, Strings.documentsProvider, Strings.documentsDownloads
             ).inOrder()
             assertThat(index.find("WTA_DATA_DIR").map { it.title }).doesNotContain(Strings.documentsData)
             val node = EditorSettingsSearch(editorSettingsCatalog(AppType.NODEJS_APP, hasAudioMixing = false))

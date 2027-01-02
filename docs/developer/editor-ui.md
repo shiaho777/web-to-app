@@ -8,12 +8,15 @@ The examples below live in [CreateAppWebViewCards.kt](https://github.com/shiaho7
 
 Keep the title and categories on one themed surface with an adjacent tone for content. Use `WtaCategoryTabs` for long categories and emphasize the selected item. Follow `WtaSelectionStrip` for short build modes and desktop targets. Use the floating toolbar in `CreateAppScreen` for save and preview, with room to scroll the last item clear of the toolbar and no extra full-width background.
 
+Common settings use one continuous list ordered by Basic, Display, Features, Browser and Export. Highlight the current section as the list scrolls. Tapping a section scrolls to its first item. Hide empty sections. In web projects, the launch mode action sits between Search and Save template and opens the same detail view as its search result. Show only the icon, title and switch for features such as the toolbar and smart notifications. Expand their options below the switch.
+
 Lead expanded groups with the current value and essential actions. Group infrequent options by task without wrapping each level in another card. Follow the [development standards](/developer/standards) for fields, dialogs, selection and motion.
 
 ## Choose the header
 
 - **Toggle a feature** as in `FullscreenModeCard`. Bind `checked` on `WtaToggleRow` to the feature. Its callback updates the model.
-- **Reveal more settings** as in `BrowserAdvancedConfigCard`. Use `rememberWtaSettingExpansion(title)` for local state and pass it to `isExpanded` on `WtaChoiceRow`.
+- **Reveal a short group** with `rememberWtaSettingExpansion(title)`. Pass the local state to `isExpanded` on `WtaChoiceRow`.
+- **Advanced Settings, Special Settings, App & build and Runtime & permissions** expand inline with `EditorDisclosureCard`. Keep the first pair under Browser and the second under Export. Each card has its own expansion state and uses `WtaPersistentExpandedContent` to retain loaded controls. Match search paths and change history to the owning card.
 
 Use a title and icon in the header. Put explanations beside the controls that need them. Use `AnimatedVisibility` with `CardExpandTransition` and `CardCollapseTransition` for dependent controls.
 
@@ -55,7 +58,7 @@ WtaSettingCard {
 ## Make the setting searchable
 
 1. In `ui/screens/EditorSettingsCatalog.kt`, register the row under its real card and groups. Reuse the same [localized titles](/developer/i18n) as the UI. Use aliases for alternative search terms.
-2. For a new card, keep `EditorConfigCard` in `EditorSettingsSearch.kt` in the same order as the `editorCard` items in `CreateAppScreen.kt`. Check visibility by app type. The scroll index counts visible cards, section headers and any error row.
+2. Register cards in display order in `EditorConfigCard` in `EditorSettingsSearch.kt`. Specify the section and visibility rules. Search and the section bar share the order from `editorCards`. Count only visible cards and any additional error row when calculating scroll indices. Include each section heading in its first item and handle the launch mode action separately.
 3. `WtaSettingRow` already registers its title with [WtaSettingReveal](https://github.com/shiaho777/web-to-app/blob/main/app/src/main/java/com/webtoapp/ui/design/WtaSettingReveal.kt). For custom content, attach `Modifier.wtaSettingAnchor(title)` to the target. Use `rememberWtaSettingExpansion` for collapsible ancestors and `wtaSettingChildrenVisible` for controls behind a switch.
 4. Extend `EditorSettingsSearchTest`. Assert the full path for a nested result and check an app type that hides the setting. For a runtime feature, also follow the [export checklist](/developer/config-drift).
 

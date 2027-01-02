@@ -12,13 +12,15 @@ Open a website in an embedded WebView or through an installed browser.
 
 ## Web launch mode
 
-Create or edit a **Web** app and search for **TWA**. Existing projects default to **Embedded**. Choose **Custom Tabs** to use the browser's sign-in session with a visible toolbar. Choose **TWA** (Trusted Web Activity) to request a toolbar-free window on sites you control.
+In the **Web** editor, tap the globe between Search and Templates to open **Web launch mode**. You can also search for **TWA**. Select a mode to highlight its column in the comparison table. Return to the editor and tap **Save**.
+
+Existing projects default to **Embedded**. Choose **Custom Tabs** to use the browser's sign-in session with a visible toolbar. Choose **TWA** (Trusted Web Activity) to request a toolbar-free window on sites you control.
 
 For single sign-on, use the same browser and profile for each app. The sites still need to share a sign-in provider or a valid cookie scope. Each site keeps its own cookie permissions. Embedded settings such as script injection, ad blocking, plugins and session isolation stay in the project and apply again when you switch back to Embedded.
 
 ### Set up a Trusted Web Activity
 
-1. Enter the full HTTPS start URL. Set the package name and signing options under **APK Export Config**. If the certificate is unavailable, build an APK once and reopen the editor.
+1. Enter the full HTTPS start URL. Set the package name and signing options under **App & build**. If the certificate is unavailable, build an APK once and reopen the editor.
 2. Choose **TWA**. Optionally select a browser, enter a `#RRGGBB` theme color, set the splash screen and orientation, or request immersive fullscreen. Add extra origins you control, one per line, such as `https://login.example.com`. Omit paths. The browser decides which display options it supports.
 3. Expand **Check site association**. For Play distribution, add the SHA-256 fingerprint of the **app signing certificate** from Play Console. The upload certificate alone cannot identify Play-installed copies.
 4. Copy or export `assetlinks.json`. Review the package name and every certificate you authorize. Publish the statement at `/.well-known/assetlinks.json` on **each** origin. Merge it into the existing JSON array if present. Serve it over HTTPS with status 200, `Content-Type: application/json` and no redirects.
@@ -30,7 +32,7 @@ See the [Chrome TWA guide](https://developer.chrome.com/docs/android/trusted-web
 
 ## Embedded settings
 
-Website projects keep the URL and common settings in one editor. Tap **⋯ → Edit**. Under **Basic**, check the name, address and icon, then open **Extensions & Network → Advanced Settings**.
+Website projects keep the URL and common settings in one editor. Tap **⋯ → Edit**. Under **Basic**, check the name, address and icon, then open **Browser → Advanced Settings**.
 
 ![Choose a site icon and check the name and URL](../../../.github/assets/screenshots/05-editor-basic.jpg "mark:72,344,152,76")
 

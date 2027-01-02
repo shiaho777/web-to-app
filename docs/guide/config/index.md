@@ -8,7 +8,7 @@ Decide whether you want to change WebToApp itself, a project's content or the ex
 | Start URL | Web card → [Edit](/guide/app-actions/edit-common-config/url-webpage) | Reopen the project and check the first page |
 | HTML files, album contents or server entry | [Edit Core Config](/guide/app-actions/edit-core-config) | Preview the new content |
 | Icon, text size, toolbar or permissions | [Edit Common Config](/guide/app-actions/edit-common-config/) | Save and preview, then rebuild a standalone app |
-| Package, version and signing | [APK export config](/guide/app-actions/edit-common-config/apk-export) | Compare the summary and Android installer |
+| Package, version and signing | [App & build](/guide/app-actions/edit-common-config/apk-export) | Compare the summary and Android installer |
 
 ## Try a larger page font
 

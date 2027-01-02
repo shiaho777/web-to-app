@@ -56,6 +56,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun IconLibraryDialog(
     onDismiss: () -> Unit,
+    onOptions: (() -> Unit)? = null,
     onSelectIcon: (String) -> Unit
 ) {
     val context = LocalContext.current
@@ -129,6 +130,7 @@ fun IconLibraryDialog(
                         onCreate = { showEditor = true },
                         onUpload = { upload.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                         onSelect = onSelectIcon,
+                        onOptions = onOptions,
                         onDelete = { deletingId = it.id },
                         onDismiss = onDismiss
                     )
@@ -171,6 +173,7 @@ private fun IconLibraryContent(
     onCreate: () -> Unit,
     onUpload: () -> Unit,
     onSelect: (String) -> Unit,
+    onOptions: (() -> Unit)?,
     onDelete: (IconLibraryItem) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -190,6 +193,11 @@ private fun IconLibraryContent(
                 }
                 Spacer(Modifier.width(12.dp))
                 Text(Strings.iconLibrary, modifier = Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+                if (onOptions != null) {
+                    IconButton(onClick = onOptions, enabled = enabled) {
+                        Icon(Icons.Outlined.Palette, Strings.labelIcon)
+                    }
+                }
                 IconButton(onClick = onDismiss, enabled = enabled) {
                     Icon(Icons.Default.Close, Strings.closeDialog)
                 }
