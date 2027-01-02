@@ -286,7 +286,11 @@
             android:hardwareAccelerated="true"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize"
-            android:theme="@style/Theme.WebToApp.Shell" />
+            android:theme="@style/Theme.WebToApp.Shell">
+            <property
+                android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
+                android:value="true" />
+        </activity>
 
         <activity
             android:name=".ui.webview.WebViewDocumentActivity"
@@ -298,7 +302,11 @@
             android:autoRemoveFromRecents="true"
             android:maxRecents="15"
             android:windowSoftInputMode="adjustResize"
-            android:theme="@style/Theme.WebToApp.Shell" />
+            android:theme="@style/Theme.WebToApp.Shell">
+            <property
+                android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
+                android:value="true" />
+        </activity>
 
         <activity
             android:name=".ui.webview.SystemCaPreviewActivity"
@@ -308,7 +316,11 @@
             android:hardwareAccelerated="true"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize"
-            android:theme="@style/Theme.WebToApp.Shell" />
+            android:theme="@style/Theme.WebToApp.Shell">
+            <property
+                android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
+                android:value="true" />
+        </activity>
 
         <activity
             android:name=".ui.webview.SystemCaDocumentActivity"
@@ -321,7 +333,11 @@
             android:autoRemoveFromRecents="true"
             android:maxRecents="15"
             android:windowSoftInputMode="adjustResize"
-            android:theme="@style/Theme.WebToApp.Shell" />
+            android:theme="@style/Theme.WebToApp.Shell">
+            <property
+                android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
+                android:value="true" />
+        </activity>
 
         <activity
             android:name=".ui.webview.UserCaPreviewActivity"
@@ -331,7 +347,11 @@
             android:hardwareAccelerated="true"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize"
-            android:theme="@style/Theme.WebToApp.Shell" />
+            android:theme="@style/Theme.WebToApp.Shell">
+            <property
+                android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
+                android:value="true" />
+        </activity>
 
         <activity
             android:name=".ui.webview.UserCaDocumentActivity"
@@ -344,7 +364,11 @@
             android:autoRemoveFromRecents="true"
             android:maxRecents="15"
             android:windowSoftInputMode="adjustResize"
-            android:theme="@style/Theme.WebToApp.Shell" />
+            android:theme="@style/Theme.WebToApp.Shell">
+            <property
+                android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
+                android:value="true" />
+        </activity>
 
         <activity
             android:name=".ui.webview.UserOnlyPreviewActivity"
@@ -354,7 +378,11 @@
             android:hardwareAccelerated="true"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize"
-            android:theme="@style/Theme.WebToApp.Shell" />
+            android:theme="@style/Theme.WebToApp.Shell">
+            <property
+                android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
+                android:value="true" />
+        </activity>
 
         <activity
             android:name=".ui.webview.UserOnlyDocumentActivity"
@@ -367,7 +395,11 @@
             android:autoRemoveFromRecents="true"
             android:maxRecents="15"
             android:windowSoftInputMode="adjustResize"
-            android:theme="@style/Theme.WebToApp.Shell" />
+            android:theme="@style/Theme.WebToApp.Shell">
+            <property
+                android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
+                android:value="true" />
+        </activity>
 
         
         
@@ -378,7 +410,11 @@
             android:hardwareAccelerated="true"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize"
-            android:theme="@style/Theme.WebToApp.Shell" />
+            android:theme="@style/Theme.WebToApp.Shell">
+            <property
+                android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
+                android:value="true" />
+        </activity>
 
         <activity
             android:name=".ui.shell.DownloadSaveActivity"
@@ -393,7 +429,11 @@
             android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize"
             android:exported="false"
             android:hardwareAccelerated="true"
-            android:theme="@style/Theme.WebToApp.Fullscreen" />
+            android:theme="@style/Theme.WebToApp.Fullscreen">
+            <property
+                android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
+                android:value="true" />
+        </activity>
         
         
         <activity
@@ -401,7 +441,11 @@
             android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize"
             android:exported="false"
             android:hardwareAccelerated="true"
-            android:theme="@style/Theme.WebToApp.Fullscreen" />
+            android:theme="@style/Theme.WebToApp.Fullscreen">
+            <property
+                android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
+                android:value="true" />
+        </activity>
         
         
         <activity
@@ -422,7 +466,11 @@
             android:noHistory="true"
             android:excludeFromRecents="true"
             android:taskAffinity=""
-            android:theme="@style/Theme.WebToApp.Transparent" />
+            android:theme="@style/Theme.WebToApp.Transparent">
+            <property
+                android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
+                android:value="true" />
+        </activity>
 
         
         <provider

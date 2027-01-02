@@ -3,9 +3,9 @@ package com.webtoapp.ui.gallery
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ActivityInfo
+import com.webtoapp.data.model.WebViewConfig
+import com.webtoapp.ui.webview.PreviewWindowSettings
 import android.os.Bundle
-import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -65,19 +65,20 @@ class GalleryPlayerActivity : ComponentActivity() {
 
         val galleryId = intent.getLongExtra(EXTRA_GALLERY_ID, 0L)
         lifecycleScope.launch {
+            val app = if (galleryId > 0L) repository.getWebApp(galleryId) else null
             val galleryConfig = if (galleryId > 0L) {
-                repository.getWebApp(galleryId)?.galleryConfig
+                app?.galleryConfig
             } else {
                 intent.getStringExtra(EXTRA_CONFIG)?.let { json ->
                     runCatching { gson.fromJson(json, GalleryConfig::class.java) }.getOrNull()
                 }
             }
             if (galleryConfig == null || !galleryConfig.hasContent) finish()
-            else showGallery(galleryConfig, galleryId)
+            else showGallery(galleryConfig, galleryId, app?.webViewConfig ?: WebViewConfig())
         }
     }
 
-    private fun showGallery(galleryConfig: GalleryConfig, galleryId: Long) {
+    private fun showGallery(galleryConfig: GalleryConfig, galleryId: Long, web: WebViewConfig) {
         val positionKey = galleryPositionKey(galleryId).takeIf {
             galleryId > 0 && galleryConfig.rememberPosition && !galleryConfig.useDeviceFolder &&
                 galleryConfig.items.none { it.type == com.webtoapp.data.model.GalleryItemType.VIDEO }
@@ -87,16 +88,10 @@ class GalleryPlayerActivity : ComponentActivity() {
         } ?: -1
         val startIndex = if (savedIndex >= 0) savedIndex else intent.getIntExtra(EXTRA_START_INDEX, 0)
 
-        requestedOrientation = when (galleryConfig.orientation) {
-            SplashOrientation.LANDSCAPE -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-            SplashOrientation.PORTRAIT -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-        }
-
         setupImmersiveMode()
 
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-
         setContent {
+            PreviewWindowSettings(this, web, legacyLandscape = galleryConfig.orientation == SplashOrientation.LANDSCAPE)
             com.webtoapp.ui.appearance.HostAppearanceTheme { _ ->
                 LaunchedEffect(Unit) {
                     hideSystemBars()
@@ -163,10 +158,5 @@ class GalleryPlayerActivity : ComponentActivity() {
         if (hasFocus) {
             hideSystemBars()
         }
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 }

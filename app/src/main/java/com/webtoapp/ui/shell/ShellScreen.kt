@@ -1,7 +1,8 @@
 package com.webtoapp.ui.shell
 
 import android.annotation.SuppressLint
-import android.content.pm.ActivityInfo
+import com.webtoapp.data.model.OrientationMode
+import com.webtoapp.ui.shared.projectOrientation
 import android.net.Uri
 import java.io.File
 import android.view.View
@@ -140,13 +141,19 @@ fun ShellScreen(
 
     var showSplash by remember { mutableStateOf(config.splashEnabled && splashMediaExists && !config.activationEnabled) }
     var splashCountdown by remember { mutableIntStateOf(if (showSplash) config.splashDuration else 0) }
-    var originalOrientation by remember { mutableIntStateOf(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED) }
 
-    LaunchedEffect(showSplash) {
-        if (showSplash && config.splashLandscape) {
-            originalOrientation = activity.requestedOrientation
-            activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+    LaunchedEffect(showSplash, config) {
+        val mode = OrientationMode.entries.firstOrNull {
+            it.name.equals(config.webViewConfig.orientationMode, ignoreCase = true)
+        } ?: OrientationMode.PORTRAIT
+        val landscape = when (appType) {
+            "IMAGE", "VIDEO" -> config.mediaConfig.landscape
+            "GALLERY" -> config.galleryConfig.orientation.equals("LANDSCAPE", ignoreCase = true)
+            else -> config.webViewConfig.landscapeMode
         }
+        activity.requestedOrientation = projectOrientation(
+            mode, landscape, TvUtils.isTv(context), showSplash && config.splashLandscape
+        )
     }
 
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
@@ -246,53 +253,6 @@ fun ShellScreen(
             openShellAnnouncement()
         }
 
-        val validOrientationModes = setOf("PORTRAIT", "LANDSCAPE", "REVERSE_PORTRAIT", "REVERSE_LANDSCAPE", "SENSOR_PORTRAIT", "SENSOR_LANDSCAPE", "AUTO")
-        val orientModeFromConfig = config.webViewConfig.orientationMode.uppercase()
-        val resolvedOrientationMode = if (orientModeFromConfig in validOrientationModes && orientModeFromConfig != "PORTRAIT") {
-
-            orientModeFromConfig
-        } else {
-
-            val typeSpecificLandscape = when (appType) {
-                "IMAGE", "VIDEO" -> config.mediaConfig.landscape
-                "GALLERY" -> config.galleryConfig.orientation.uppercase() == "LANDSCAPE"
-                else -> config.webViewConfig.landscapeMode
-            }
-            if (typeSpecificLandscape) "LANDSCAPE" else "PORTRAIT"
-        }
-
-        when (resolvedOrientationMode) {
-            "LANDSCAPE" -> {
-                activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-            }
-            "REVERSE_PORTRAIT" -> {
-                activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT
-            }
-            "REVERSE_LANDSCAPE" -> {
-                activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
-            }
-            "SENSOR_PORTRAIT" -> {
-                activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-            }
-            "SENSOR_LANDSCAPE" -> {
-                activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-            }
-            "AUTO" -> {
-
-                activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_USER
-            }
-            else -> {
-                if (TvUtils.isTv(context)) {
-
-                    activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                } else {
-
-                    @SuppressLint("SourceLockedOrientationActivity")
-                    activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                }
-            }
-        }
-
         if (remainingDaysNotice == null) {
             openShellSplash()
         }
@@ -320,11 +280,6 @@ fun ShellScreen(
             splashCountdown--
         } else if (showSplash && splashCountdown <= 0) {
             showSplash = false
-
-            if (originalOrientation != ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED) {
-                activity.requestedOrientation = originalOrientation
-                originalOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            }
         }
     }
 
@@ -488,11 +443,6 @@ fun ShellScreen(
 
     val closeSplash = {
         showSplash = false
-
-        if (originalOrientation != ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED) {
-            activity.requestedOrientation = originalOrientation
-            originalOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-        }
     }
 
     DisposableEffect(Unit) {

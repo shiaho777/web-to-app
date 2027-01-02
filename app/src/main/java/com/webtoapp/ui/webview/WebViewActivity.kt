@@ -102,6 +102,10 @@ import com.webtoapp.data.model.AppType
 import com.webtoapp.data.model.WebApp
 import com.webtoapp.data.model.forBrowserLaunch
 import com.webtoapp.data.model.SwipeRefreshZone
+import com.webtoapp.data.model.ViewportMode
+import com.webtoapp.data.model.WebViewConfig
+import com.webtoapp.data.model.activeViewport
+import com.webtoapp.core.kernel.runtimeBrowserIdentity
 import com.webtoapp.data.model.withNotificationPolyfill
 import com.webtoapp.data.model.hasAnyToolbarItem
 import com.webtoapp.data.model.isBrowserToolbarVisible
@@ -1038,21 +1042,42 @@ open class WebViewActivity : AppCompatActivity() {
         }
     }
 
+    private var previewSource: WebApp? = null
+    private var liveConfig by mutableStateOf<WebViewConfig?>(null)
+    private var pendingPreviewRestart = false
+    private var restartingPreview = false
+
+    private fun updatePreview(current: WebApp?) {
+        val source = previewSource ?: return
+        if (isFinishing || isDestroyed || restartingPreview) return
+        if (current == null || current.createdAt != source.createdAt ||
+            current.webViewConfig.webViewLoginsEnabled != source.webViewConfig.webViewLoginsEnabled ||
+            current.webViewConfig.geckoLoginsEnabled != source.webViewConfig.geckoLoginsEnabled ||
+            PreviewTrust.forApp(this, current).activity(this is WebViewDocumentActivity) != javaClass
+        ) {
+            finish()
+            return
+        }
+        pendingPreviewRestart = !source.canReusePreview(current)
+        if (pendingPreviewRestart) {
+            if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) restartPreview()
+        } else {
+            liveConfig = current.forBrowserLaunch().webViewConfig
+        }
+    }
+
+    private fun restartPreview() {
+        if (restartingPreview || isFinishing || isDestroyed) return
+        restartingPreview = true
+        recreate()
+    }
+
     private fun showPreview(savedInstanceState: Bundle?, previewApp: WebApp?, savedApp: WebApp?) {
         previewStarted = true
-        var refreshConfig by mutableStateOf((previewApp ?: savedApp)?.webViewConfig)
+        previewSource = savedApp
         if (savedApp != null) {
             lifecycleScope.launch {
-                WebToAppApplication.repository.getWebAppById(savedApp.id).collect { current ->
-                    if (current != null) refreshConfig = current.webViewConfig
-                    if (!isFinishing && (current == null ||
-                            current.createdAt != savedApp.createdAt ||
-                            current.webViewConfig.webViewLoginsEnabled != savedApp.webViewConfig.webViewLoginsEnabled ||
-                            current.webViewConfig.geckoLoginsEnabled != savedApp.webViewConfig.geckoLoginsEnabled ||
-                            PreviewTrust.forApp(this@WebViewActivity, current).activity(this@WebViewActivity is WebViewDocumentActivity) != this@WebViewActivity.javaClass)) {
-                        finish()
-                    }
-                }
+                WebToAppApplication.repository.getWebAppById(savedApp.id).collect { updatePreview(it) }
             }
         }
         com.webtoapp.core.webview.DirectoryPickerRegistry.install(directoryPickerHost)
@@ -1066,6 +1091,7 @@ open class WebViewActivity : AppCompatActivity() {
         val launchSaved = savedApp?.forBrowserLaunch()
         val testUrl = intent.getStringExtra(EXTRA_TEST_URL)
         val launchConfig = (launchPreview ?: launchSaved)?.webViewConfig
+        liveConfig = launchConfig
         launchConfig?.let(::updateWindowConfig)
         immersiveFullscreenEnabled = launchConfig?.hideToolbar == true && testUrl.isNullOrBlank()
         applyImmersiveFullscreen(immersiveFullscreenEnabled)
@@ -1125,8 +1151,7 @@ open class WebViewActivity : AppCompatActivity() {
                 directUrl = directUrl,
                 previewApp = launchPreview,
                 savedApp = launchSaved,
-                swipeRefreshEnabled = refreshConfig?.swipeRefreshEnabled != false,
-                swipeRefreshZone = refreshConfig?.swipeRefreshZone ?: SwipeRefreshZone.TOP_EDGE,
+                liveConfig = liveConfig,
                 testUrl = testUrl,
                 testModuleIds = testModuleIds,
                 onStatusBarConfigChanged = ::updateWindowConfig,
@@ -1232,6 +1257,11 @@ open class WebViewActivity : AppCompatActivity() {
                 )
             }
         })
+    }
+
+    internal fun applyProjectOrientation(orientation: Int) {
+        if (customView == null) requestedOrientation = orientation
+        else originalOrientationBeforeFullscreen = orientation
     }
 
     private fun showCustomView(view: View) {
@@ -1419,17 +1449,21 @@ open class WebViewActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         val previousKey = getIntent()?.let { sessionKeyForDocument(it) }
         super.onNewIntent(intent)
+        if (!intent.hasExtra(EXTRA_APP_ID) && !intent.hasExtra(EXTRA_URL) &&
+            !intent.hasExtra(EXTRA_TEST_URL) && !intent.hasExtra(EXTRA_PREVIEW_APP_JSON)) return
         setIntent(intent)
         if (detachExternalLaunchIfStacked(intent)) return
         HostPreviewMotion.install(this)
         resolveLaunch(intent) { preview, saved ->
             if (!previewStarted) {
                 showPreview(null, preview, saved)
+            } else if (previewSource != null && intent.getLongExtra(EXTRA_APP_ID, -1) == trackedAppId) {
+                updatePreview(saved)
             } else if (this is WebViewDocumentActivity && previousKey != null &&
                 previousKey == sessionKeyForDocument(intent)) {
                 return@resolveLaunch
             } else if (shouldRecreateForNewIntent(intent, trackedAppId)) {
-                recreate()
+                restartPreview()
             }
         }
     }
@@ -1460,6 +1494,11 @@ open class WebViewActivity : AppCompatActivity() {
         if (customView != null || immersiveFullscreenEnabled) {
             applyImmersiveFullscreen(true, isDarkTheme = currentIsDarkTheme)
         }
+    }
+
+    override fun onPostResume() {
+        super.onPostResume()
+        if (pendingPreviewRestart) restartPreview()
     }
 
     override fun onResume() {
@@ -1636,8 +1675,7 @@ fun WebViewScreen(
     directUrl: String?,
     previewApp: com.webtoapp.data.model.WebApp? = null,
     savedApp: WebApp? = null,
-    swipeRefreshEnabled: Boolean,
-    swipeRefreshZone: SwipeRefreshZone,
+    liveConfig: WebViewConfig?,
     testUrl: String? = null,
     testModuleIds: List<String>? = null,
     onStatusBarConfigChanged: ((com.webtoapp.data.model.WebViewConfig) -> Unit)? = null,
@@ -1688,7 +1726,11 @@ fun WebViewScreen(
 
     var showSplash by remember { mutableStateOf(false) }
     var splashCountdown by remember { mutableIntStateOf(0) }
-    var originalOrientation by remember { mutableIntStateOf(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED) }
+    val swipeRefreshEnabled = liveConfig?.swipeRefreshEnabled != false
+    val swipeRefreshZone = liveConfig?.swipeRefreshZone ?: SwipeRefreshZone.TOP_EDGE
+    if (liveConfig != null) {
+        PreviewWindowSettings(activity, liveConfig, showSplash && webApp?.splashConfig?.orientation == SplashOrientation.LANDSCAPE)
+    }
 
     val musicApp = webApp?.takeIf { it.bgmEnabled && !it.bgmConfig?.playlist.isNullOrEmpty() }
     val tracks = remember(musicApp?.bgmConfig) { musicApp?.orderedBgmTracks() }
@@ -1698,6 +1740,15 @@ fun WebViewScreen(
     val bgmState = rememberBgmPlayerState(context, musicConfig, isActivationChecked && isActivated, tracks)
 
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
+    LaunchedEffect(webViewRef, liveConfig?.landscapeMode) {
+        val view = webViewRef ?: return@LaunchedEffect
+        val web = liveConfig ?: return@LaunchedEffect
+        if (webApp?.appType != AppType.MULTI_WEB && web.activeViewport == ViewportMode.DEFAULT &&
+            view.settings.useWideViewPort && !web.runtimeBrowserIdentity(webApp?.deviceDisguiseConfig).desktop
+        ) {
+            view.settings.loadWithOverviewMode = !web.landscapeMode
+        }
+    }
     var browserSurfaceRef by remember { mutableStateOf<BrowserSurface?>(null) }
 
     fun loadInBrowser(url: String) {
@@ -1735,10 +1786,6 @@ fun WebViewScreen(
         if (mediaPath != null && File(mediaPath).exists()) {
             showSplash = true
             splashCountdown = splash.duration
-            if (splash.orientation == SplashOrientation.LANDSCAPE) {
-                originalOrientation = activity.requestedOrientation
-                activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-            }
         }
     }
 
@@ -1843,42 +1890,6 @@ fun WebViewScreen(
             }
 
             openPreviewAnnouncement()
-            (activity as? WebViewActivity)?.fullscreenVideoOrientation =
-                previewApp.webViewConfig.fullscreenVideoOrientation
-
-            when (previewApp.webViewConfig.orientationMode) {
-                com.webtoapp.data.model.OrientationMode.LANDSCAPE -> {
-                    activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-                }
-                com.webtoapp.data.model.OrientationMode.REVERSE_PORTRAIT -> {
-                    activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT
-                }
-                com.webtoapp.data.model.OrientationMode.REVERSE_LANDSCAPE -> {
-                    activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
-                }
-                com.webtoapp.data.model.OrientationMode.SENSOR_PORTRAIT -> {
-                    activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-                }
-                com.webtoapp.data.model.OrientationMode.SENSOR_LANDSCAPE -> {
-                    activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                }
-                com.webtoapp.data.model.OrientationMode.AUTO -> {
-                    activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_USER
-                }
-                com.webtoapp.data.model.OrientationMode.PORTRAIT -> {
-                    if (com.webtoapp.util.TvUtils.isTv(context)) {
-                        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                    } else {
-                        @android.annotation.SuppressLint("SourceLockedOrientationActivity")
-                        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                    }
-                }
-            }
-
-            if (previewApp.webViewConfig.screenAwakeMode == com.webtoapp.data.model.ScreenAwakeMode.ALWAYS) {
-                activity.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            }
-
             return@LaunchedEffect
         }
 
@@ -1968,71 +1979,6 @@ fun WebViewScreen(
                     openPreviewAnnouncement()
                     openPreviewSplash()
                 }
-
-                (activity as? WebViewActivity)?.fullscreenVideoOrientation =
-                    app.webViewConfig.fullscreenVideoOrientation
-
-                when (app.webViewConfig.orientationMode) {
-                    com.webtoapp.data.model.OrientationMode.LANDSCAPE -> {
-                        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-                    }
-                    com.webtoapp.data.model.OrientationMode.REVERSE_PORTRAIT -> {
-                        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT
-                    }
-                    com.webtoapp.data.model.OrientationMode.REVERSE_LANDSCAPE -> {
-                        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
-                    }
-                    com.webtoapp.data.model.OrientationMode.SENSOR_PORTRAIT -> {
-                        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-                    }
-                    com.webtoapp.data.model.OrientationMode.SENSOR_LANDSCAPE -> {
-                        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                    }
-                    com.webtoapp.data.model.OrientationMode.AUTO -> {
-
-                        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_USER
-                    }
-                    com.webtoapp.data.model.OrientationMode.PORTRAIT -> {
-                        if (com.webtoapp.util.TvUtils.isTv(context)) {
-
-                            activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                        } else {
-
-                            @android.annotation.SuppressLint("SourceLockedOrientationActivity")
-                            activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                        }
-                    }
-                }
-
-                val awakeMode = app.webViewConfig.screenAwakeMode
-                when (awakeMode) {
-                    com.webtoapp.data.model.ScreenAwakeMode.ALWAYS -> {
-                        activity.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                    }
-                    com.webtoapp.data.model.ScreenAwakeMode.TIMED -> {
-                        activity.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-
-                        val timeoutMinutes = app.webViewConfig.screenAwakeTimeoutMinutes
-                        val timeoutMs = (if (timeoutMinutes > 0) timeoutMinutes else 30) * 60 * 1000L
-                        kotlinx.coroutines.MainScope().launch {
-                            kotlinx.coroutines.delay(timeoutMs)
-                            activity.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                        }
-                    }
-                    com.webtoapp.data.model.ScreenAwakeMode.OFF -> {
-
-                        if (app.webViewConfig.keepScreenOn) {
-                            activity.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                        }
-                    }
-                }
-
-                val brightness = app.webViewConfig.screenBrightness
-                if (brightness in 0..100) {
-                    val lp = activity.window.attributes
-                    lp.screenBrightness = brightness / 100f
-                    activity.window.attributes = lp
-                }
             } else {
 
                 isActivated = true
@@ -2059,11 +2005,6 @@ fun WebViewScreen(
             splashCountdown--
         } else if (showSplash && splashCountdown <= 0) {
             showSplash = false
-
-            if (originalOrientation != ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED) {
-                activity.requestedOrientation = originalOrientation
-                originalOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            }
         }
     }
 
@@ -3629,11 +3570,6 @@ fun WebViewScreen(
 
     val closeSplash = {
         showSplash = false
-
-        if (originalOrientation != ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED) {
-            activity.requestedOrientation = originalOrientation
-            originalOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-        }
     }
 
     AnimatedVisibility(

@@ -1,5 +1,6 @@
 package com.webtoapp.ui.webview
 
+import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Test
 import java.io.File
@@ -67,10 +68,18 @@ class WebViewStatePersistenceParityTest {
             .that(onNewIntent).contains("shouldRecreateForNewIntent")
         assertWithMessage("bare intents must not destroy the live WebView session")
             .that(onNewIntent).doesNotContain("newAppId <= 0 || newAppId != trackedAppId")
-        assertWithMessage("bringing the same preview document forward must not recreate the WebView")
-            .that(onNewIntent).contains("sessionKey")
-        assertWithMessage("the same-document path must return before recreate")
-            .that(onNewIntent.indexOf("sessionKey")).isLessThan(onNewIntent.indexOf("recreate()"))
+        assertWithMessage("bare intents must leave the current launch target intact")
+            .that(onNewIntent.substringBefore("setIntent(intent)")).contains("!intent.hasExtra(EXTRA_PREVIEW_APP_JSON)) return")
+        val reuse = onNewIntent.indexOf("updatePreview(saved)")
+        val sameDocument = onNewIntent.indexOf("previousKey == sessionKeyForDocument(intent)")
+        val restart = onNewIntent.indexOf("restartPreview()")
+        assertWithMessage("saved projects must check for edits before reusing their document")
+            .that(reuse).isAtLeast(0)
+        assertThat(sameDocument).isGreaterThan(reuse)
+        assertThat(restart).isGreaterThan(sameDocument)
+        assertThat(onNewIntent.substring(sameDocument, restart)).contains("return@resolveLaunch")
+        assertThat(activitySrc.substringAfter("private fun restartPreview()").substringBefore("private fun"))
+            .contains("recreate()")
     }
 
     @Test

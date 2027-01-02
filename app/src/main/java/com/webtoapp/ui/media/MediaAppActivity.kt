@@ -5,9 +5,9 @@ import com.webtoapp.ui.shell.StandaloneVideo
 import android.content.Context
 import com.webtoapp.core.logging.AppLogger
 import android.content.Intent
-import android.content.pm.ActivityInfo
+import com.webtoapp.data.model.WebViewConfig
+import com.webtoapp.ui.webview.PreviewWindowSettings
 import android.os.Bundle
-import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.Image
@@ -44,20 +44,11 @@ class MediaAppActivity : AppCompatActivity() {
         }
     }
 
-    private var currentConfig: MediaAppConfig? = null
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val webAppJson = intent.getStringExtra(EXTRA_WEB_APP)
-        val config = if (webAppJson != null) {
-
-            val webApp = gson.fromJson(webAppJson, WebApp::class.java)
-            createConfigFromWebApp(webApp)
-        } else {
-
-            loadConfig()
-        }
+        val app = intent.getStringExtra(EXTRA_WEB_APP)?.let { gson.fromJson(it, WebApp::class.java) }
+        val config = if (app == null) loadConfig() else createConfigFromWebApp(app)
 
         if (config == null) {
             finish()
@@ -75,17 +66,11 @@ class MediaAppActivity : AppCompatActivity() {
             }
         )
 
-        currentConfig = config
-
         setupFullscreen()
 
-        requestedOrientation = if (config.landscape) {
-            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-        } else {
-            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-        }
-
+        val web = app?.webViewConfig ?: WebViewConfig()
         setContent {
+            PreviewWindowSettings(this, web, legacyLandscape = config.landscape, mediaKeepAwake = config.keepScreenOn)
             HostAppearanceTheme { _ ->
                 MediaAppScreen(
                     config = config,
@@ -128,10 +113,6 @@ class MediaAppActivity : AppCompatActivity() {
     private fun setupFullscreen() {
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
-
-        if (currentConfig?.keepScreenOn == true) {
-            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        }
 
         WindowInsetsControllerCompat(window, window.decorView).let { controller ->
             controller.hide(WindowInsetsCompat.Type.systemBars())
