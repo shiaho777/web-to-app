@@ -48,7 +48,7 @@ python3 scripts/check_release_optimization.py app/build/outputs/bundle/gplayRele
 
 ## 隔离 Robolectric 测试
 
-JVM 测试默认使用 SDK 33 和普通的 `android.app.Application`。需要其他应用类时，用 `@Config(application = …)` 单独指定。测试服务时，直接创建所需的服务并传入依赖。释放资源前，先取消测试启动的协程并等待它们结束。
+JVM 测试默认使用 SDK 33 和普通的 `android.app.Application`。需要其他应用类时，用 `@Config(application = …)` 单独指定。测试服务时，直接创建所需的服务并传入依赖。集成测试需要宿主依赖时，可用 `withHostServices(context) { … }` 加载 Koin 模块，无需启动后台监控。释放资源前，先取消测试启动的协程并等待它们结束。
 
 如果 `runTest` 一开始就抛出 `UncaughtExceptionsBeforeTest`，请打开 `app/build/test-results/testStandardDebugUnitTest/` 下的 Gradle XML 报告，查看 `Suppressed` 中的原始异常。前面的测试可能已经结束，但它启动的协程还在运行。例如，宿主启动时如果测试提前关闭全局 Koin，正在创建健康监控器的协程就可能取不到 Android 上下文。验证修复时，把之前的测试和报错的测试放在一起运行。
 

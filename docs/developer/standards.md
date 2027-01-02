@@ -48,7 +48,7 @@ Alternate signed builds from the same channel on one device with the same projec
 
 ## Keep Robolectric tests independent
 
-The JVM suite uses SDK 33 and a plain `android.app.Application` by default. A test that needs a different application can declare it with `@Config(application = …)`. For a service test, construct the service with its own dependencies. Cancel and join any jobs the test owns before closing the resources they use.
+The JVM suite uses SDK 33 and a plain `android.app.Application` by default. A test that needs a different application can declare it with `@Config(application = …)`. For a service test, construct the service with its own dependencies. Integration tests that need host bindings can use `withHostServices(context) { … }` to load Koin modules without starting background monitoring. Cancel and join any jobs the test owns before closing the resources they use.
 
 If `runTest` throws `UncaughtExceptionsBeforeTest`, inspect the suppressed exceptions in the Gradle XML report under `app/build/test-results/testStandardDebugUnitTest/`. The previous test may have exited while a coroutine was still running. For example, stopping global Koin during host startup can remove the Android context while the health monitor is being created. Run the preceding tests and the failing test together to check the fix.
 

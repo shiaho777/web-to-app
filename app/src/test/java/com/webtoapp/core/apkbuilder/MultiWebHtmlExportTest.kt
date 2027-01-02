@@ -3,6 +3,7 @@ package com.webtoapp.core.apkbuilder
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
+import com.webtoapp.withHostServices
 import com.webtoapp.core.webview.PackagedWebMetadata
 import com.webtoapp.data.database.AppDatabase
 import com.webtoapp.data.model.ApkEncryptionConfig
@@ -71,8 +72,12 @@ class MultiWebHtmlExportTest {
     }
 
     @Test
-    fun `multi site exports the HTML project with and without resource encryption`() = runBlocking {
+    fun `multi site exports the HTML project with and without resource encryption`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
+        withHostServices(context) { exportCollection(context) }
+    }
+
+    private fun exportCollection(context: Context) = runBlocking {
         assumeTrue("shell template required", "webview_shell.apk" in context.assets.list("template").orEmpty())
         val projects = File(context.filesDir, "html_projects")
         val source = File(projects, "source")
