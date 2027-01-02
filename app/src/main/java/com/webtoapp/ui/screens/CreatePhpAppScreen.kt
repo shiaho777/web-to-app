@@ -151,6 +151,7 @@ fun CreatePhpAppScreen(
     var downloadCancelled by remember { mutableStateOf(false) }
 
     suspend fun downloadRuntime() = RuntimeDownloadConsent.runDownload(
+        onProgress = { showDownloadDialog = it },
         onDeclined = {
             downloadCancelled = true
             errorMessage = null
@@ -229,9 +230,7 @@ fun CreatePhpAppScreen(
         }
 
         if (!WordPressDependencyManager.isPhpReady(context)) {
-            showDownloadDialog = true
             val success = downloadRuntime()
-            showDownloadDialog = false
             if (!success) {
                 if (!downloadCancelled) errorMessage = Strings.wpDownloadFailed
                 downloadCancelled = false

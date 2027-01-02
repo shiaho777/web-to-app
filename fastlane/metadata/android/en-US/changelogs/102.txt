@@ -1,0 +1,3 @@
+- Change orientation in an open web preview without reloading the page. Large Android 16 screens now honor the selected orientation.
+- Apply updated brightness, keep-awake and browser settings when returning to a preview. Media and gallery previews use the project orientation.
+- F-Droid shows the confirmation before download progress for Node.js, Python, PHP and WordPress, including after cancellation.
