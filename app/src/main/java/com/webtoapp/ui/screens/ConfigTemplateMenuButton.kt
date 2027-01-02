@@ -125,17 +125,17 @@ fun ConfigTemplateMenuButton(
     }
 
     Box {
-        IconButton(enabled = !pending, onClick = {
-            accessTemplates({ ConfigTemplateStore.list(context) }) { loaded ->
-                templates = loaded
-                menuOpen = true
-            }
-        }) {
-            Icon(
-                Icons.Outlined.LibraryAddCheck,
-                contentDescription = Strings.configTemplates
-            )
-        }
+        WtaIconButton(
+            onClick = {
+                accessTemplates({ ConfigTemplateStore.list(context) }) { loaded ->
+                    templates = loaded
+                    menuOpen = true
+                }
+            },
+            icon = Icons.Outlined.LibraryAddCheck,
+            contentDescription = Strings.configTemplates,
+            enabled = !pending
+        )
         WtaDropdownMenu(
             expanded = menuOpen,
             onDismissRequest = { menuOpen = false }

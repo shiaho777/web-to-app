@@ -362,6 +362,7 @@ fun CreateAppScreen(
                         viewModel.updateEditState { copy(webViewConfig = templateConfig) }
                     }
                 )
+                Spacer(Modifier.width(WtaSpacing.Small))
             }
         },
         titleContent = if (searching) {
